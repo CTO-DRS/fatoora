@@ -1,0 +1,371 @@
+import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
+
+import '../invoices/recurring_schedule.dart';
+import '../models/invoice.dart';
+import '../services/invoices_provider.dart';
+import '../services/pdf_service.dart';
+import '../services/settings_provider.dart';
+import '../utils/app_theme.dart';
+import '../widgets/common.dart';
+import '../widgets/invoice_card.dart';
+import '../widgets/ui_kit.dart';
+import 'command_center_screen.dart';
+import 'open_editor.dart';
+import 'pdf_preview_screen.dart';
+
+/// شاشة المستندات: بحث + حبوب فلترة + ترتيب + قائمة بطاقات
+/// حديثة بحركة دخول متدرجة، مع الحذف والتراجع وكل الإجراءات.
+class DocumentsScreen extends StatefulWidget {
+  const DocumentsScreen({super.key});
+
+  @override
+  State<DocumentsScreen> createState() => _DocumentsScreenState();
+}
+
+class _DocumentsScreenState extends State<DocumentsScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  /// تنفيذ إجراءات بطاقة المستند (تصدير/مشاركة/نسخ/تحويل/حذف).
+  Future<void> _handleAction(InvoiceDoc doc, String action) async {
+    final provider = context.read<InvoicesProvider>();
+    switch (action) {
+      case 'pdf':
+        final full = await provider.getFull(doc.id!);
+        if (full == null) {
+          _toast('تعذر فتح المستند');
+          return;
+        }
+        if (!mounted) return;
+        await Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => PdfPreviewScreen(doc: full)));
+        break;
+      case 'share':
+        final full = await provider.getFull(doc.id!);
+        if (full == null) {
+          _toast('تعذر فتح المستند');
+          return;
+        }
+        if (!mounted) return;
+        final settings = context.read<SettingsProvider>();
+        final bytes = await PdfService.buildPdf(
+          full,
+          org: settings.org,
+          options: PdfTemplateOptions(
+            template: settings.pdfTemplate,
+            paperSize: settings.pdfPaperSize,
+            headerColorInt: settings.headerColor,
+            secondaryColorInt: settings.secondaryColor,
+            a4MarginMm: settings.a4MarginMm,
+            thermalMarginMm: settings.thermalMarginMm,
+            fontScale: settings.fontScale,
+            logoBytes: settings.logoBytes,
+            showUnitColumn: settings.showUnitColumn,
+            showWholesaleColumns: settings.showWholesaleColumns,
+            showNotesColumn: settings.showNotesColumn,
+            showPaymentsTable: settings.showPaymentsTable,
+          ),
+        );
+        try {
+          await Printing.sharePdf(
+            bytes: bytes,
+            filename: PdfService.fileName(full),
+          );
+        } catch (_) {
+          _toast('تعذر إنشاء ملف PDF');
+        }
+        break;
+      case 'duplicate':
+        final copy = await provider.duplicate(doc);
+        _toast(
+          copy == null
+              ? 'تعذر إنشاء النسخة'
+              : 'تم إنشاء النسخة: ${copy.docNumber}',
+        );
+        break;
+      case 'convert':
+        final converted = await provider.duplicate(
+          doc,
+          asType: DocType.invoice,
+        );
+        _toast(
+          converted == null
+              ? 'تعذر التحويل إلى فاتورة'
+              : 'تم إنشاء فاتورة: ${converted.docNumber}',
+        );
+        break;
+      case 'credit':
+      case 'debit':
+        final noteType = action == 'credit'
+            ? DocType.creditNote
+            : DocType.debitNote;
+        final note = await provider.createNote(doc, noteType);
+        _toast(
+          note == null
+              ? 'تعذر إنشاء الإشعار'
+              : 'تم إنشاء ${noteType.label}: ${note.docNumber} — عدّل أسطره من المحرر',
+        );
+        break;
+      case 'finalize':
+        final fin = await provider.finalizeDraft(doc);
+        _toast(fin ? 'تم اعتماد المسودة' : 'تعذر اعتماد المسودة');
+        break;
+      case 'recurring':
+        final freq = await showDialog<RecurFrequency>(
+          context: context,
+          builder: (dCtx) => SimpleDialog(
+            title: const Text('تكرار الفاتورة'),
+            children: [
+              for (final f in RecurFrequency.values)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(dCtx, f),
+                  child: Text(f.label),
+                ),
+            ],
+          ),
+        );
+        if (freq != null) {
+          final ok = await provider.makeRecurring(doc, freq);
+          _toast(
+            ok ? 'ستُنشأ مسودة ${freq.label} تلقائياً' : 'تعذر تفعيل التكرار',
+          );
+        }
+        break;
+      case 'delete':
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (dCtx) => AlertDialog(
+            title: const Text('حذف المستند'),
+            content: Text(
+              'سيتم حذف ${doc.docType.label} ${doc.docNumber} نهائياً. هل تريد المتابعة؟',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dCtx, false),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dCtx, true),
+                child: const Text('حذف'),
+              ),
+            ],
+          ),
+        );
+        if (ok == true) {
+          final done = await provider.deleteInvoice(doc.id!);
+          if (done && mounted) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text('تم حذف ${doc.docType.label} ${doc.docNumber}'),
+                  duration: const Duration(seconds: 5),
+                  action: SnackBarAction(
+                    label: 'تراجع',
+                    onPressed: () async {
+                      final restored = await provider.restoreInvoice(doc);
+                      if (mounted && restored) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('تم استعادة المستند')),
+                        );
+                      }
+                    },
+                  ),
+                ),
+              );
+          } else {
+            _toast(done ? 'تم الحذف' : 'تعذر الحذف');
+          }
+        }
+        break;
+    }
+  }
+
+  /// ورقة اختيار ترتيب القائمة.
+  void _showSortSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Consumer<InvoicesProvider>(
+          builder: (context, p, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'ترتيب القائمة',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+              for (final option in const [
+                (DocSort.newest, 'الأحدث تعديلاً أولاً'),
+                (DocSort.oldest, 'الأقدم أولاً'),
+                (DocSort.amountDesc, 'الأعلى مبلغاً أولاً'),
+                (DocSort.amountAsc, 'الأقل مبلغاً أولاً'),
+                (DocSort.client, 'حسب اسم العميل (أ - ي)'),
+              ])
+                ListTile(
+                  leading: Icon(
+                    p.sort == option.$1
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: Theme.of(sheetCtx).colorScheme.primary,
+                    size: 20,
+                  ),
+                  title: Text(option.$2),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    context.read<InvoicesProvider>().setSort(option.$1);
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('المستندات'),
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.terminal_rounded),
+            tooltip: 'مركز الأوامر والبحث الشامل',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CommandCenterScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.sort_rounded),
+            tooltip: 'ترتيب القائمة',
+            onPressed: _showSortSheet,
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'تحديث',
+            onPressed: () => context.read<InvoicesProvider>().load(),
+          ),
+        ],
+      ),
+      body: Consumer<InvoicesProvider>(
+        builder: (context, provider, _) {
+          if (provider.loading && provider.totalCount == 0) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (provider.error != null) {
+            return EmptyState(
+              title: 'حدث خطأ',
+              message: provider.error!,
+              isError: true,
+              actionLabel: 'إعادة المحاولة',
+              onAction: provider.load,
+            );
+          }
+          if (provider.totalCount == 0) {
+            return EmptyState(
+              title: 'لا توجد مستندات بعد',
+              message: 'ابدأ بإنشاء أول فاتورة أو جدول جرد، وكل البيانات تُحفظ محلياً على جهازك دون إنترنت.',
+              icon: Icons.receipt_long_outlined,
+              actionLabel: 'إنشاء مستند',
+              onAction: () => showNewDocSheet(context),
+            );
+          }
+          final docs = provider.invoices;
+          return Column(
+            children: [
+              // شريط البحث.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (v) =>
+                      context.read<InvoicesProvider>().setQuery(v),
+                  decoration:
+                      AppTheme.fieldOf(
+                        context,
+                        'ابحث برقم المستند أو اسم العميل',
+                        icon: Icons.search_rounded,
+                      ).copyWith(
+                        suffixIcon: _searchCtrl.text.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  context.read<InvoicesProvider>().setQuery('');
+                                },
+                              ),
+                      ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              // حبوب الفلترة.
+              FilterPills<DocFilter>(
+                selected: provider.filter,
+                onSelect: (v) => provider.setFilter(v),
+                items: const [
+                  (DocFilter.all, 'الكل', Icons.apps_rounded),
+                  (DocFilter.invoice, 'فواتير', Icons.receipt_long_rounded),
+                  (DocFilter.quotation, 'عروض', Icons.request_quote_rounded),
+                  (DocFilter.inventory, 'جرد', Icons.inventory_2_rounded),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: docs.isEmpty
+                    ? EmptyState(
+                        title: 'لا توجد نتائج',
+                        message: provider.query.trim().isEmpty
+                            ? 'لا توجد مستندات من هذا النوع بعد.'
+                            : 'لم نجد مستنداً يطابق كلمة البحث.',
+                        icon: Icons.search_off_rounded,
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
+                        itemCount: docs.length,
+                        itemBuilder: (context, i) => StaggeredEntrance(
+                          index: i,
+                          child: InvoiceCard(
+                            doc: docs[i],
+                            onOpen: () =>
+                                openEditor(context, existing: docs[i]),
+                            onAction: (a) => _handleAction(docs[i], a),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showNewDocSheet(context),
+        icon: const Icon(Icons.add),
+        label: const Text('مستند جديد'),
+      ),
+    );
+  }
+}

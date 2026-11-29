@@ -1,0 +1,1730 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'accounts_screen.dart';
+import 'inventory_screen.dart';
+import 'onboarding_screen.dart';
+import 'scan_screen.dart';
+import 'command_center_screen.dart';
+import 'ai_provider_settings_section.dart';
+
+import '../models/currency.dart';
+import '../services/brand_identity_service.dart';
+import '../security/app_lock.dart';
+import '../services/backup_service.dart';
+import '../services/invoices_provider.dart';
+import '../services/settings_provider.dart';
+import '../services/theme_provider.dart';
+import '../utils/app_meta.dart';
+import '../utils/app_theme.dart';
+import '../widgets/common.dart';
+import '../widgets/currency_picker.dart';
+
+enum SettingsSection {
+  business,
+  documents,
+  voice,
+  ai,
+  operations,
+  security,
+  appearance,
+  backup,
+  about,
+}
+
+extension SettingsSectionPresentation on SettingsSection {
+  String get title => switch (this) {
+    SettingsSection.business => 'الملف التجاري',
+    SettingsSection.documents => 'المستندات',
+    SettingsSection.voice => 'الصوت والأوامر',
+    SettingsSection.ai => 'الذكاء السحابي الاختياري',
+    SettingsSection.operations => 'إدارة النشاط',
+    SettingsSection.security => 'الأمان والخصوصية',
+    SettingsSection.appearance => 'المظهر',
+    SettingsSection.backup => 'البيانات والنسخ الاحتياطي',
+    SettingsSection.about => 'حول التطبيق',
+  };
+
+  String get description => switch (this) {
+    SettingsSection.business => 'بيانات المنشأة والرقم الضريبي والعملة',
+    SettingsSection.documents => 'قوالب PDF ومقاس الورق وتنسيق الأرقام',
+    SettingsSection.voice => 'تفعيل الميكروفون ووضع الاستماع',
+    SettingsSection.ai => 'مزود Gemini أو OpenRouter ومفتاح API',
+    SettingsSection.operations => 'المخزون والحسابات والمسح الضوئي',
+    SettingsSection.security => 'قفل التطبيق وحماية المعاينة',
+    SettingsSection.appearance => 'الوضع الليلي وخيارات العرض',
+    SettingsSection.backup => 'تصدير البيانات واستعادتها',
+    SettingsSection.about => 'الإصدار ومعلومات التطبيق',
+  };
+
+  IconData get icon => switch (this) {
+    SettingsSection.business => Icons.storefront_outlined,
+    SettingsSection.documents => Icons.description_outlined,
+    SettingsSection.voice => Icons.record_voice_over_outlined,
+    SettingsSection.ai => Icons.cloud_outlined,
+    SettingsSection.operations => Icons.tune_rounded,
+    SettingsSection.security => Icons.shield_outlined,
+    SettingsSection.appearance => Icons.palette_outlined,
+    SettingsSection.backup => Icons.backup_outlined,
+    SettingsSection.about => Icons.info_outline_rounded,
+  };
+}
+
+/// شاشة الإعدادات: بيانات المؤسسة (تظهر في ترويسة PDF)،
+/// الوضع الليلي، وأدوات النسخ الاحتياطي والاستعادة.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key, this.initialSection});
+
+  final SettingsSection? initialSection;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
+  late final TextEditingController _address;
+  late final TextEditingController _vat;
+  late final TextEditingController _email;
+  late final TextEditingController _website;
+  double? _a4MarginDraft;
+  double? _thermalMarginDraft;
+  double? _fontScaleDraft;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final org = context.read<SettingsProvider>().org;
+    _name = TextEditingController(text: org.name);
+    _phone = TextEditingController(text: org.phone);
+    _address = TextEditingController(text: org.address);
+    _vat = TextEditingController(text: org.vatNumber);
+    _email = TextEditingController(text: org.email);
+    _website = TextEditingController(text: org.website);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _vat.dispose();
+    _email.dispose();
+    _website.dispose();
+    super.dispose();
+  }
+
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _pickBrandLogo() async {
+    final picked = await FilePicker.pickFile(
+      type: FileType.image,
+      allowedExtensions: const ['png', 'jpg', 'jpeg'],
+    );
+    final path = picked?.path;
+    if (path == null) return;
+    try {
+      final stored = await BrandIdentityService.storeLogo(path);
+      await context.read<SettingsProvider>().updateOrg(logoPath: stored.path);
+      if (!mounted) return;
+      _toast('حُفظ الشعار محلياً على هذا الجهاز');
+      await _showBrandPalette(stored.palette);
+    } on FormatException catch (error) {
+      _toast(error.message);
+    } catch (_) {
+      _toast('تعذر حفظ الشعار؛ اختر PNG أو JPG بحجم لا يتجاوز 3 ميجابايت');
+    }
+  }
+
+  Future<void> _removeBrandLogo() async {
+    final settings = context.read<SettingsProvider>();
+    final oldPath = settings.org.logoPath;
+    await settings.updateOrg(logoPath: '');
+    await BrandIdentityService.deleteStoredLogo(oldPath);
+    _toast('تمت إزالة الشعار من ملفات PDF');
+  }
+
+  Future<void> _showBrandPalette(BrandColorPalette palette) async {
+    final apply = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('اقتراح ألوان من الشعار'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'استُخرج اللونان الأساسي والثانوي محلياً، واقتُرح لون متناغم ثالث. '
+              'يمكن تعديل اللونين بعد التطبيق.',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 14),
+            for (final entry in [
+              ('أساسي', palette.primary),
+              ('ثانوي', palette.secondary),
+              ('متناغم', palette.accent),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: Color(entry.$2),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Theme.of(dialogContext).dividerColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(entry.$1)),
+                    Text('#${_hexColor(entry.$2)}'),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('ليس الآن'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تطبيق اللونين'),
+          ),
+        ],
+      ),
+    );
+    if (apply == true && mounted) {
+      await context.read<SettingsProvider>().updatePdfOptions(
+        headerColor: palette.primary,
+        secondaryColor: palette.secondary,
+      );
+    }
+  }
+
+  Future<void> _editPdfColor(
+    String title,
+    int current, {
+    required bool primary,
+  }) async {
+    final controller = TextEditingController(text: _hexColor(current));
+    String? error;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9a-fA-F#]')),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'قيمة HEX',
+                  prefixText: '#',
+                  hintText: '059669',
+                  errorText: error,
+                ),
+                onChanged: (_) => setDialogState(() => error = null),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Color(current),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = controller.text.replaceAll('#', '').trim();
+                if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
+                  setDialogState(() => error = 'أدخل ست خانات HEX فقط');
+                  return;
+                }
+                Navigator.pop(
+                  dialogContext,
+                  0xFF000000 | int.parse(value, radix: 16),
+                );
+              },
+              child: const Text('حفظ اللون'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (selected == null || !mounted) return;
+    await context.read<SettingsProvider>().updatePdfOptions(
+      headerColor: primary ? selected : null,
+      secondaryColor: primary ? null : selected,
+    );
+  }
+
+  static String _hexColor(int value) =>
+      (value & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+
+  /// مشاركة ملف محفوظ عبر التطبيقات الأخرى (واتساب وغيرها).
+  Future<void> _shareFile(String path, String title) async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(path)], title: title),
+      );
+    } catch (_) {
+      _toast('تعذر مشاركة الملف');
+    }
+  }
+
+  /// تصدير نسخة JSON تشمل جميع جداول الأعمال المحفوظة في SQLite.
+  Future<void> _exportJson() async {
+    setState(() => _busy = true);
+    try {
+      final path = await BackupService.exportJson(
+        defaultCurrency: context.read<SettingsProvider>().defaultCurrency,
+      );
+      _toast('تم حفظ النسخة الاحتياطية بنجاح');
+      await _shareFile(path, 'نسخة احتياطية - فاتورة');
+    } catch (_) {
+      _toast('تعذر إنشاء النسخة الاحتياطية');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// استعادة نسخة احتياطية من ملف JSON على الجهاز.
+  Future<void> _importJson() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('استعادة نسخة احتياطية'),
+        content: const Text(
+          'سيتم استبدال كل البيانات الحالية بمحتوى النسخة الاحتياطية. '
+          'هل تريد المتابعة؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dCtx, true),
+            child: const Text('متابعة'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      final path = file?.path;
+      if (path == null) return;
+      setState(() => _busy = true);
+      final result = await BackupService.importFromJson(path);
+      if (mounted) {
+        if (result.defaultCurrency != null &&
+            result.defaultCurrency!.isNotEmpty) {
+          await context.read<SettingsProvider>().updateDefaultCurrency(
+            result.defaultCurrency!,
+          );
+        }
+        await context.read<InvoicesProvider>().load();
+        await context.read<InvoicesProvider>().reloadRegistries();
+      }
+      _toast('تم استعادة ${result.documentCount} مستند بنجاح');
+    } on FormatException {
+      _toast('ملف النسخة الاحتياطية غير صالح');
+    } catch (_) {
+      _toast('تعذر استعادة النسخة الاحتياطية');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// تصدير قائمة المستندات كملف CSV.
+  Future<void> _exportCsv() async {
+    setState(() => _busy = true);
+    try {
+      final docs = context.read<InvoicesProvider>().allInvoices;
+      if (docs.isEmpty) {
+        _toast('لا توجد بيانات للتصدير');
+        return;
+      }
+      final path = await BackupService.exportCsv(docs);
+      _toast('تم تصدير ملف CSV بنجاح');
+      await _shareFile(path, 'تصدير المستندات - فاتورة');
+    } catch (_) {
+      _toast('تعذر تصدير ملف CSV');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// تصدير نسخة احتياطية مشفرة بكلمة مرور (AES-256-GCM).
+  Future<void> _exportEncrypted() async {
+    final password = await _askPassword(
+      title: 'كلمة مرور النسخة المشفرة',
+      hint: '6 أحرف على الأقل — لن يمكن الاستعادة دونها',
+    );
+    if (password == null || password.trim().length < 6) {
+      if (password != null) _toast('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final path = await BackupService.exportEncrypted(
+        password: password,
+        defaultCurrency: context.read<SettingsProvider>().defaultCurrency,
+      );
+      _toast('تم إنشاء نسخة مشفرة بنجاح');
+      await _shareFile(path, 'نسخة احتياطية مشفرة - فاتورة');
+    } on ArgumentError {
+      _toast('كلمة المرور قصيرة جداً');
+    } catch (_) {
+      _toast('تعذر إنشاء النسخة المشفرة');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// استعادة نسخة مشفرة.
+  Future<void> _importEncrypted() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['ftrenc'],
+      );
+      final path = file?.path;
+      if (path == null) return;
+      final password = await _askPassword(
+        title: 'كلمة مرور النسخة المشفرة',
+        hint: 'الرمز المستخدم عند التصدير',
+      );
+      if (password == null) return;
+      setState(() => _busy = true);
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dCtx) => AlertDialog(
+          title: const Text('استعادة نسخة مشفرة'),
+          content: const Text(
+            'سيتم استبدال كل البيانات الحالية بمحتوى النسخة المشفرة. متابعة؟',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dCtx, true),
+              child: const Text('متابعة'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      final result = await BackupService.importEncrypted(path, password);
+      if (mounted) {
+        if (result.defaultCurrency != null &&
+            result.defaultCurrency!.isNotEmpty) {
+          await context.read<SettingsProvider>().updateDefaultCurrency(
+            result.defaultCurrency!,
+          );
+        }
+        await context.read<InvoicesProvider>().load();
+        await context.read<InvoicesProvider>().reloadRegistries();
+      }
+      _toast('تم استعادة ${result.documentCount} مستند من النسخة المشفرة');
+    } on FormatException {
+      _toast('كلمة المرور خاطئة أو الملف تالف');
+    } catch (_) {
+      _toast('تعذر استعادة النسخة المشفرة');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// حوار إدخال كلمة مرور.
+  Future<String?> _askPassword({required String title, required String hint}) {
+    final ctrl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: ctrl,
+          obscureText: true,
+          autofocus: true,
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            hintText: hint,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()),
+            child: const Text('تأكيد'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// تعيين رمز القفل (يُخزن كتجزئة فقط).
+  Future<void> _setLockPin() async {
+    final settings = context.read<SettingsProvider>();
+    final ctrl = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('رمز قفل التطبيق'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: ctrl,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              autofocus: true,
+              maxLength: 8,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                hintText: '4 أرقام على الأقل (يفضل 6)',
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'يُخزن الرمز كتجزئة فقط — لا يمكن استعادته إن نسيته',
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(dCtx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    if (result == null) return;
+    if (AppLockService.pinStrength(result) < 2) {
+      _toast('الرمز يجب أن يكون 4 أرقام على الأقل');
+      return;
+    }
+    await settings.updateAppLock(
+      pinHash: await AppLockService.hashPin(result),
+      enabled: true,
+    );
+    // حجب المعاينة عند تفعيل القفل افتراضياً.
+    await AppLockService.instance.hidePreview(true);
+    await settings.updateAppLock(hideAppPreview: true);
+    _toast('تم تفعيل قفل التطبيق');
+  }
+
+  /// إلغاء قفل التطبيق.
+  Future<void> _disableLock() async {
+    final settings = context.read<SettingsProvider>();
+    await settings.updateAppLock(enabled: false, pinHash: '');
+    await AppLockService.instance.hidePreview(false);
+    await settings.updateAppLock(hideAppPreview: false);
+    _toast('تم إلغاء القفل');
+  }
+
+  /// فتح شاشة المسح الضوئي.
+  Future<void> _openScan() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ScanScreen(mode: 'invoice')),
+    );
+  }
+
+  Future<void> _openOnboarding() async {
+    await context.read<SettingsProvider>().prepareOnboardingFromSettings();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const OnboardingScreen()),
+    );
+  }
+
+  Widget _buildOverview(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = width >= 760 ? 3 : (width < 350 ? 1 : 2);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: AppTheme.primaryGradient,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: AppTheme.softShadow(alpha: 0.16),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(Icons.tune_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'كل شيء في مكانه',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'اختر القسم الذي تريد ضبطه',
+                      style: TextStyle(color: Colors.white, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              child: Icon(
+                Icons.tour_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            title: const Text('معالج الإعداد الأولي'),
+            subtitle: Text(
+              settings.onboardingCompleted
+                  ? 'راجع بيانات المنشأة وتفضيلات المستندات'
+                  : 'استكمال الإعداد المحفوظ — الخطوة ${settings.onboardingStep + 1}',
+            ),
+            trailing: const Icon(Icons.arrow_forward_rounded),
+            onTap: _openOnboarding,
+          ),
+        ),
+        const SizedBox(height: 16),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: SettingsSection.values.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 148,
+          ),
+          itemBuilder: (context, index) {
+            final section = SettingsSection.values[index];
+            return _SettingsCategoryCard(
+              section: section,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SettingsScreen(initialSection: section),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionContent(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        if (widget.initialSection == SettingsSection.business) ...[
+          _Section(
+            title: 'بيانات المؤسسة',
+            subtitle: 'تظهر هذه البيانات في ترويسة كل ملف PDF بدل النص العام.',
+            child: Column(
+              children: [
+                TextField(
+                  controller: _name,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().updateOrg(name: v),
+                  decoration: AppTheme.fieldOf(context, 'اسم المؤسسة / المتجر'),
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _phone,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().updateOrg(phone: v),
+                  decoration: AppTheme.fieldOf(
+                    context,
+                    'رقم الهاتف',
+                    hint: 'اختياري',
+                  ),
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _address,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().updateOrg(address: v),
+                  decoration: AppTheme.fieldOf(
+                    context,
+                    'العنوان',
+                    hint: 'اختياري',
+                  ),
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _email,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().updateOrg(email: v),
+                  decoration: AppTheme.fieldOf(
+                    context,
+                    'البريد الإلكتروني',
+                    hint: 'اختياري',
+                  ),
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _website,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().updateOrg(website: v),
+                  decoration: AppTheme.fieldOf(
+                    context,
+                    'الموقع الإلكتروني',
+                    hint: 'اختياري — مثال: example.com',
+                  ),
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _vat,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().updateOrg(vatNumber: v),
+                  decoration: AppTheme.fieldOf(
+                    context,
+                    'الرقم الضريبي (15 رقماً)',
+                    hint: 'اختياري — يفعّل رمز QR الضريبي في الفواتير',
+                  ),
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                ),
+                const SizedBox(height: 14),
+                Consumer<SettingsProvider>(
+                  builder: (context, settings, _) {
+                    final logoBytes = settings.logoBytes;
+                    return Row(
+                      children: [
+                        Container(
+                          width: 62,
+                          height: 62,
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
+                          child: logoBytes == null
+                              ? Icon(
+                                  Icons.storefront_outlined,
+                                  color: scheme.onSurfaceVariant,
+                                )
+                              : Image.memory(
+                                  logoBytes,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    Icons.broken_image_outlined,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'شعار المنشأة',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                'يُحفظ داخل التطبيق ويُضمّن في PDF',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              Wrap(
+                                spacing: 4,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: _pickBrandLogo,
+                                    icon: const Icon(Icons.upload_file_rounded),
+                                    label: Text(
+                                      logoBytes == null
+                                          ? 'اختيار شعار'
+                                          : 'تغيير',
+                                    ),
+                                  ),
+                                  if (logoBytes != null)
+                                    TextButton.icon(
+                                      onPressed: _removeBrandLogo,
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                      ),
+                                      label: const Text('إزالة'),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _Section(
+            title: 'العملة الافتراضية',
+            subtitle:
+                'تُعبأ تلقائياً في المستندات الجديدة — ويمكن تغييرها لكل مستند.',
+            child: Column(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => showCurrencyPicker(
+                    context,
+                    current: context.read<SettingsProvider>().defaultCurrency,
+                    onSelected: (v) => context
+                        .read<SettingsProvider>()
+                        .updateDefaultCurrency(v),
+                  ),
+                  child: Consumer<SettingsProvider>(
+                    builder: (context, settings, _) {
+                      final cur = settings.defaultCurrency;
+                      final c = CurrencyCatalog.find(cur);
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.currency_exchange_rounded,
+                              size: 19,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c?.nameAr ??
+                                        (cur.isEmpty ? 'بدون عملة محددة' : cur),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    c == null
+                                        ? 'عملة حرة'
+                                        : '${c.code} • رمز العرض: ${c.symbol}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.expand_more_rounded,
+                              size: 19,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.documents) ...[
+          _Section(
+            title: 'قالب ملفات PDF',
+            subtitle:
+                'اختر القالب المفضل — يُطبق على كل الفواتير والتقارير المصدرة.',
+            child: Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                return Column(
+                  children: [
+                    for (final t in PdfTemplate.values)
+                      RadioListTile<PdfTemplate>(
+                        contentPadding: EdgeInsets.zero,
+                        value: t,
+                        groupValue: settings.pdfTemplate,
+                        title: Text(
+                          t.label,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        subtitle: Text(
+                          t.hint,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) {
+                            settings.updatePdfOptions(template: v);
+                          }
+                        },
+                      ),
+                    const Divider(height: 18),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        'مقاس ورق الفاتورة',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    for (final size in PdfPaperSize.values)
+                      RadioListTile<PdfPaperSize>(
+                        contentPadding: EdgeInsets.zero,
+                        value: size,
+                        groupValue: settings.pdfPaperSize,
+                        title: Text(
+                          size.label,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        subtitle: Text(
+                          size.hint,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        onChanged: (value) {
+                          if (value != null) {
+                            settings.updatePdfOptions(paperSize: value);
+                          }
+                        },
+                      ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'عمود الوحدة منفصل عن الكمية',
+                        style: TextStyle(fontSize: 12.5),
+                      ),
+                      value: settings.showUnitColumn,
+                      onChanged: (v) =>
+                          settings.updatePdfOptions(showUnitColumn: v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'إظهار أعمدة الجملة عند توفر بياناتها',
+                        style: TextStyle(fontSize: 12.5),
+                      ),
+                      value: settings.showWholesaleColumns,
+                      onChanged: (v) =>
+                          settings.updatePdfOptions(showWholesaleColumns: v),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _Section(
+            title: 'هوية PDF والقراءة',
+            subtitle: 'خصص ألوان الفواتير والتقارير وهوامش الورق وحجم النص.',
+            child: Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                final a4Margin = (_a4MarginDraft ?? settings.a4MarginMm).clamp(
+                  3.0,
+                  24.0,
+                );
+                final thermalMargin =
+                    (_thermalMarginDraft ?? settings.thermalMarginMm).clamp(
+                      1.0,
+                      8.0,
+                    );
+                final fontScale = (_fontScaleDraft ?? settings.fontScale).clamp(
+                  0.8,
+                  1.4,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Color(settings.headerColor),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                      ),
+                      title: const Text('اللون الأساسي'),
+                      subtitle: Text(
+                        '#${_hexColor(settings.headerColor)} · تعديل يدوي',
+                      ),
+                      trailing: const Icon(Icons.edit_outlined),
+                      onTap: () => _editPdfColor(
+                        'اللون الأساسي للفواتير والتقارير',
+                        settings.headerColor,
+                        primary: true,
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Color(settings.secondaryColor),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                      ),
+                      title: const Text('اللون الثانوي'),
+                      subtitle: Text(
+                        '#${_hexColor(settings.secondaryColor)} · تعديل يدوي',
+                      ),
+                      trailing: const Icon(Icons.edit_outlined),
+                      onTap: () => _editPdfColor(
+                        'اللون الثانوي للفواتير والتقارير',
+                        settings.secondaryColor,
+                        primary: false,
+                      ),
+                    ),
+                    const Divider(height: 18),
+                    Text('هامش صفحات A4: ${a4Margin.toStringAsFixed(1)} مم'),
+                    Slider(
+                      value: a4Margin.toDouble(),
+                      min: 3,
+                      max: 24,
+                      divisions: 42,
+                      label: '${a4Margin.toStringAsFixed(1)} مم',
+                      onChanged: (value) =>
+                          setState(() => _a4MarginDraft = value),
+                      onChangeEnd: (value) async {
+                        await context.read<SettingsProvider>().updatePdfOptions(
+                          a4MarginMm: value,
+                        );
+                        if (mounted) setState(() => _a4MarginDraft = null);
+                      },
+                    ),
+                    Text(
+                      'هامش الإيصال الحراري: ${thermalMargin.toStringAsFixed(1)} مم',
+                    ),
+                    Slider(
+                      value: thermalMargin.toDouble(),
+                      min: 1,
+                      max: 8,
+                      divisions: 14,
+                      label: '${thermalMargin.toStringAsFixed(1)} مم',
+                      onChanged: (value) =>
+                          setState(() => _thermalMarginDraft = value),
+                      onChangeEnd: (value) async {
+                        await context.read<SettingsProvider>().updatePdfOptions(
+                          thermalMarginMm: value,
+                        );
+                        if (mounted) setState(() => _thermalMarginDraft = null);
+                      },
+                    ),
+                    Text('مقياس حجم الخط: ${(fontScale * 100).round()}%'),
+                    Slider(
+                      value: fontScale.toDouble(),
+                      min: 0.8,
+                      max: 1.4,
+                      divisions: 6,
+                      label: '${(fontScale * 100).round()}%',
+                      onChanged: (value) =>
+                          setState(() => _fontScaleDraft = value),
+                      onChangeEnd: (value) async {
+                        await context.read<SettingsProvider>().updatePdfOptions(
+                          fontScale: value,
+                        );
+                        if (mounted) setState(() => _fontScaleDraft = null);
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _Section(
+            title: 'عرض الأرقام',
+            subtitle: 'للعرض فقط — لا يؤثر على القيم المخزنة أو الحسابات.',
+            child: Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: SegmentedButton<DigitStyle>(
+                        segments: const [
+                          ButtonSegment(
+                            value: DigitStyle.western,
+                            label: Text('123456789'),
+                          ),
+                          ButtonSegment(
+                            value: DigitStyle.arabicIndic,
+                            label: Text('١٢٣٤٥٦٧٨٩'),
+                          ),
+                        ],
+                        selected: {settings.digitStyle},
+                        onSelectionChanged: (s) =>
+                            settings.updateDigitStyle(s.first),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.voice) ...[
+          _Section(
+            title: 'الصوت والأوامر',
+            subtitle:
+                'تحكم في إتاحة الميكروفون وطريقة الاستماع في مركز الأوامر.',
+            child: Consumer<SettingsProvider>(
+              builder: (context, settings, _) => Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.mic_none_rounded,
+                      color: scheme.primary,
+                    ),
+                    title: const Text(
+                      'تفعيل الأوامر الصوتية',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      'إظهار إمكانية تحويل الكلام إلى أمر أو بحث',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
+                    value: settings.voiceCommandsEnabled,
+                    onChanged: (value) =>
+                        settings.updateVoiceOptions(enabled: value),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.hearing_rounded,
+                      color: scheme.primary,
+                    ),
+                    title: const Text(
+                      'تذكّر وضع الاستماع المستمر',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                    subtitle: const Text(
+                      'يظل الميكروفون مفتوحاً بين الأوامر عند اختيار هذا الوضع',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                    value: settings.voiceContinuous,
+                    onChanged: settings.voiceCommandsEnabled
+                        ? (value) =>
+                              settings.updateVoiceOptions(continuous: value)
+                        : null,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'تعتمد دقة التعرّف وتوفّر العمل دون إنترنت على خدمة الكلام وإعدادات جهازك.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _Section(
+            title: 'مركز الأوامر',
+            subtitle: 'ابحث في البيانات أو ابدأ أمراً عربياً كتابةً أو بالصوت.',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.terminal_rounded, color: scheme.primary),
+              title: const Text('فتح مركز الأوامر والبحث'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CommandCenterScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.ai) ...[
+          _Section(
+            title: 'شرح سحابي تكميلي',
+            subtitle:
+                'اختياري بالكامل؛ المبالغ والحسابات تبقى محلية. '
+                'سيظهر نص الإرسال كاملاً للمراجعة قبل كل طلب.',
+            child: const AiProviderSettingsSection(),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.operations) ...[
+          _Section(
+            title: 'المخزون والمشتريات',
+            subtitle: 'الموردون ومشترياتهم وأرصدة الأصناف وإعادة التموين.',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: const Text('فتح المخزون والمشتريات'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const InventoryScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _Section(
+            title: 'دليل الحسابات ومراكز التكلفة',
+            subtitle:
+                'الشجرة المحاسبية الكاملة (أصول، التزامات، حقوق ملكية، '
+                'إيرادات، مصروفات) — أضف حسابات مخصصة وفعّل مراكز التكلفة '
+                'للتقارير المالية المتوازنة.',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.account_tree_outlined, color: scheme.primary),
+              title: const Text('فتح دليل الحسابات ومراكز التكلفة'),
+              subtitle: const Text(
+                'القيود المزدوجة المتوازنة تُبنى تلقائياً لكل مستند — '
+                'القوائم المالية تظهر في مركز التقارير',
+                style: TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const AccountsScreen())),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _Section(
+            title: 'المسح الضوئي والذكاء في الإدخال',
+            subtitle:
+                'مسح الفواتير بالكاميرا وقراءة قوائم الجرد اليدوية — '
+                'القراءة على الجهاز مباشرة ولا يُرفع شيء للإنترنت.',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.document_scanner_outlined,
+                color: scheme.primary,
+              ),
+              title: const Text('مسح فاتورة بالكاميرا'),
+              subtitle: const Text(
+                'التقط صورة الفاتورة وسيستخرج التطبيق الأصناف والكميات '
+                'والأسعار للمراجعة قبل الاستيراد',
+                style: TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: _openScan,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.security) ...[
+          _Section(
+            title: 'قفل التطبيق والأمان',
+            subtitle:
+                'حماية بياناتك برمز أو بصمة، مع إخفاء المحتوى من معاينة التطبيقات.',
+            child: Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                return Column(
+                  children: [
+                    if (!settings.appLockConfigured)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.lock_outline_rounded,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('تعيين رمز القفل'),
+                        subtitle: const Text(
+                          'رمز رقمي يُخزن كتجزئة فقط + بصمة إن دعم جهازك',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: const Icon(Icons.chevron_left_rounded),
+                        onTap: _setLockPin,
+                      )
+                    else ...[
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(
+                          Icons.lock_outline_rounded,
+                          color: scheme.primary,
+                        ),
+                        title: const Text(
+                          'قفل التطبيق',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          settings.appLockEnabled
+                              ? 'مُفعّل — يُفتح بالبصمة أو الرمز'
+                              : 'مُعطّل — الرمز محفوظ',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        value: settings.appLockEnabled,
+                        onChanged: (v) => settings.updateAppLock(enabled: v),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(
+                          Icons.visibility_off_outlined,
+                          color: scheme.primary,
+                        ),
+                        title: const Text(
+                          'إخفاء المحتوى من معاينة التطبيقات',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
+                        value: settings.hideAppPreview,
+                        onChanged: (v) {
+                          settings.updateAppLock(hideAppPreview: v);
+                          AppLockService.instance.hidePreview(v);
+                        },
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.timer_outlined,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('مهلة القفل التلقائي'),
+                        trailing: DropdownButton<int>(
+                          value: settings.autoLockSeconds,
+                          items: const [
+                            DropdownMenuItem(
+                              value: 30,
+                              child: Text('30 ثانية'),
+                            ),
+                            DropdownMenuItem(value: 60, child: Text('دقيقة')),
+                            DropdownMenuItem(
+                              value: 180,
+                              child: Text('3 دقائق'),
+                            ),
+                            DropdownMenuItem(
+                              value: 300,
+                              child: Text('5 دقائق'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              settings.updateAppLock(autoLockSeconds: v);
+                            }
+                          },
+                        ),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.no_encryption_outlined,
+                          color: scheme.error,
+                        ),
+                        title: const Text('إلغاء القفل نهائياً'),
+                        onTap: _disableLock,
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.appearance) ...[
+          _Section(
+            title: 'المظهر',
+            child: Consumer<ThemeProvider>(
+              builder: (context, theme, _) {
+                return SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    theme.isDark ? Icons.dark_mode : Icons.light_mode,
+                    color: scheme.primary,
+                  ),
+                  title: const Text(
+                    'الوضع الليلي',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    theme.isDark
+                        ? 'مُفعّل — مظهر داكن مريح للعين'
+                        : 'مُعطّل — مظهر فاتح',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  value: theme.isDark,
+                  onChanged: (v) => theme.set(v),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.backup) ...[
+          _Section(
+            title: 'النسخ الاحتياطي والبيانات',
+            subtitle:
+                'كل البيانات تُحفظ محلياً على جهازك — صدّرها دورياً حتى لا تفقد أي شيء.',
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.backup_outlined, color: scheme.primary),
+                  title: const Text('تصدير نسخة احتياطية (JSON)'),
+                  subtitle: const Text(
+                    'ملف شامل لكل المستندات والأصناف — يمكنك مشاركته فوراً',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_left),
+                  onTap: _busy ? null : _exportJson,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.restore_outlined, color: scheme.primary),
+                  title: const Text('استعادة نسخة احتياطية'),
+                  subtitle: const Text(
+                    'اختيار ملف JSON واستبدال البيانات الحالية به',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_left),
+                  onTap: _busy ? null : _importJson,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.table_view_outlined,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('تصدير المستندات (CSV)'),
+                  subtitle: const Text(
+                    'جدول ملخص لكل المستندات يفتح في Excel — محمي من حقن الصيغ',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_left),
+                  onTap: _busy ? null : _exportCsv,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.enhanced_encryption_outlined,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('تصدير نسخة مشفرة (AES-256)'),
+                  subtitle: const Text(
+                    'نسخة بكلمة مرور لا تُفتح إلا بها — حتى لو تسرب الملف',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_left),
+                  onTap: _busy ? null : _exportEncrypted,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.key_off_outlined, color: scheme.primary),
+                  title: const Text('استعادة نسخة مشفرة'),
+                  subtitle: const Text(
+                    'اختيار ملف .ftrenc وكلمة المرور الخاصة به',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_left),
+                  onTap: _busy ? null : _importEncrypted,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (widget.initialSection == SettingsSection.about) ...[
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            leading: Icon(Icons.info_outline, color: scheme.primary),
+            title: const Text('حول التطبيق'),
+            subtitle: Text(
+              '${AppMeta.appName} - الإصدار ${AppMeta.version}\n'
+              '${AppMeta.tagline}\n'
+              'يعمل بالكامل دون إنترنت وبياناتك على جهازك فقط',
+              style: const TextStyle(fontSize: 11.5, height: 1.5),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // بطاقة المطور.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    Icons.code_rounded,
+                    size: 20,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppMeta.developer,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'فاتورة 2.1 — صُنع بعناية لأصحاب الأعمال العربية',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final section = widget.initialSection;
+    return Scaffold(
+      appBar: AppBar(title: Text(section?.title ?? 'الإعدادات')),
+      body: section == null
+          ? _buildOverview(context)
+          : _buildSectionContent(context),
+    );
+  }
+}
+
+class _SettingsCategoryCard extends StatelessWidget {
+  const _SettingsCategoryCard({required this.section, required this.onTap});
+
+  final SettingsSection section;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.75),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(section.icon, color: scheme.primary, size: 20),
+              ),
+              const Spacer(),
+              Text(
+                section.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                section.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  height: 1.3,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// قسم بعنوان وشريط ملون.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(title: title),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+            ),
+          ],
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}

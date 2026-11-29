@@ -1,0 +1,718 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+
+import '../database/db_helper.dart';
+import '../database/migrations.dart';
+import '../models/catalog_item.dart';
+import '../models/customer.dart';
+import '../models/invoice.dart';
+import '../models/invoice_item.dart';
+import '../models/payment.dart';
+import '../utils/formatters.dart';
+import '../security/crypto_service.dart';
+import 'file_service.dart';
+
+/// نتيجة تحليل نسخة احتياطية: المستندات + السجلات + الإعدادات.
+class BackupData {
+  const BackupData({
+    required this.docs,
+    this.customers = const [],
+    this.catalogItems = const [],
+    this.defaultCurrency = '',
+    this.hasDefaultCurrency = false,
+    this.businessTables = const {},
+    this.hasFullSnapshot = false,
+  });
+
+  final List<InvoiceDoc> docs;
+  final List<CustomerRecord> customers;
+  final List<CatalogItemRecord> catalogItems;
+
+  /// العملة الافتراضية المحفوظة في النسخة (فارغة إن لم تُسجل).
+  final String defaultCurrency;
+  final bool hasDefaultCurrency;
+  final Map<String, List<Map<String, Object?>>> businessTables;
+  final bool hasFullSnapshot;
+}
+
+/// نتيجة استعادة قابلة للعرض في الواجهة دون إعادة تحليل الملف.
+class BackupRestoreResult {
+  const BackupRestoreResult({
+    required this.documentCount,
+    this.defaultCurrency,
+  });
+
+  final int documentCount;
+  final String? defaultCurrency;
+}
+
+/// تصدير واستعادة نسخة احتياطية كاملة من البيانات (JSON)
+/// وتصدير قائمة المستندات كملف CSV يفتح في Excel.
+///
+/// صيغة الإصدار 5 تحفظ جميع جداول الأعمال وبياناتها الخام ومعرّفاتها؛
+/// يبقى القارئ متوافقاً مع النسخ القديمة 2–4 ذات التغطية الجزئية.
+class BackupService {
+  BackupService._();
+
+  /// إصدار صيغة النسخة الاحتياطية الحالية.
+  static const int schemaVersion = 5;
+  static const int _legacySchemaVersion = 4;
+
+  static String _stamp() =>
+      DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+
+  // ---------- JSON ----------
+
+  /// بناء محتوى النسخة الاحتياطية (دالة نقية قابلة للاختبار).
+  /// المعاملات الإضافية اختيارية حفاظاً على توافق الاستدعاءات القديمة.
+  static Map<String, Object?> buildJson(
+    List<InvoiceDoc> docs, {
+    List<CustomerRecord> customers = const [],
+    List<CatalogItemRecord> catalogItems = const [],
+    String defaultCurrency = '',
+  }) => {
+    'app': 'fatoora',
+    // يُبقي مساعد إنشاء JSON المبني على النماذج بصيغة توافقية قديمة؛
+    // التصدير الفعلي يستخدم buildFullBackupJson ولقطة SQLite كاملة.
+    'schema_version': _legacySchemaVersion,
+    'exported_at': nowIso(),
+    'invoices': [for (final d in docs) _docJson(d)],
+    if (customers.isNotEmpty)
+      'customers': [for (final c in customers) _customerJson(c)],
+    if (catalogItems.isNotEmpty)
+      'catalog_items': [for (final c in catalogItems) _catalogJson(c)],
+    if (defaultCurrency.isNotEmpty)
+      'settings': {'default_currency': defaultCurrency},
+  };
+
+  /// بناء صيغة النسخة الكاملة من لقطة SQLite متسقة.
+  static Map<String, Object?> buildFullBackupJson(
+    Map<String, List<Map<String, Object?>>> businessTables, {
+    required String defaultCurrency,
+  }) {
+    if (businessTables.length != DbHelper.backupTableNames.length ||
+        DbHelper.backupTableNames.any(
+          (table) => !businessTables.containsKey(table),
+        )) {
+      throw ArgumentError('لقطة قاعدة البيانات لا تحتوي جميع جداول الأعمال');
+    }
+    return {
+      'app': 'fatoora',
+      'schema_version': schemaVersion,
+      'database_version': kDbVersion,
+      'exported_at': nowIso(),
+      'business_tables': {
+        for (final table in DbHelper.backupTableNames)
+          table: [
+            for (final row in businessTables[table]!)
+              Map<String, Object?>.from(row),
+          ],
+      },
+      'settings': {'default_currency': defaultCurrency},
+    };
+  }
+
+  static Map<String, Object?> _docJson(InvoiceDoc d) => {
+    'doc_number': d.docNumber,
+    'doc_type': d.docType.name,
+    'date_iso': d.dateIso,
+    'client_name': d.clientName,
+    'currency': d.currency,
+    'notes': d.notes,
+    'paid_amount': d.paidAmount,
+    'vat_rate': d.vatRate,
+    'discount': d.discount,
+    'ref_number': d.refNumber,
+    'is_draft': d.isDraft ? 1 : 0,
+    'created_at': d.createdAtIso ?? nowIso(),
+    'updated_at': d.updatedAtIso ?? nowIso(),
+    'items': [
+      for (var i = 0; i < d.items.length; i++) _itemJson(d.items[i], i),
+    ],
+    if (d.payments.isNotEmpty)
+      'payments': [for (final p in d.payments) p.toJson()],
+  };
+
+  static Map<String, Object?> _itemJson(InvoiceItem e, int index) => {
+    'order_index': index,
+    'code': e.code,
+    'reference': e.reference,
+    'type': e.type,
+    'quantity': e.quantity,
+    'unit_price': e.unitPrice,
+    'notes': e.notes,
+  };
+
+  static Map<String, Object?> _customerJson(CustomerRecord c) => {
+    'name': c.name,
+    'phone': c.phone,
+    'address': c.address,
+    'note': c.note,
+    'created_at': c.createdAtIso ?? nowIso(),
+    'updated_at': c.updatedAtIso ?? nowIso(),
+  };
+
+  static Map<String, Object?> _catalogJson(CatalogItemRecord c) => {
+    'key': c.key,
+    'name': c.name,
+    'code': c.code,
+    'unit': c.unit,
+    'default_price': c.defaultPrice,
+    'note': c.note,
+    'created_at': c.createdAtIso ?? nowIso(),
+    'updated_at': c.updatedAtIso ?? nowIso(),
+  };
+
+  /// تحليل نص نسخة احتياطية وإرجاع قائمة المستندات (توافق قديم).
+  /// يرمي [FormatException] عند وجود بيانات غير صالحة.
+  static List<InvoiceDoc> parseJson(String raw) => parseBackup(raw).docs;
+
+  /// تحليل نص نسخة احتياطية كامل: مستندات + دفعات + سجلات + إعدادات.
+  static BackupData parseBackup(String raw) {
+    final Object? data;
+    try {
+      data = jsonDecode(raw);
+    } catch (_) {
+      throw const FormatException('ملف النسخة الاحتياطية غير صالح.');
+    }
+    final root = _objectMap(data, 'الملف');
+    if (root['app'] != 'fatoora') {
+      throw const FormatException(
+        'الملف ليس نسخة احتياطية معروفة لتطبيق فاتورة.',
+      );
+    }
+    final version = root['schema_version'];
+    if (version is! int || version < 2 || version > schemaVersion) {
+      throw const FormatException('إصدار النسخة الاحتياطية غير مدعوم.');
+    }
+    if (version == schemaVersion) return _parseFullBackup(root);
+    final list = root['invoices'];
+    if (list is! List) {
+      throw const FormatException('الملف لا يحتوي على قائمة مستندات صالحة.');
+    }
+    final docs = <InvoiceDoc>[];
+    for (var docIndex = 0; docIndex < list.length; docIndex++) {
+      final e = _objectMap(list[docIndex], 'المستند رقم ${docIndex + 1}');
+      final docNumber = _requiredText(e, 'doc_number', 'رقم المستند');
+      final docTypeValue = _requiredText(e, 'doc_type', 'نوع المستند');
+      if (!const {
+        'invoice',
+        'inventory',
+        'quotation',
+        'creditNote',
+        'debitNote',
+      }.contains(docTypeValue)) {
+        throw FormatException('نوع المستند غير معروف في $docNumber.');
+      }
+      final dateIso = _requiredText(e, 'date_iso', 'تاريخ المستند');
+      if (DateTime.tryParse(dateIso) == null) {
+        throw FormatException('تاريخ المستند غير صالح في $docNumber.');
+      }
+      final items = <InvoiceItem>[];
+      final itemsRaw = e['items'];
+      if (itemsRaw != null && itemsRaw is! List) {
+        throw FormatException('قائمة الأصناف غير صالحة في $docNumber.');
+      }
+      if (itemsRaw is List) {
+        for (var itemIndex = 0; itemIndex < itemsRaw.length; itemIndex++) {
+          final ir = _objectMap(
+            itemsRaw[itemIndex],
+            'الصنف رقم ${itemIndex + 1} في $docNumber',
+          );
+          items.add(
+            InvoiceItem(
+              id: InvoiceItem.newId(),
+              code: _optionalText(ir, 'code', 'كود الصنف'),
+              reference: _optionalText(ir, 'reference', 'مرجع الصنف'),
+              type: _optionalText(ir, 'type', 'وصف الصنف'),
+              quantity: _optionalNumber(ir, 'quantity', 'الكمية'),
+              unitPrice: _optionalNumber(ir, 'unit_price', 'سعر الوحدة'),
+              notes: _optionalText(ir, 'notes', 'ملاحظات الصنف'),
+            ),
+          );
+        }
+      }
+      final payments = <PaymentRecord>[];
+      final paymentsRaw = e['payments'];
+      if (paymentsRaw != null && paymentsRaw is! List) {
+        throw FormatException('قائمة الدفعات غير صالحة في $docNumber.');
+      }
+      if (paymentsRaw is List) {
+        for (var i = 0; i < paymentsRaw.length; i++) {
+          final pr = _objectMap(
+            paymentsRaw[i],
+            'الدفعة رقم ${i + 1} في $docNumber',
+          );
+          final amount = _number(pr, 'amount', 'مبلغ الدفعة');
+          final payDate = _optionalDateText(pr, 'date_iso');
+          if (payDate == null) {
+            throw FormatException('تاريخ دفعة غير صالح في $docNumber.');
+          }
+          payments.add(
+            PaymentRecord(
+              amount: amount,
+              dateIso: payDate,
+              method: PaymentMethodX.fromName(
+                _optionalText(pr, 'method', 'طريقة السداد'),
+              ),
+              note: _optionalText(pr, 'note', 'ملاحظة الدفعة'),
+              createdAtIso: _optionalDateText(pr, 'created_at'),
+            ),
+          );
+        }
+      }
+      final doc = InvoiceDoc(
+        docNumber: docNumber,
+        docType: parseDocType(docTypeValue),
+        dateIso: dateIso,
+        clientName: _optionalText(e, 'client_name', 'اسم العميل'),
+        currency: _optionalText(e, 'currency', 'العملة'),
+        notes: _optionalText(e, 'notes', 'الملاحظات'),
+        paidAmount: _number(e, 'paid_amount', 'المبلغ المدفوع'),
+        vatRate: _number(
+          e,
+          'vat_rate',
+          'نسبة الضريبة',
+        ).clamp(0, 100).toDouble(),
+        discount: _number(e, 'discount', 'الخصم'),
+        refNumber: _optionalText(e, 'ref_number', 'الفاتورة المرجعية'),
+        isDraft: _number(e, 'is_draft', 'المسودة') == 1,
+        createdAtIso: _optionalDateText(e, 'created_at'),
+        updatedAtIso: _optionalDateText(e, 'updated_at'),
+        items: items,
+        payments: payments,
+      );
+      if (!doc.totalAmount.isFinite ||
+          !doc.grandTotal.isFinite ||
+          !doc.remaining.isFinite) {
+        throw FormatException(
+          'المبالغ تتجاوز النطاق الرقمي المدعوم في $docNumber.',
+        );
+      }
+      docs.add(doc);
+    }
+
+    // سجل العملاء (اختياري — نسخ 4 وما بعدها).
+    final customers = <CustomerRecord>[];
+    final customersRaw = root['customers'];
+    if (customersRaw != null && customersRaw is! List) {
+      throw const FormatException('قائمة العملاء غير صالحة.');
+    }
+    if (customersRaw is List) {
+      for (var i = 0; i < customersRaw.length; i++) {
+        final cr = _objectMap(customersRaw[i], 'العميل رقم ${i + 1}');
+        final name = _optionalText(cr, 'name', 'اسم العميل');
+        if (name.trim().isEmpty) continue;
+        customers.add(
+          CustomerRecord(
+            name: name,
+            phone: _optionalText(cr, 'phone', 'هاتف العميل'),
+            address: _optionalText(cr, 'address', 'عنوان العميل'),
+            note: _optionalText(cr, 'note', 'ملاحظة العميل'),
+            createdAtIso: _optionalDateText(cr, 'created_at'),
+            updatedAtIso: _optionalDateText(cr, 'updated_at'),
+          ),
+        );
+      }
+    }
+
+    // كتالوج الأصناف (اختياري).
+    final catalog = <CatalogItemRecord>[];
+    final catalogRaw = root['catalog_items'];
+    if (catalogRaw != null && catalogRaw is! List) {
+      throw const FormatException('قائمة كتالوج الأصناف غير صالحة.');
+    }
+    if (catalogRaw is List) {
+      for (var i = 0; i < catalogRaw.length; i++) {
+        final cr = _objectMap(catalogRaw[i], 'صنف الكتالوج رقم ${i + 1}');
+        final name = _optionalText(cr, 'name', 'اسم الصنف');
+        if (name.trim().isEmpty) continue;
+        catalog.add(
+          CatalogItemRecord(
+            key: _optionalText(cr, 'key', 'مفتاح الصنف').isEmpty
+                ? 't:$name'
+                : _optionalText(cr, 'key', 'مفتاح الصنف'),
+            name: name,
+            code: _optionalText(cr, 'code', 'كود الصنف'),
+            unit: _optionalText(cr, 'unit', 'وحدة الصنف'),
+            defaultPrice: _optionalNumber(
+              cr,
+              'default_price',
+              'السعر الافتراضي',
+            ),
+            note: _optionalText(cr, 'note', 'ملاحظة الصنف'),
+            createdAtIso: _optionalDateText(cr, 'created_at'),
+            updatedAtIso: _optionalDateText(cr, 'updated_at'),
+          ),
+        );
+      }
+    }
+
+    // العملة الافتراضية (اختيارية).
+    var defaultCurrency = '';
+    final settingsRaw = root['settings'];
+    if (settingsRaw != null && settingsRaw is! Map) {
+      throw const FormatException('إعدادات النسخة غير صالحة.');
+    }
+    if (settingsRaw is Map) {
+      final s = _objectMap(settingsRaw, 'الإعدادات');
+      defaultCurrency = _optionalText(
+        s,
+        'default_currency',
+        'العملة الافتراضية',
+      );
+    }
+
+    return BackupData(
+      docs: docs,
+      customers: customers,
+      catalogItems: catalog,
+      defaultCurrency: defaultCurrency,
+      hasDefaultCurrency:
+          settingsRaw is Map && settingsRaw.containsKey('default_currency'),
+    );
+  }
+
+  static BackupData _parseFullBackup(Map<String, Object?> root) {
+    if (root['database_version'] != kDbVersion) {
+      throw const FormatException(
+        'إصدار قاعدة البيانات في النسخة لا يطابق هذا الإصدار من التطبيق.',
+      );
+    }
+    final rawTables = root['business_tables'];
+    if (rawTables is! Map || rawTables.keys.any((key) => key is! String)) {
+      throw const FormatException('جداول الأعمال غير موجودة أو غير صالحة.');
+    }
+    final tableMap = Map<String, Object?>.from(rawTables);
+    if (tableMap.length != DbHelper.backupTableNames.length ||
+        DbHelper.backupTableNames.any(
+          (table) => !tableMap.containsKey(table),
+        )) {
+      throw const FormatException(
+        'النسخة لا تحتوي جميع جداول الأعمال المطلوبة.',
+      );
+    }
+    final tables = <String, List<Map<String, Object?>>>{};
+    for (final table in DbHelper.backupTableNames) {
+      final rawRows = tableMap[table];
+      if (rawRows is! List) {
+        throw FormatException('قائمة السجلات غير صالحة في جدول $table.');
+      }
+      tables[table] = [
+        for (var i = 0; i < rawRows.length; i++)
+          _objectMap(rawRows[i], 'السجل رقم ${i + 1} في $table'),
+      ];
+    }
+
+    final settingsRaw = root['settings'];
+    if (settingsRaw is! Map) {
+      throw const FormatException('إعدادات النسخة الكاملة غير موجودة.');
+    }
+    final settings = _objectMap(settingsRaw, 'الإعدادات');
+    if (!settings.containsKey('default_currency') ||
+        settings['default_currency'] is! String) {
+      throw const FormatException('العملة الافتراضية غير صالحة في النسخة.');
+    }
+    final defaultCurrency = _optionalText(
+      settings,
+      'default_currency',
+      'العملة الافتراضية',
+    );
+    final docs = <InvoiceDoc>[];
+    final itemsByInvoice = <int, List<InvoiceItem>>{};
+    final orderedItems = [...tables['invoice_items']!]
+      ..sort((left, right) {
+        final leftInvoice = (left['invoice_id'] as num?)?.toInt() ?? 0;
+        final rightInvoice = (right['invoice_id'] as num?)?.toInt() ?? 0;
+        final invoiceOrder = leftInvoice.compareTo(rightInvoice);
+        if (invoiceOrder != 0) return invoiceOrder;
+        final leftOrder = (left['order_index'] as num?)?.toInt() ?? 0;
+        final rightOrder = (right['order_index'] as num?)?.toInt() ?? 0;
+        return leftOrder.compareTo(rightOrder);
+      });
+    for (final row in orderedItems) {
+      final invoiceId = row['invoice_id'];
+      if (invoiceId is int) {
+        itemsByInvoice
+            .putIfAbsent(invoiceId, () => [])
+            .add(InvoiceItem.fromMap(row));
+      }
+    }
+    for (final row in tables['invoices']!) {
+      final id = row['id'];
+      if (id is! int) {
+        throw const FormatException('معرّف مستند غير صالح في النسخة.');
+      }
+      final type = row['doc_type'];
+      if (type is! String ||
+          !const {
+            'invoice',
+            'inventory',
+            'quotation',
+            'creditNote',
+            'debitNote',
+          }.contains(type)) {
+        throw const FormatException('نوع مستند غير معروف في النسخة.');
+      }
+      final date = row['date_iso'];
+      if (date is! String || DateTime.tryParse(date) == null) {
+        throw const FormatException('تاريخ مستند غير صالح في النسخة.');
+      }
+      final doc = InvoiceDoc.fromMap(
+        row,
+        itemsByInvoice[id] ?? const <InvoiceItem>[],
+      );
+      doc.payments.addAll(
+        tables['payments']!
+            .where((payment) => payment['invoice_id'] == id)
+            .map(PaymentRecord.fromMap),
+      );
+      docs.add(doc);
+    }
+    final customers = tables['customers']!
+        .map(CustomerRecord.fromMap)
+        .toList(growable: false);
+    final catalogItems = tables['catalog_items']!
+        .map(CatalogItemRecord.fromMap)
+        .toList(growable: false);
+    return BackupData(
+      docs: docs,
+      customers: customers,
+      catalogItems: catalogItems,
+      defaultCurrency: defaultCurrency,
+      hasDefaultCurrency: settings.containsKey('default_currency'),
+      businessTables: tables,
+      hasFullSnapshot: true,
+    );
+  }
+
+  static Map<String, Object?> _objectMap(Object? value, String field) {
+    if (value is! Map || value.keys.any((key) => key is! String)) {
+      throw FormatException('$field غير صالح في ملف النسخة الاحتياطية.');
+    }
+    return Map<String, Object?>.from(value);
+  }
+
+  static String _requiredText(
+    Map<String, Object?> map,
+    String key,
+    String label,
+  ) {
+    final value = map[key];
+    if (value is! String || value.trim().isEmpty) {
+      throw FormatException('$label مفقود أو غير صالح في النسخة الاحتياطية.');
+    }
+    return value;
+  }
+
+  static String _optionalText(
+    Map<String, Object?> map,
+    String key,
+    String label,
+  ) {
+    final value = map[key];
+    if (value == null) return '';
+    if (value is! String) {
+      throw FormatException('$label غير صالح في النسخة الاحتياطية.');
+    }
+    return value;
+  }
+
+  static String? _optionalDateText(Map<String, Object?> map, String key) {
+    final value = map[key];
+    if (value == null) return null;
+    if (value is! String || DateTime.tryParse(value) == null) {
+      throw const FormatException('تاريخ الإنشاء أو التعديل غير صالح.');
+    }
+    return value;
+  }
+
+  static double _number(
+    Map<String, Object?> map,
+    String key,
+    String label, {
+    double fallback = 0,
+  }) {
+    final value = map[key];
+    if (value == null) return fallback;
+    if (value is! num || !value.toDouble().isFinite) {
+      throw FormatException('$label غير صالح في النسخة الاحتياطية.');
+    }
+    return value.toDouble();
+  }
+
+  static double? _optionalNumber(
+    Map<String, Object?> map,
+    String key,
+    String label,
+  ) {
+    if (map[key] == null) return null;
+    return _number(map, key, label);
+  }
+
+  /// تصدير نسخة JSON كاملة من جداول قاعدة البيانات وإعداد العملة.
+  static Future<String> exportJson({
+    String defaultCurrency = '',
+    DbHelper? db,
+  }) async {
+    final tables = await (db ?? DbHelper.instance).readBackupSnapshot();
+    final enc = const JsonEncoder.withIndent(
+      '  ',
+    ).convert(buildFullBackupJson(tables, defaultCurrency: defaultCurrency));
+    final bytes = Uint8List.fromList(utf8.encode(enc));
+    final name = 'fatoora_backup_${_stamp()}.json';
+    return FileService.saveBytes(bytes, name, folder: 'Fatoora_Backup');
+  }
+
+  /// استعادة نسخة JSON. تُحلل وتُفحص كاملة قبل استبدال أي سجل.
+  static Future<BackupRestoreResult> importFromJson(
+    String path, {
+    DbHelper? db,
+  }) async {
+    final raw = await File(path).readAsString();
+    final data = parseBackup(raw);
+    final target = db ?? DbHelper.instance;
+    final count = data.hasFullSnapshot
+        ? await target.replaceAllBackupTables(data.businessTables)
+        : await target.replaceAllInvoices(
+            data.docs,
+            customers: data.customers,
+            catalogItems: data.catalogItems,
+          );
+    return BackupRestoreResult(
+      documentCount: count,
+      defaultCurrency: data.hasDefaultCurrency ? data.defaultCurrency : null,
+    );
+  }
+
+  // ---------- CSV ----------
+
+  static const List<String> csvHeaders = [
+    'رقم المستند',
+    'النوع',
+    'التاريخ',
+    'اسم العميل / المورد',
+    'العملة',
+    'عدد الأصناف',
+    'إجمالي القطع',
+    'المجموع قبل الخصم',
+    'الخصم',
+    'الضريبة',
+    'الإجمالي النهائي',
+    'المدفوع',
+    'المتبقي',
+    'حالة السداد',
+    'عدد الدفعات',
+    'الملاحظات',
+  ];
+
+  /// بناء محتوى CSV (دالة نقية قابلة للاختبار).
+  /// الحقول النصية مقتبسة للتوافق مع Excel، والأرقام خام بدون اقتباس
+  /// ولا فواصل آلاف حتى يقرأها Excel كأرقام قابلة للجمع.
+  static String buildCsv(List<InvoiceDoc> docs) {
+    final sb = StringBuffer()..writeln(csvHeaders.map(_cell).join(','));
+    for (final d in docs) {
+      final cells = [
+        _cell(d.docNumber),
+        _cell(d.docType.label),
+        _cell(fmtDate(d.dateIso)),
+        _cell(d.clientName),
+        _cell(d.currency),
+        '${d.itemsCount}',
+        plainNum(d.totalQuantity),
+        plainNum(d.totalAmount),
+        plainNum(d.discountAmount),
+        plainNum(d.vatAmount),
+        plainNum(d.grandTotal),
+        plainNum(d.paidAmount),
+        plainNum(d.remaining),
+        _cell(d.paymentStatus.label),
+        '${d.payments.length}',
+        _cell(d.notes.replaceAll('\n', ' ').replaceAll('\r', ' ')),
+      ];
+      sb.writeln(cells.join(','));
+    }
+    return sb.toString();
+  }
+
+  static final RegExp _spreadsheetFormulaPrefix = RegExp(
+    r'^[\s\uFEFF]*[=+\-@]',
+  );
+
+  static String _cell(String v) {
+    // Quoting alone does not stop spreadsheet applications evaluating formulas.
+    final safe = _spreadsheetFormulaPrefix.hasMatch(v) ? "'$v" : v;
+    return '"${safe.replaceAll('"', '""')}"';
+  }
+
+  /// تصدير ملف CSV (بترميز UTF-8 مع BOM لدعم العربية في Excel)
+  /// وإرجاع مسار الملف المحفوظ.
+  static Future<String> exportCsv(List<InvoiceDoc> docs) async {
+    final bytes = Uint8List.fromList(utf8.encode('\uFEFF${buildCsv(docs)}'));
+    final name = 'fatoora_docs_${_stamp()}.csv';
+    return FileService.saveBytes(bytes, name, folder: 'Fatoora_CSV');
+  }
+
+  /// تصدير نسخة احتياطية مشفرة AES-256-GCM (تحتاج كلمة مرور للاستعادة).
+  ///
+  /// الملف الناتج بصيغة FTRENC1 — لا يُفتح دون كلمة المرور، وحتى لو
+  /// تسرب الملف تبقى البيانات غير قابلة للقراءة (شهادة سلامة مدمجة).
+  static Future<String> exportEncrypted({
+    required String password,
+    String defaultCurrency = '',
+    DbHelper? db,
+  }) async {
+    if (password.trim().length < 6) {
+      throw ArgumentError('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+    }
+    final tables = await (db ?? DbHelper.instance).readBackupSnapshot();
+    final enc = const JsonEncoder.withIndent(
+      '  ',
+    ).convert(buildFullBackupJson(tables, defaultCurrency: defaultCurrency));
+    final encrypted = await CryptoService.encryptText(enc, password);
+    final name = 'fatoora_backup_${_stamp()}.ftrenc';
+    return FileService.saveBackupBytes(encrypted, name);
+  }
+
+  /// استعادة نسخة مشفرة (تفشل بأمان عند كلمة مرور خاطئة أو ملف تالف).
+  static Future<BackupRestoreResult> importEncrypted(
+    String path,
+    String password, {
+    DbHelper? db,
+  }) async {
+    final data = await File(path).readAsBytes();
+    final plain = await CryptoService.decryptBytes(data, password);
+    final raw = utf8.decode(plain);
+    final parsed = parseBackup(raw);
+    final target = db ?? DbHelper.instance;
+    final count = parsed.hasFullSnapshot
+        ? await target.replaceAllBackupTables(parsed.businessTables)
+        : await target.replaceAllInvoices(
+            parsed.docs,
+            customers: parsed.customers,
+            catalogItems: parsed.catalogItems,
+          );
+    return BackupRestoreResult(
+      documentCount: count,
+      defaultCurrency: parsed.hasDefaultCurrency
+          ? parsed.defaultCurrency
+          : null,
+    );
+  }
+
+  /// التحقق من كلمة مرور نسخة مشفرة دون استعادتها (للمعاينة).
+  static Future<bool> verifyEncrypted(String path, String password) async {
+    try {
+      final data = await File(path).readAsBytes();
+      final plain = await CryptoService.decryptBytes(data, password);
+      if (plain.isEmpty) return false;
+      parseBackup(utf8.decode(plain));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+}
