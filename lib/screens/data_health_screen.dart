@@ -86,7 +86,10 @@ class _DataHealthCardState extends State<DataHealthCard> {
 
   void _reload() {
     final docs = context.read<InvoicesProvider>().allInvoices;
-    setState(() => _future = buildDataHealthReport(docs));
+    // حساب المستقبل خارج setState — الدالة غير متزامنة وsetState
+    // يمنع أن يعيد الرد الوظيفي Future (المدقق يرمي استثناءً).
+    final future = buildDataHealthReport(docs);
+    setState(() => _future = future);
   }
 
   Future<void> _openDetails() async {
@@ -202,7 +205,9 @@ class _DataHealthScreenState extends State<DataHealthScreen> {
 
   void _reload() {
     final docs = context.read<InvoicesProvider>().allInvoices;
-    setState(() => _future = buildDataHealthReport(docs));
+    // حساب المستقبل خارج setState (انظر ملاحظة البطاقة أعلاه).
+    final future = buildDataHealthReport(docs);
+    setState(() => _future = future);
   }
 
   @override
