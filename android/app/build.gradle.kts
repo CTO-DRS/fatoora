@@ -1,7 +1,8 @@
 import java.util.Properties
 
-// الاستيراد الصريح لفئة Properties إلزامي مع AGP 9: بدون السطر أعلاه
-// يفشل تجميع السكربت بخطأ "Unresolved reference 'util'" على CI.
+// الاستيراد الصريح لفئة Properties إلزامي مع AGP 9: الاسم المؤهَّل java.util.Properties
+// يفشل لأن رمز java المولّد للإضافات يُظلل الحزمة (Unresolved reference 'util') —
+// لذا نستورد الفئة ونستخدمها بالاسم القصير Properties().
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -9,7 +10,7 @@ plugins {
 }
 
 val releaseKeyPropertiesFile = rootProject.file("key.properties")
-val releaseKeyProperties = java.util.Properties().apply {
+val releaseKeyProperties = Properties().apply {
     if (releaseKeyPropertiesFile.isFile) {
         releaseKeyPropertiesFile.inputStream().use { load(it) }
     }
