@@ -1,0 +1,557 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/currency.dart';
+import 'brand_identity_service.dart';
+
+/// بيانات المؤسسة التي تظهر في ترويسة ملفات PDF.
+class OrgInfo {
+  const OrgInfo({
+    this.name = '',
+    this.phone = '',
+    this.address = '',
+    this.vatNumber = '',
+    this.email = '',
+    this.website = '',
+    this.logoPath = '',
+  });
+
+  final String name;
+  final String phone;
+  final String address;
+
+  /// الرقم الضريبي (15 رقماً) — اختياري، يُستخدم في رمز QR الضريبي.
+  final String vatNumber;
+  final String email;
+  final String website;
+  final String logoPath;
+
+  bool get isEmpty =>
+      name.trim().isEmpty &&
+      phone.trim().isEmpty &&
+      address.trim().isEmpty &&
+      email.trim().isEmpty &&
+      website.trim().isEmpty;
+}
+
+/// قالب PDF المفضل (كلاسيكي / عصري / مختصر).
+enum PdfTemplate { classic, modern, compact }
+
+extension PdfTemplateX on PdfTemplate {
+  String get label {
+    switch (this) {
+      case PdfTemplate.classic:
+        return 'كلاسيكي';
+      case PdfTemplate.modern:
+        return 'عصري';
+      case PdfTemplate.compact:
+        return 'مختصر';
+    }
+  }
+
+  /// وصف مختصر للعرض في اختيار القالب.
+  String get hint {
+    switch (this) {
+      case PdfTemplate.classic:
+        return 'مناسب للفواتير التجارية التقليدية — جداول كاملة وترويسة رسمية';
+      case PdfTemplate.modern:
+        return 'تصميم أنيق بألوان ناعمة وشارات — يبرز الإجمالي والدفعات';
+      case PdfTemplate.compact:
+        return 'مختصر للبيانات القليلة — أعمدة أساسية فقط بدون توقيعات';
+    }
+  }
+
+  String get storage => name;
+}
+
+PdfTemplate parsePdfTemplate(String value) {
+  for (final t in PdfTemplate.values) {
+    if (t.name == value) return t;
+  }
+  return PdfTemplate.classic;
+}
+
+/// مقاس ورق ملف PDF. المقاسات الحرارية تحدد عرض الإيصال لا نوع اتصال الطابعة.
+enum PdfPaperSize { a4, thermal58mm, thermal80mm }
+
+extension PdfPaperSizeX on PdfPaperSize {
+  String get label => switch (this) {
+    PdfPaperSize.a4 => 'A4 (210 مم)',
+    PdfPaperSize.thermal58mm => 'حراري 58 مم',
+    PdfPaperSize.thermal80mm => 'حراري 80 مم',
+  };
+
+  String get hint => switch (this) {
+    PdfPaperSize.a4 => 'صفحة فواتير وتقارير بالحجم المكتبي المعتاد',
+    PdfPaperSize.thermal58mm => 'إيصال حراري بعرض 58 مم وتخطيط عمودي مبسط',
+    PdfPaperSize.thermal80mm => 'إيصال حراري بعرض 80 مم وتخطيط عمودي مبسط',
+  };
+
+  String get storage => name;
+  double get widthMm => switch (this) {
+    PdfPaperSize.a4 => 210,
+    PdfPaperSize.thermal58mm => 58,
+    PdfPaperSize.thermal80mm => 80,
+  };
+  bool get isThermal => this != PdfPaperSize.a4;
+}
+
+PdfPaperSize parsePdfPaperSize(String value) {
+  for (final size in PdfPaperSize.values) {
+    if (size.name == value) return size;
+  }
+  return PdfPaperSize.a4;
+}
+
+/// نمط عرض الأرقام في الواجهة (لا يؤثر على القيم المخزنة أو الحسابات).
+enum DigitStyle { western, arabicIndic }
+
+extension DigitStyleX on DigitStyle {
+  String get label {
+    switch (this) {
+      case DigitStyle.western:
+        return '123456789';
+      case DigitStyle.arabicIndic:
+        return '١٢٣٤٥٦٧٨٩';
+    }
+  }
+
+  String get storage => name;
+}
+
+DigitStyle parseDigitStyle(String value) {
+  return value == DigitStyle.arabicIndic.name
+      ? DigitStyle.arabicIndic
+      : DigitStyle.western;
+}
+
+/// حالة إعدادات التطبيق: بيانات المؤسسة + خيارات PDF والعرض (تُحفظ محلياً).
+class SettingsProvider extends ChangeNotifier {
+  SettingsProvider();
+
+  static const String _keyName = 'orgName';
+  static const String _keyPhone = 'orgPhone';
+  static const String _keyAddress = 'orgAddress';
+  static const String _keyVat = 'orgVatNumber';
+  static const String _keyEmail = 'orgEmail';
+  static const String _keyWebsite = 'orgWebsite';
+  static const String _keyLogoPath = 'orgLogoPath';
+  static const String _keyCurrency = 'defaultCurrency';
+  static const String _keyTemplate = 'pdfTemplate';
+  static const String _keyPaperSize = 'pdfPaperSize';
+  static const String _keyHeaderColor = 'pdfHeaderColor';
+  static const String _keySecondaryColor = 'pdfSecondaryColor';
+  static const String _keyA4Margin = 'pdfA4MarginMm';
+  static const String _keyThermalMargin = 'pdfThermalMarginMm';
+  static const String _keyFontScale = 'pdfFontScale';
+  static const String _keyShowUnit = 'pdfShowUnitColumn';
+  static const String _keyShowWholesale = 'pdfShowWholesaleColumns';
+  static const String _keyShowNotes = 'pdfShowNotesColumn';
+  static const String _keyShowPayments = 'pdfShowPaymentsTable';
+  static const String _keyDigitStyle = 'digitStyle';
+  static const String _keyAppLockPin = 'appLockPinHash';
+  static const String _keyAppLockEnabled = 'appLockEnabled';
+  static const String _keyAutoLockSeconds = 'autoLockSeconds';
+  static const String _keyHidePreview = 'hideAppPreview';
+  static const String _keyVoiceEnabled = 'voiceCommandsEnabled';
+  static const String _keyVoiceContinuous = 'voiceContinuousEnabled';
+  static const String _keyOnboardingStep = 'onboardingStep';
+  static const String _keyOnboardingStarted = 'onboardingStarted';
+  static const String _keyOnboardingDeferred = 'onboardingDeferred';
+  static const String _keyOnboardingCompleted = 'onboardingCompleted';
+
+  static const Set<String> _existingPreferenceKeys = {
+    _keyName,
+    _keyPhone,
+    _keyAddress,
+    _keyVat,
+    _keyEmail,
+    _keyWebsite,
+    _keyLogoPath,
+    _keyCurrency,
+    _keyTemplate,
+    _keyPaperSize,
+    _keyHeaderColor,
+    _keySecondaryColor,
+    _keyA4Margin,
+    _keyThermalMargin,
+    _keyFontScale,
+    _keyShowUnit,
+    _keyShowWholesale,
+    _keyShowNotes,
+    _keyShowPayments,
+    _keyDigitStyle,
+    _keyAppLockPin,
+    _keyAppLockEnabled,
+    _keyAutoLockSeconds,
+    _keyHidePreview,
+    _keyVoiceEnabled,
+    _keyVoiceContinuous,
+    'themeMode',
+  };
+
+  OrgInfo _org = const OrgInfo();
+
+  /// العملة الافتراضية للمستندات الجديدة (رمز نصي مثل "ر.س").
+  String _defaultCurrency = CurrencyCatalog.defaultCurrency.symbol;
+
+  /// قالب PDF المفضل.
+  PdfTemplate _pdfTemplate = PdfTemplate.classic;
+  PdfPaperSize _pdfPaperSize = PdfPaperSize.a4;
+
+  /// لون الترويسة (يمكن مطابقته مع ألوان الشعار) — Int مصفوفة 0xRRGGBB.
+  int _headerColor = 0xFF059669;
+  int _secondaryColor = 0xFFB7791F;
+  double _a4MarginMm = 10.6;
+  double _thermalMarginMm = 3.5;
+  double _fontScale = 1.0;
+  Uint8List? _logoBytes;
+
+  /// إظهار/إخفاء الأعمدة في جدول PDF.
+  bool _showUnitColumn = true;
+  bool _showWholesaleColumns = true;
+  bool _showNotesColumn = true;
+  bool _showPaymentsTable = true;
+
+  /// نمط عرض الأرقام في الواجهة.
+  DigitStyle _digitStyle = DigitStyle.western;
+
+  /// قفل التطبيق: رمز PIN مشفر وقفل تلقائي.
+  String _appLockPinHash = '';
+  bool _appLockEnabled = false;
+  int _autoLockSeconds = 60;
+  bool _hideAppPreview = false;
+  bool _voiceCommandsEnabled = true;
+  bool _voiceContinuous = false;
+  bool _settingsLoaded = false;
+  bool _hasExistingPreferences = false;
+  bool _onboardingStarted = false;
+  bool _onboardingDeferred = false;
+  bool _onboardingCompleted = false;
+  int _onboardingStep = 0;
+
+  OrgInfo get org => _org;
+  String get defaultCurrency => _defaultCurrency;
+  PdfTemplate get pdfTemplate => _pdfTemplate;
+  PdfPaperSize get pdfPaperSize => _pdfPaperSize;
+  int get headerColor => _headerColor;
+  int get secondaryColor => _secondaryColor;
+  double get a4MarginMm => _a4MarginMm;
+  double get thermalMarginMm => _thermalMarginMm;
+  double get fontScale => _fontScale;
+  Uint8List? get logoBytes => _logoBytes;
+  bool get showUnitColumn => _showUnitColumn;
+  bool get showWholesaleColumns => _showWholesaleColumns;
+  bool get showNotesColumn => _showNotesColumn;
+  bool get showPaymentsTable => _showPaymentsTable;
+  DigitStyle get digitStyle => _digitStyle;
+  String get appLockPinHash => _appLockPinHash;
+  bool get appLockEnabled => _appLockEnabled && _appLockPinHash.isNotEmpty;
+  bool get appLockConfigured => _appLockPinHash.isNotEmpty;
+  int get autoLockSeconds => _autoLockSeconds;
+  bool get hideAppPreview => _hideAppPreview;
+  bool get voiceCommandsEnabled => _voiceCommandsEnabled;
+  bool get voiceContinuous => _voiceContinuous;
+  bool get settingsLoaded => _settingsLoaded;
+  bool get hasExistingPreferences => _hasExistingPreferences;
+  bool get onboardingStarted => _onboardingStarted;
+  bool get onboardingDeferred => _onboardingDeferred;
+  bool get onboardingCompleted => _onboardingCompleted;
+  int get onboardingStep => _onboardingStep;
+
+  /// تحميل الإعدادات المحفوظة مسبقاً.
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _hasExistingPreferences = prefs.getKeys().any(
+        _existingPreferenceKeys.contains,
+      );
+      _onboardingStep = (prefs.getInt(_keyOnboardingStep) ?? 0)
+          .clamp(0, 3)
+          .toInt();
+      _onboardingStarted = prefs.getBool(_keyOnboardingStarted) ?? false;
+      _onboardingDeferred = prefs.getBool(_keyOnboardingDeferred) ?? false;
+      _onboardingCompleted = prefs.getBool(_keyOnboardingCompleted) ?? false;
+      _org = OrgInfo(
+        name: prefs.getString(_keyName) ?? '',
+        phone: prefs.getString(_keyPhone) ?? '',
+        address: prefs.getString(_keyAddress) ?? '',
+        vatNumber: prefs.getString(_keyVat) ?? '',
+        email: prefs.getString(_keyEmail) ?? '',
+        website: prefs.getString(_keyWebsite) ?? '',
+        logoPath: prefs.getString(_keyLogoPath) ?? '',
+      );
+      _defaultCurrency = prefs.getString(_keyCurrency) ?? _defaultCurrency;
+      _pdfTemplate = parsePdfTemplate(prefs.getString(_keyTemplate) ?? '');
+      _pdfPaperSize = parsePdfPaperSize(prefs.getString(_keyPaperSize) ?? '');
+      _headerColor = prefs.getInt(_keyHeaderColor) ?? _headerColor;
+      _secondaryColor = prefs.getInt(_keySecondaryColor) ?? _secondaryColor;
+      _a4MarginMm = (prefs.getDouble(_keyA4Margin) ?? _a4MarginMm)
+          .clamp(3.0, 24.0)
+          .toDouble();
+      _thermalMarginMm =
+          (prefs.getDouble(_keyThermalMargin) ?? _thermalMarginMm)
+              .clamp(1.0, 8.0)
+              .toDouble();
+      _fontScale = (prefs.getDouble(_keyFontScale) ?? _fontScale)
+          .clamp(0.8, 1.4)
+          .toDouble();
+      _logoBytes = await BrandIdentityService.readStoredLogo(_org.logoPath);
+      _showUnitColumn = prefs.getBool(_keyShowUnit) ?? true;
+      _showWholesaleColumns = prefs.getBool(_keyShowWholesale) ?? true;
+      _showNotesColumn = prefs.getBool(_keyShowNotes) ?? true;
+      _showPaymentsTable = prefs.getBool(_keyShowPayments) ?? true;
+      _digitStyle = parseDigitStyle(prefs.getString(_keyDigitStyle) ?? '');
+      _appLockPinHash = prefs.getString(_keyAppLockPin) ?? '';
+      _appLockEnabled = prefs.getBool(_keyAppLockEnabled) ?? false;
+      _autoLockSeconds = prefs.getInt(_keyAutoLockSeconds) ?? 60;
+      _hideAppPreview = prefs.getBool(_keyHidePreview) ?? false;
+      _voiceCommandsEnabled = prefs.getBool(_keyVoiceEnabled) ?? true;
+      _voiceContinuous = prefs.getBool(_keyVoiceContinuous) ?? false;
+      _settingsLoaded = true;
+      notifyListeners();
+    } catch (_) {
+      // تعذر فحص التفضيلات: افشل باتجاه فتح التطبيق لا فرض معالج جديد.
+      _hasExistingPreferences = true;
+      _settingsLoaded = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _set(String key, Object value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value is String) {
+        await prefs.setString(key, value);
+      } else if (value is bool) {
+        await prefs.setBool(key, value);
+      } else if (value is int) {
+        await prefs.setInt(key, value);
+      } else if (value is double) {
+        await prefs.setDouble(key, value);
+      }
+    } catch (_) {
+      // الحفظ غير متاح — القيمة تبقى للجلسة الحالية فقط.
+    }
+  }
+
+  /// تحديث العملة الافتراضية.
+  Future<void> updateDefaultCurrency(String currency) async {
+    final value = currency.trim();
+    if (_defaultCurrency == value) return;
+    _defaultCurrency = value;
+    notifyListeners();
+    await _set(_keyCurrency, value);
+  }
+
+  /// تحديث بيانات المؤسسة (null يعني إبقاء القيمة كما هي).
+  Future<void> updateOrg({
+    String? name,
+    String? phone,
+    String? address,
+    String? vatNumber,
+    String? email,
+    String? website,
+    String? logoPath,
+  }) async {
+    _org = OrgInfo(
+      name: name ?? _org.name,
+      phone: phone ?? _org.phone,
+      address: address ?? _org.address,
+      vatNumber: vatNumber ?? _org.vatNumber,
+      email: email ?? _org.email,
+      website: website ?? _org.website,
+      logoPath: logoPath ?? _org.logoPath,
+    );
+    if (logoPath != null) {
+      _logoBytes = await BrandIdentityService.readStoredLogo(logoPath);
+    }
+    notifyListeners();
+    if (name != null) await _set(_keyName, name);
+    if (phone != null) await _set(_keyPhone, phone);
+    if (address != null) await _set(_keyAddress, address);
+    if (vatNumber != null) await _set(_keyVat, vatNumber);
+    if (email != null) await _set(_keyEmail, email);
+    if (website != null) await _set(_keyWebsite, website);
+    if (logoPath != null) await _set(_keyLogoPath, logoPath);
+  }
+
+  /// تحديث إعدادات PDF دفعة واحدة.
+  Future<void> updatePdfOptions({
+    PdfTemplate? template,
+    PdfPaperSize? paperSize,
+    int? headerColor,
+    int? secondaryColor,
+    double? a4MarginMm,
+    double? thermalMarginMm,
+    double? fontScale,
+    bool? showUnitColumn,
+    bool? showWholesaleColumns,
+    bool? showNotesColumn,
+    bool? showPaymentsTable,
+  }) async {
+    if (template != null && template != _pdfTemplate) {
+      _pdfTemplate = template;
+      await _set(_keyTemplate, template.storage);
+    }
+    if (paperSize != null && paperSize != _pdfPaperSize) {
+      _pdfPaperSize = paperSize;
+      await _set(_keyPaperSize, paperSize.storage);
+    }
+    if (headerColor != null && headerColor != _headerColor) {
+      _headerColor = headerColor;
+      await _set(_keyHeaderColor, headerColor);
+    }
+    if (secondaryColor != null && secondaryColor != _secondaryColor) {
+      _secondaryColor = secondaryColor;
+      await _set(_keySecondaryColor, secondaryColor);
+    }
+    if (a4MarginMm != null) {
+      final value = a4MarginMm.clamp(3.0, 24.0).toDouble();
+      if (value != _a4MarginMm) {
+        _a4MarginMm = value;
+        await _set(_keyA4Margin, value);
+      }
+    }
+    if (thermalMarginMm != null) {
+      final value = thermalMarginMm.clamp(1.0, 8.0).toDouble();
+      if (value != _thermalMarginMm) {
+        _thermalMarginMm = value;
+        await _set(_keyThermalMargin, value);
+      }
+    }
+    if (fontScale != null) {
+      final value = fontScale.clamp(0.8, 1.4).toDouble();
+      if (value != _fontScale) {
+        _fontScale = value;
+        await _set(_keyFontScale, value);
+      }
+    }
+    if (showUnitColumn != null && showUnitColumn != _showUnitColumn) {
+      _showUnitColumn = showUnitColumn;
+      await _set(_keyShowUnit, showUnitColumn);
+    }
+    if (showWholesaleColumns != null &&
+        showWholesaleColumns != _showWholesaleColumns) {
+      _showWholesaleColumns = showWholesaleColumns;
+      await _set(_keyShowWholesale, showWholesaleColumns);
+    }
+    if (showNotesColumn != null && showNotesColumn != _showNotesColumn) {
+      _showNotesColumn = showNotesColumn;
+      await _set(_keyShowNotes, showNotesColumn);
+    }
+    if (showPaymentsTable != null && showPaymentsTable != _showPaymentsTable) {
+      _showPaymentsTable = showPaymentsTable;
+      await _set(_keyShowPayments, showPaymentsTable);
+    }
+    notifyListeners();
+  }
+
+  /// تحديث نمط الأرقام.
+  Future<void> updateDigitStyle(DigitStyle style) async {
+    if (_digitStyle == style) return;
+    _digitStyle = style;
+    notifyListeners();
+    await _set(_keyDigitStyle, style.storage);
+  }
+
+  /// تفضيلات الأوامر الصوتية (تُحفظ محلياً وتُطبّق في مركز الأوامر).
+  Future<void> updateVoiceOptions({bool? enabled, bool? continuous}) async {
+    var changed = false;
+    if (enabled != null && enabled != _voiceCommandsEnabled) {
+      _voiceCommandsEnabled = enabled;
+      changed = true;
+    }
+    if (continuous != null && continuous != _voiceContinuous) {
+      _voiceContinuous = continuous;
+      changed = true;
+    }
+    if (!changed) return;
+    notifyListeners();
+    if (enabled != null) await _set(_keyVoiceEnabled, _voiceCommandsEnabled);
+    if (continuous != null) {
+      await _set(_keyVoiceContinuous, _voiceContinuous);
+    }
+  }
+
+  /// إعدادات قفل التطبيق.
+  Future<void> updateAppLock({
+    String? pinHash,
+    bool? enabled,
+    int? autoLockSeconds,
+    bool? hideAppPreview,
+  }) async {
+    if (pinHash != null) {
+      _appLockPinHash = pinHash;
+      await _set(_keyAppLockPin, pinHash);
+    }
+    if (enabled != null) {
+      _appLockEnabled = enabled;
+      await _set(_keyAppLockEnabled, enabled);
+    }
+    if (autoLockSeconds != null) {
+      _autoLockSeconds = autoLockSeconds;
+      await _set(_keyAutoLockSeconds, autoLockSeconds);
+    }
+    if (hideAppPreview != null) {
+      _hideAppPreview = hideAppPreview;
+      await _set(_keyHidePreview, hideAppPreview);
+    }
+    notifyListeners();
+  }
+
+  /// بدء إعداد أول مرة أو الاستكمال التلقائي بعد إغلاق التطبيق.
+  Future<void> startOnboarding() async {
+    _onboardingStarted = true;
+    _onboardingDeferred = false;
+    notifyListeners();
+    await _set(_keyOnboardingStarted, true);
+    await _set(_keyOnboardingDeferred, false);
+  }
+
+  /// حفظ الخطوة الحالية كي يعود المستخدم إليها بعد إعادة فتح التطبيق.
+  Future<void> saveOnboardingStep(int step) async {
+    final value = step.clamp(0, 3).toInt();
+    if (_onboardingStep == value) return;
+    _onboardingStep = value;
+    notifyListeners();
+    await _set(_keyOnboardingStep, value);
+  }
+
+  /// إغلاق المعالج مؤقتاً مع إبقاء الخطوة قابلة للاستئناف من الإعدادات.
+  Future<void> deferOnboarding() async {
+    _onboardingStarted = true;
+    _onboardingDeferred = true;
+    notifyListeners();
+    await _set(_keyOnboardingStarted, true);
+    await _set(_keyOnboardingDeferred, true);
+  }
+
+  /// إنهاء الإعداد أو تخطيه؛ يمكن فتحه مجدداً من شاشة الإعدادات.
+  Future<void> completeOnboarding() async {
+    _onboardingStarted = true;
+    _onboardingDeferred = false;
+    _onboardingCompleted = true;
+    notifyListeners();
+    await _set(_keyOnboardingStarted, true);
+    await _set(_keyOnboardingDeferred, false);
+    await _set(_keyOnboardingCompleted, true);
+  }
+
+  /// تجهيز رابط الإعدادات: يحتفظ بالتقدم، ويبدأ من البداية عند المراجعة.
+  Future<void> prepareOnboardingFromSettings() async {
+    if (_onboardingCompleted) {
+      _onboardingCompleted = false;
+      _onboardingStep = 0;
+      await _set(_keyOnboardingCompleted, false);
+      await _set(_keyOnboardingStep, 0);
+    }
+    _onboardingStarted = true;
+    _onboardingDeferred = true;
+    notifyListeners();
+    await _set(_keyOnboardingStarted, true);
+    await _set(_keyOnboardingDeferred, true);
+  }
+}

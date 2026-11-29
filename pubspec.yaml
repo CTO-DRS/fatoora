@@ -1,0 +1,99 @@
+name: fatoora
+description: "تطبيق فاتورة 2.0: فواتير وعروض أسعار وجرد بتصدير PDF عربي احترافي — سجل عملاء وأصناف يبنيان نفسهما، دفعات متعددة، 21 عملة، تقارير محاسبية (أعمار الديون وكشوف الحساب وملخص الفترة)، ومحرك ذكاء محلي استباقي بمساعد ينفذ الأوامر — يعمل دون إنترنت."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.11.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # إدارة الحالة
+  provider: ^6.1.2
+
+  # قاعدة بيانات محلية SQLite
+  sqflite: ^2.3.0
+  # Windows يستخدم SQLite عبر FFI؛ Android يبقى على إضافة sqflite الأصلية.
+  sqflite_common_ffi: ^2.3.0+2
+  path: ^1.9.0
+
+  # حفظ الملفات على الجهاز
+  path_provider: ^2.1.0
+
+  # التفضيلات المحلية: الإعدادات والوضع الليلي وبيانات المؤسسة
+  shared_preferences: ^2.5.0
+
+  # التنسيق (تواريخ وأرقام)
+  intl: ">=0.19.0 <0.21.0"
+
+  # توليد PDF مع دعم تشكيل الحروف العربية
+  pdf: ^3.11.0
+
+  # رموز QR داخل ملفات PDF (تعتمدها pdf كحزمة فرعية ونستوردها مباشرة)
+  barcode: ^2.2.9
+
+  # معاينة وطباعة ومشاركة ملفات PDF
+  printing: ^5.13.0
+
+  # مشاركة ملفات النسخ الاحتياطي و CSV مع التطبيقات الأخرى
+  share_plus: ^13.0.0
+
+  # اختيار ملف نسخة احتياطية لاستعادته
+  file_picker: ^13.0.0
+
+  # ===== إضافات 2.1 =====
+
+  # القراءة الضوئية على الجهاز (OCR عربي محلي — دون إنترنت ودون رفع الصور)
+  google_mlkit_text_recognition: ^0.14.0
+
+  # مسح الباركود بالكاميرا
+  mobile_scanner: ^5.2.3
+
+  # اختيار صور من الكاميرا أو المعرض للمسح
+  image_picker: ^1.1.2
+
+  # الأوامر الصوتية العربية (محرك النظام)
+  speech_to_text: ^7.0.0
+
+  # قفل التطبيق بالبصمة / القياسات الحيوية
+  local_auth: ^2.3.0
+
+  # تشفير النسخ الاحتياطية AES-256-GCM مع اشتقاق مفتاح PBKDF2 (نقي Dart)
+  cryptography: ^2.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  # SQLite حقيقي في اختبارات التكامل
+  flutter_launcher_icons: ^0.14.0
+
+# إعداد أيقونة التطبيق (تُنفَّذ بـ: dart run flutter_launcher_icons)
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  adaptive_icon_background: "#059669"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  min_sdk_android: 21
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/fonts/
+    - assets/icon/
+
+  fonts:
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic[wdth,wght].ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
