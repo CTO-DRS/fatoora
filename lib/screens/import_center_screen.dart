@@ -69,11 +69,10 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
       _error = null;
     });
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['xlsx', 'csv', 'tsv', 'txt', 'json', 'pdf'],
       );
-      final file = result?.files.single;
       if (file == null || file.path == null) {
         setState(() => _busy = false);
         return;
@@ -573,6 +572,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
 
   Widget _buildReviewView(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final analysis = _analysis!;
     final prep = _prep;
     return SingleChildScrollView(

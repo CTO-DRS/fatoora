@@ -1,5 +1,7 @@
-/// اختبارات محرك الاستيراد الذكي: CSV/TSV بكل الترميزات، JSON،
-/// Excel xlsx، PDF النصي، تعيين الأعمدة، والأرقام المرنة.
+// اختبارات محرك الاستيراد الذكي: CSV/TSV بكل الترميزات، JSON،
+// Excel xlsx، PDF النصي، تعيين الأعمدة، والأرقام المرنة.
+library;
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -363,9 +365,7 @@ void main() {
 
     test('FlateDecode يُفك محلياً', () {
       final content = utf8.encode('BT 50 700 Td (Hello Import) Tj ET');
-      final compressed = Uint8List.fromList(
-        const List<int>.from(_zlibCompress(content)),
-      );
+      final compressed = Uint8List.fromList(_zlibCompress(content));
       final bytes = <int>[
         ...utf8.encode('%PDF-1.4\n'),
         ...utf8.encode(
