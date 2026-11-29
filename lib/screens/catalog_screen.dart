@@ -10,6 +10,7 @@ import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
+import 'import_center_screen.dart';
 import 'open_editor.dart';
 
 /// شاشة كتالوج الأصناف: بحث + بطاقات أصناف بأسعارها وإحصاءات
@@ -219,6 +220,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
         foregroundColor: scheme.onSurface,
         actions: [
           IconButton(
+            icon: const Icon(Icons.upload_file_rounded),
+            tooltip: 'استيراد ملف ذكي',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ImportCenterScreen()),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.add_shopping_cart_rounded),
             tooltip: 'صنف جديد',
             onPressed: () => _editItemSheet(),
@@ -232,7 +240,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
               title: _search.text.isEmpty ? 'الكتالوج فارغ' : 'لا نتائج مطابقة',
               message: _search.text.isEmpty
                   ? 'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
-                        'إضافتها يدوياً لضبط الأسعار والوحدات.'
+                        'إضافتها يدوياً أو استيرادها من ملف Excel '
+                        'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.'
                   : 'جرّب كلمة بحث أخرى.',
               icon: Icons.inventory_2_outlined,
               actionLabel: _search.text.isEmpty ? 'إضافة صنف' : null,

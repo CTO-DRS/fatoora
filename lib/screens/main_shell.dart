@@ -11,6 +11,7 @@ import 'dashboard_screen.dart';
 import 'documents_screen.dart';
 import 'command_center_screen.dart';
 import 'expenses_screen.dart';
+import 'import_center_screen.dart';
 import 'intelligence_screen.dart';
 import 'reports_screen.dart';
 import 'scan_screen.dart';
@@ -58,6 +59,13 @@ class _MainShellState extends State<MainShell> {
   void _openQuickActions() {
     final scheme = Theme.of(context).colorScheme;
     final actions = <_QuickAction>[
+      _QuickAction(
+        label: 'استيراد ذكي',
+        subtitle: 'Excel و CSV و PDF وصور',
+        icon: Icons.upload_file_rounded,
+        color: const Color(0xFFD97706),
+        onTap: () => _push(const ImportCenterScreen()),
+      ),
       _QuickAction(
         label: 'مصروفات',
         subtitle: 'تسجيل وتصنيف ذكي',
