@@ -15,6 +15,7 @@ import '../widgets/ui_kit.dart';
 import 'main_shell.dart' show mainTabIndex;
 import 'open_editor.dart';
 import 'command_center_screen.dart';
+import 'data_health_screen.dart';
 import 'expenses_screen.dart';
 import 'reports_screen.dart';
 import 'scan_screen.dart';
@@ -163,6 +164,10 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  // بطاقة صحة البيانات: محرك الفحص الشامل الجديد —
+                  // الدرجة والملخص هنا، والتفاصيل في الشاشة المخصصة.
+                  const DataHealthCard(),
                   const SizedBox(height: 16),
                   // الإجراءات السريعة.
                   SectionHeader(
