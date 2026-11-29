@@ -1,3 +1,7 @@
+import java.util.Properties
+
+// الاستيراد الصريح لفئة Properties إلزامي مع AGP 9: بدون السطر أعلاه
+// يفشل تجميع السكربت بخطأ "Unresolved reference 'util'" على CI.
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.

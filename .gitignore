@@ -42,3 +42,10 @@ app.*.map.json
 android/app/debug
 android/app/profile
 android/app/release
+
+# مفاتيح توقيع الإصدار — لا تُرفع أبداً إلى المستودع
+android/key.properties
+android/fatoora-release.keystore
+*.keystore
+*.jks
+*.p12

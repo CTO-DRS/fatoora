@@ -35,6 +35,26 @@ jobs:
       - name: Prepare Android project (regenerate + Arabic label + icons)
         run: bash scripts/setup_android.sh
 
+      - name: Prepare release signing (from repository secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FATOORA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FATOORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FATOORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FATOORA_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::أسرار التوقيع (FATOORA_KEYSTORE_BASE64 وغيرها) غير مضبوطة؛ سيفشل بناء Release لاحقاً عند مدقّق التوقيع."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/fatoora-release.keystore
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=fatoora-release.keystore"
+          } > android/key.properties
+          echo "تم تجهيز مفتاح التوقيع من أسرار المستودع ✓"
+
       - name: Analyze code
         run: flutter analyze
 
