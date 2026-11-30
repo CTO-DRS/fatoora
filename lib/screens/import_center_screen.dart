@@ -1202,6 +1202,8 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
         return 'الأصناف';
       case ImportTarget.customers:
         return 'العملاء';
+      case ImportTarget.invoice:
+        return 'الفاتورة الكاملة';
       case ImportTarget.auto:
         return 'الوجهة الذاتية';
     }
