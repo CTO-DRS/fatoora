@@ -324,7 +324,7 @@ class _AccountsScreenState extends State<AccountsScreen>
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: FilledButton.tonal.icon(
+              child: FilledButton.tonalIcon(
                 onPressed: _openManualEntry,
                 icon: const Icon(Icons.edit_note_rounded),
                 label: const Text('قيد يدوي'),

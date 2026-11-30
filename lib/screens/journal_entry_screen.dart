@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../accounting/chart_of_accounts.dart';
 import '../accounting/cost_center.dart';
+import '../accounting/double_entry.dart';
 import '../accounting/manual_entry.dart';
 import '../database/db_helper.dart';
-import '../models/journal.dart';
 import '../utils/app_theme.dart';
 import '../widgets/ui_kit.dart';
 

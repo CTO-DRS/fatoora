@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/accounting/chart_of_accounts.dart';
 import 'package:fatoora/accounting/cost_center.dart';
+import 'package:fatoora/accounting/double_entry.dart';
+import 'package:fatoora/accounting/manual_entry.dart';
 import 'package:fatoora/models/journal.dart';
 import 'package:fatoora/screens/journal_entry_screen.dart';
 
