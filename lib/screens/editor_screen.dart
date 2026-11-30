@@ -11,6 +11,7 @@ import '../widgets/item_card.dart';
 import '../widgets/items_toolbar.dart';
 import '../widgets/totals_bar.dart';
 import 'pdf_preview_screen.dart';
+import 'zatca_stamp_actions.dart';
 
 /// شاشة إنشاء/تعديل فاتورة أو جدول جرد.
 class EditorScreen extends StatelessWidget {
@@ -305,6 +306,22 @@ class _EditorScaffold extends StatelessWidget {
                     icon: const Icon(Icons.payments_rounded),
                     tooltip: 'إدارة الدفعات',
                     onPressed: () => PaymentsSheet.show(context, editor),
+                  ),
+                if (ZatcaStampActions.availableFor(editor.doc))
+                  IconButton(
+                    icon: Icon(
+                      editor.doc.isZatcaStamped
+                          ? Icons.verified_rounded
+                          : Icons.verified_outlined,
+                      color: editor.doc.isZatcaStamped
+                          ? const Color(0xFF059669)
+                          : null,
+                    ),
+                    tooltip: editor.doc.isZatcaStamped
+                        ? 'حالة ختم ZATCA والإبلاغ'
+                        : 'ختم ZATCA المرحلة الثانية',
+                    onPressed: () =>
+                        ZatcaStampActions.open(context, editor),
                   ),
                 IconButton(
                   icon: const Icon(Icons.save_rounded),

@@ -24,9 +24,11 @@ import '../utils/app_meta.dart';
 import '../utils/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/currency_picker.dart';
+import 'zatca_settings_panel.dart';
 
 enum SettingsSection {
   business,
+  zatca,
   documents,
   voice,
   ai,
@@ -44,6 +46,7 @@ enum SettingsSection {
 extension SettingsSectionPermission on SettingsSection {
   AppPermission? get requiredPermission => switch (this) {
     SettingsSection.business => AppPermission.manageSettings,
+    SettingsSection.zatca => AppPermission.manageSettings,
     SettingsSection.documents => AppPermission.manageSettings,
     SettingsSection.voice => AppPermission.manageSettings,
     SettingsSection.ai => AppPermission.manageSettings,
@@ -58,6 +61,7 @@ extension SettingsSectionPermission on SettingsSection {
 extension SettingsSectionPresentation on SettingsSection {
   String get title => switch (this) {
     SettingsSection.business => 'الملف التجاري',
+    SettingsSection.zatca => 'الفاتورة الإلكترونية (ZATCA)',
     SettingsSection.documents => 'المستندات',
     SettingsSection.voice => 'الصوت والأوامر',
     SettingsSection.ai => 'الذكاء السحابي الاختياري',
@@ -70,6 +74,7 @@ extension SettingsSectionPresentation on SettingsSection {
 
   String get description => switch (this) {
     SettingsSection.business => 'بيانات المنشأة والرقم الضريبي والعملة',
+    SettingsSection.zatca => 'ختم المرحلة الثانية والعنوان الضريبي وCSID',
     SettingsSection.documents => 'قوالب PDF ومقاس الورق وتنسيق الأرقام',
     SettingsSection.voice => 'تفعيل الميكروفون ووضع الاستماع',
     SettingsSection.ai => 'مزود Gemini أو OpenRouter ومفتاح API',
@@ -82,6 +87,7 @@ extension SettingsSectionPresentation on SettingsSection {
 
   IconData get icon => switch (this) {
     SettingsSection.business => Icons.storefront_outlined,
+    SettingsSection.zatca => Icons.receipt_long_outlined,
     SettingsSection.documents => Icons.description_outlined,
     SettingsSection.voice => Icons.record_voice_over_outlined,
     SettingsSection.ai => Icons.cloud_outlined,
@@ -727,6 +733,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
+        if (widget.initialSection == SettingsSection.zatca) ...[
+          _Section(
+            title: 'الفاتورة الإلكترونية — المرحلة الثانية',
+            subtitle:
+                'الختم المحلي للفواتير المبسطة (XML وبصمة وتوقيع ورمز QR '
+                'بوسوم 1-9)، والإبلاغ الاختياري لبوابة فاتورة بموافقة صريحة '
+                'لكل فاتورة. الاسم والرقم الضريبي يُقرآن من الملف التجاري.',
+            child: const ZatcaSettingsPanel(),
+          ),
+        ],
         if (widget.initialSection == SettingsSection.business) ...[
           _Section(
             title: 'بيانات المؤسسة',

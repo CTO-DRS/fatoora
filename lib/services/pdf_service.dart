@@ -595,7 +595,7 @@ class PdfService {
         pw.Center(
           child: pw.BarcodeWidget(
             barcode: bc.Barcode.qrCode(),
-            data: _qrData(doc, org),
+            data: qrData(doc, org),
             width:
                 (options.paperSize == PdfPaperSize.thermal58mm ? 28 : 34) *
                 PdfPageFormat.mm,
@@ -605,6 +605,19 @@ class PdfService {
             color: _dark,
           ),
         ),
+        if (doc.isZatcaStamped)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 4),
+            child: pw.Text(
+              'رمز فاتورة إلكترونية موقّع — هيئة الزكاة والضريبة والجمارك',
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: _scaledFontSize(7, options),
+                color: _greyText,
+              ),
+            ),
+          ),
       ],
       if (options.showSignatures && doc.docType == DocType.invoice) ...[
         rule(),
@@ -773,9 +786,14 @@ class PdfService {
 
   // ---------- العنوان ----------
 
-  /// محتوى رمز QR: ملخص المستند (رقم، تاريخ، عميل، إجمالي نهائي)
-  /// لمسح سريع والتحقق من البيانات الأساسية على الجهاز.
-  static String _qrData(InvoiceDoc doc, OrgInfo org) {
+  /// محتوى رمز QR: أولوية أولى للرمز الموقّع للمرحلة الثانية (وسوم TLV
+  /// 1-9 بختم توقيع جهازي) إن كان المستند مختوماً بالفعل، ثم رمز المرحلة
+  /// الأولى، ثم الملخص النصي القديم.
+  static String qrData(InvoiceDoc doc, OrgInfo org) {
+    if (doc.isZatcaStamped) {
+      final signed = doc.zatcaQr.trim();
+      if (signed.isNotEmpty) return signed;
+    }
     // فاتورة بعملة الريال ورقم ضريبي صالح واسم بائع: رمز المرحلة الأولى (TLV).
     // غير ذلك يبقى الملخص النصي القديم دون تغيير.
     final vat = ZatcaTlv.normalizeDigits(org.vatNumber).trim();
@@ -878,7 +896,7 @@ class PdfService {
               if (options.showQr)
                 pw.BarcodeWidget(
                   barcode: bc.Barcode.qrCode(),
-                  data: _qrData(doc, org),
+                  data: qrData(doc, org),
                   width: 44,
                   height: 44,
                   color: _dark,
@@ -991,7 +1009,7 @@ class PdfService {
                   if (options.showQr)
                     pw.BarcodeWidget(
                       barcode: bc.Barcode.qrCode(),
-                      data: _qrData(doc, org),
+                      data: qrData(doc, org),
                       width: 38,
                       height: 38,
                       color: _dark,

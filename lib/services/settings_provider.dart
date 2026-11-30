@@ -161,6 +161,22 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyOnboardingStarted = 'onboardingStarted';
   static const String _keyOnboardingDeferred = 'onboardingDeferred';
   static const String _keyOnboardingCompleted = 'onboardingCompleted';
+  static const String _keyZatcaStreet = 'zatcaStreet';
+  static const String _keyZatcaBuilding = 'zatcaBuildingNumber';
+  static const String _keyZatcaPlot = 'zatcaPlotIdentification';
+  static const String _keyZatcaDistrict = 'zatcaDistrict';
+  static const String _keyZatcaCity = 'zatcaCity';
+  static const String _keyZatcaPostal = 'zatcaPostalCode';
+  static const String _keyZatcaRegion = 'zatcaRegion';
+  static const String _keyZatcaEnvironment = 'zatcaEnvironment';
+  static const String _keyZatcaStreet = 'zatcaStreet';
+  static const String _keyZatcaBuilding = 'zatcaBuildingNumber';
+  static const String _keyZatcaPlot = 'zatcaPlotIdentification';
+  static const String _keyZatcaDistrict = 'zatcaDistrict';
+  static const String _keyZatcaCity = 'zatcaCity';
+  static const String _keyZatcaPostal = 'zatcaPostalCode';
+  static const String _keyZatcaRegion = 'zatcaRegion';
+  static const String _keyZatcaEnvironment = 'zatcaEnvironment';
 
   static const Set<String> _existingPreferenceKeys = {
     _keyName,
@@ -189,6 +205,14 @@ class SettingsProvider extends ChangeNotifier {
     _keyHidePreview,
     _keyVoiceEnabled,
     _keyVoiceContinuous,
+    _keyZatcaStreet,
+    _keyZatcaBuilding,
+    _keyZatcaPlot,
+    _keyZatcaDistrict,
+    _keyZatcaCity,
+    _keyZatcaPostal,
+    _keyZatcaRegion,
+    _keyZatcaEnvironment,
     'themeMode',
   };
 
@@ -225,6 +249,16 @@ class SettingsProvider extends ChangeNotifier {
   bool _hideAppPreview = false;
   bool _voiceCommandsEnabled = true;
   bool _voiceContinuous = false;
+  /// إعدادات ختم الفاتورة الإلكترونية (ZATCA المرحلة الثانية):
+  /// العنوان الضريبي للبائع وبيئة الإبلاغ.
+  String _zatcaStreet = '';
+  String _zatcaBuildingNumber = '';
+  String _zatcaPlotIdentification = '';
+  String _zatcaDistrict = '';
+  String _zatcaCity = '';
+  String _zatcaPostalCode = '';
+  String _zatcaRegion = '';
+  String _zatcaEnvironment = 'compliance';
   bool _settingsLoaded = false;
   bool _hasExistingPreferences = false;
   bool _onboardingStarted = false;
@@ -260,6 +294,18 @@ class SettingsProvider extends ChangeNotifier {
   bool get onboardingDeferred => _onboardingDeferred;
   bool get onboardingCompleted => _onboardingCompleted;
   int get onboardingStep => _onboardingStep;
+  String get zatcaStreet => _zatcaStreet;
+  String get zatcaBuildingNumber => _zatcaBuildingNumber;
+  String get zatcaPlotIdentification => _zatcaPlotIdentification;
+  String get zatcaDistrict => _zatcaDistrict;
+  String get zatcaCity => _zatcaCity;
+  String get zatcaPostalCode => _zatcaPostalCode;
+  String get zatcaRegion => _zatcaRegion;
+  String get zatcaEnvironment => _zatcaEnvironment;
+
+  /// هل العنوان الضريبي للبائع مكتمل بما يكفي للختم (شارع ومدينة)؟
+  bool get zatcaSellerTaxAddressComplete =>
+      _zatcaStreet.trim().isNotEmpty && _zatcaCity.trim().isNotEmpty;
 
   /// تحميل الإعدادات المحفوظة مسبقاً.
   Future<void> load() async {
@@ -310,6 +356,16 @@ class SettingsProvider extends ChangeNotifier {
       _hideAppPreview = prefs.getBool(_keyHidePreview) ?? false;
       _voiceCommandsEnabled = prefs.getBool(_keyVoiceEnabled) ?? true;
       _voiceContinuous = prefs.getBool(_keyVoiceContinuous) ?? false;
+      _zatcaStreet = prefs.getString(_keyZatcaStreet) ?? '';
+      _zatcaBuildingNumber = prefs.getString(_keyZatcaBuilding) ?? '';
+      _zatcaPlotIdentification = prefs.getString(_keyZatcaPlot) ?? '';
+      _zatcaDistrict = prefs.getString(_keyZatcaDistrict) ?? '';
+      _zatcaCity = prefs.getString(_keyZatcaCity) ?? '';
+      _zatcaPostalCode = prefs.getString(_keyZatcaPostal) ?? '';
+      _zatcaRegion = prefs.getString(_keyZatcaRegion) ?? '';
+      _zatcaEnvironment = _sanitizeZatcaEnvironment(
+        prefs.getString(_keyZatcaEnvironment),
+      );
       _settingsLoaded = true;
       notifyListeners();
     } catch (_) {
@@ -455,6 +511,58 @@ class SettingsProvider extends ChangeNotifier {
     _digitStyle = style;
     notifyListeners();
     await _set(_keyDigitStyle, style.storage);
+  }
+
+  /// البيئات الصالحة لخزنة الإعدادات (مطابقة لقيم ZatcaEnvironment).
+  static const Set<String> zatcaEnvironmentValues = {
+    'compliance',
+    'simulation',
+    'production',
+  };
+
+  static String _sanitizeZatcaEnvironment(String? value) {
+    final v = value?.trim() ?? '';
+    return zatcaEnvironmentValues.contains(v) ? v : 'compliance';
+  }
+
+  /// تحديث إعدادات ختم ZATCA (null يعني إبقاء القيمة كما هي).
+  Future<void> updateZatca({
+    String? street,
+    String? buildingNumber,
+    String? plotIdentification,
+    String? district,
+    String? city,
+    String? postalCode,
+    String? region,
+    String? environment,
+  }) async {
+    if (street != null) _zatcaStreet = street.trim();
+    if (buildingNumber != null) {
+      _zatcaBuildingNumber = buildingNumber.trim();
+    }
+    if (plotIdentification != null) {
+      _zatcaPlotIdentification = plotIdentification.trim();
+    }
+    if (district != null) _zatcaDistrict = district.trim();
+    if (city != null) _zatcaCity = city.trim();
+    if (postalCode != null) _zatcaPostalCode = postalCode.trim();
+    if (region != null) _zatcaRegion = region.trim();
+    if (environment != null) {
+      _zatcaEnvironment = _sanitizeZatcaEnvironment(environment);
+      await _set(_keyZatcaEnvironment, _zatcaEnvironment);
+    }
+    notifyListeners();
+    if (street != null) await _set(_keyZatcaStreet, _zatcaStreet);
+    if (buildingNumber != null) {
+      await _set(_keyZatcaBuilding, _zatcaBuildingNumber);
+    }
+    if (plotIdentification != null) {
+      await _set(_keyZatcaPlot, _zatcaPlotIdentification);
+    }
+    if (district != null) await _set(_keyZatcaDistrict, _zatcaDistrict);
+    if (city != null) await _set(_keyZatcaCity, _zatcaCity);
+    if (postalCode != null) await _set(_keyZatcaPostal, _zatcaPostalCode);
+    if (region != null) await _set(_keyZatcaRegion, _zatcaRegion);
   }
 
   /// تفضيلات الأوامر الصوتية (تُحفظ محلياً وتُطبّق في مركز الأوامر).

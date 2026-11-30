@@ -11,13 +11,15 @@ import 'package:flutter/services.dart';
 
 import 'zatca_key_store.dart';
 
-/// خزنة Android المشفرة لمفتاح توقيع ZATCA.
+/// خزنة Android المشفرة لسر من أسرار ZATCA (مفتاح توقيع أو رمز CSID).
 class AndroidZatcaKeyStore implements ZatcaKeyStore {
-  const AndroidZatcaKeyStore();
+  const AndroidZatcaKeyStore({this.provider = 'zatca'});
+
+  /// مفتاح المزود على القناة المشفرة: 'zatca' لمادة مفتاح التوقيع
+  /// و'zatca_csid' لرمز الاعتماد الثنائي الآمن من بوابة فاتورة.
+  final String provider;
 
   static const MethodChannel _channel = MethodChannel('fatoora/ai_vault');
-
-  static const String _provider = 'zatca';
 
   @override
   Future<void> write(String keyMaterialJson) async {
@@ -25,22 +27,26 @@ class AndroidZatcaKeyStore implements ZatcaKeyStore {
       throw ArgumentError('خامة مفتاح ZATCA تتجاوز حجم القناة المسموح');
     }
     await _channel.invokeMethod<bool>('writeKey', {
-      'provider': _provider,
+      'provider': provider,
       'key': keyMaterialJson,
     });
   }
 
   @override
   Future<String?> read() =>
-      _channel.invokeMethod<String>('readKey', {'provider': _provider});
+      _channel.invokeMethod<String>('readKey', {'provider': provider});
 
   @override
   Future<bool> has() async =>
-      await _channel.invokeMethod<bool>('hasKey', {'provider': _provider}) ??
+      await _channel.invokeMethod<bool>('hasKey', {'provider': provider}) ??
       false;
 
   @override
   Future<void> delete() async {
-    await _channel.invokeMethod<bool>('deleteKey', {'provider': _provider});
+    await _channel.invokeMethod<bool>('deleteKey', {'provider': provider});
   }
 }
+
+/// اختصار لبناء خزنة Android لمزود محدد.
+AndroidZatcaKeyStore androidZatcaKeyStore({String provider = 'zatca'}) =>
+    AndroidZatcaKeyStore(provider: provider);

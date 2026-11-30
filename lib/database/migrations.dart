@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 12;
+const int kDbVersion = 13;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1073,5 +1073,35 @@ Future<void> migrateToV12(DatabaseExecutor db, {required String nowIso}) async {
     'CREATE INDEX IF NOT EXISTS idx_app_users_role ON app_users (role)',
   );
   // الآنIso يُحفظ للاستخدام المستقبلي في بذر البيانات من الجلسة.
+  assert(nowIso.isNotEmpty);
+}
+
+
+/// ترحيل v13: أعمدة ختم ZATCA المرحلة الثانية على جدول المستندات.
+/// تخزن نتائج الختم المحلي (UUID وبصمة وتوقيع وختم ومفتاح عام ونص XML
+/// ورمز QR) وحالة الإبلاغ للبوابة، ليبقى الختم ثابتاً بعد إعادة الفتح
+/// ويظهر رمز QR الموقّع في PDF. لا قيم قديمة تُمس — الأعمدة الجديدة
+/// تبدأ فارغة، وكل إضافة عمود محمية بفحص الوجود (idempotent).
+Future<void> migrateToV13(DatabaseExecutor db, {required String nowIso}) async {
+  const columns = <String, String>{
+    'zatca_uuid': "TEXT NOT NULL DEFAULT ''",
+    'zatca_qr': "TEXT NOT NULL DEFAULT ''",
+    'zatca_hash': "TEXT NOT NULL DEFAULT ''",
+    'zatca_signature': "TEXT NOT NULL DEFAULT ''",
+    'zatca_public_key': "TEXT NOT NULL DEFAULT ''",
+    'zatca_stamp': "TEXT NOT NULL DEFAULT ''",
+    'zatca_xml': "TEXT NOT NULL DEFAULT ''",
+    'zatca_stamped_at': "TEXT NOT NULL DEFAULT ''",
+    'zatca_report_status': "TEXT NOT NULL DEFAULT ''",
+    'zatca_report_at': "TEXT NOT NULL DEFAULT ''",
+  };
+  for (final entry in columns.entries) {
+    if (!await _columnExists(db, 'invoices', entry.key)) {
+      await db.execute(
+        'ALTER TABLE invoices ADD COLUMN ${entry.key} ${entry.value}',
+      );
+    }
+  }
+  // الآنIso يُحفظ للاستخدام المستقبلي في توثيق الترحيل.
   assert(nowIso.isNotEmpty);
 }

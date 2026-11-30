@@ -151,6 +151,16 @@ class InvoiceDoc {
     this.docStatus = DocStatus.none,
     this.sourceDocId,
     this.dueDateIso,
+    this.zatcaUuid = '',
+    this.zatcaQr = '',
+    this.zatcaHash = '',
+    this.zatcaSignature = '',
+    this.zatcaPublicKey = '',
+    this.zatcaStamp = '',
+    this.zatcaXml = '',
+    this.zatcaStampedAt = '',
+    this.zatcaReportStatus = '',
+    this.zatcaReportAt = '',
     List<InvoiceItem>? items,
     List<PaymentRecord>? payments,
     this.createdAtIso,
@@ -202,6 +212,44 @@ class InvoiceDoc {
 
   /// تاريخ الاستحقاق الصريح (اختياري؛ يُشتق من أيام السماح إن تُرك فارغاً).
   String? dueDateIso;
+
+  /// معرف UUID الخاص بفاتورة ZATCA المرحلة الثانية (يُولّد عند أول ختم
+  /// ويُحفظ ليظل ثابتاً عبر إعادة الختم والإبلاغ).
+  String zatcaUuid;
+
+  /// نص رمز QR المرحلة الثانية (Base64 لوسوم TLV 1-9) الجاهز للطباعة.
+  String zatcaQr;
+
+  /// بصمة XML SHA-256 (الوسم 6) بعد الختم.
+  String zatcaHash;
+
+  /// توقيع البصمة (الوسم 7) بعد الختم.
+  String zatcaSignature;
+
+  /// المفتاح العام SPKI DER بBase64 (الوسم 8) لحظة الختم.
+  String zatcaPublicKey;
+
+  /// ختم التوقيع (الوسم 9) بعد الختم.
+  String zatcaStamp;
+
+  /// نص XML UBL الكامل لحظة الختم (مدخل الإبلاغ للبوابة).
+  String zatcaXml;
+
+  /// وقت الختم بصيغة ISO (فارغ = غير مختوم).
+  String zatcaStampedAt;
+
+  /// حالة الإبلاغ للبوابة (فارغ = لم يُبلّغ؛ REPORTED = قُبل).
+  String zatcaReportStatus;
+
+  /// وقت آخر محاولة إبلاغ بصيغة ISO.
+  String zatcaReportAt;
+
+  /// هل المستند مختوم بختم ZATCA المرحلة الثانية؟
+  bool get isZatcaStamped =>
+      zatcaQr.trim().isNotEmpty && zatcaUuid.trim().isNotEmpty;
+
+  /// هل أُبلغت البوابة بهذا المستند ونجحت العملية؟
+  bool get isZatcaReported => zatcaReportStatus.trim().toUpperCase() == 'REPORTED';
 
   /// إشعار دائن أو مدين.
   bool get isNote =>
@@ -338,6 +386,16 @@ class InvoiceDoc {
     'doc_status': docStatus.name,
     'source_doc_id': sourceDocId,
     'due_date_iso': dueDateIso,
+    'zatca_uuid': zatcaUuid,
+    'zatca_qr': zatcaQr,
+    'zatca_hash': zatcaHash,
+    'zatca_signature': zatcaSignature,
+    'zatca_public_key': zatcaPublicKey,
+    'zatca_stamp': zatcaStamp,
+    'zatca_xml': zatcaXml,
+    'zatca_stamped_at': zatcaStampedAt,
+    'zatca_report_status': zatcaReportStatus,
+    'zatca_report_at': zatcaReportAt,
     'created_at': createdAtIso ?? nowIso,
     'updated_at': nowIso,
   };
@@ -363,6 +421,16 @@ class InvoiceDoc {
     docStatus: parseDocStatus('${map['doc_status'] ?? ''}'),
     sourceDocId: map['source_doc_id'] as int?,
     dueDateIso: map['due_date_iso'] as String?,
+    zatcaUuid: '${map['zatca_uuid'] ?? ''}',
+    zatcaQr: '${map['zatca_qr'] ?? ''}',
+    zatcaHash: '${map['zatca_hash'] ?? ''}',
+    zatcaSignature: '${map['zatca_signature'] ?? ''}',
+    zatcaPublicKey: '${map['zatca_public_key'] ?? ''}',
+    zatcaStamp: '${map['zatca_stamp'] ?? ''}',
+    zatcaXml: '${map['zatca_xml'] ?? ''}',
+    zatcaStampedAt: '${map['zatca_stamped_at'] ?? ''}',
+    zatcaReportStatus: '${map['zatca_report_status'] ?? ''}',
+    zatcaReportAt: '${map['zatca_report_at'] ?? ''}',
     createdAtIso: map['created_at'] as String?,
     updatedAtIso: map['updated_at'] as String?,
     items: items,
