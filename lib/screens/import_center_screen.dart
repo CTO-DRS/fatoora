@@ -8,9 +8,12 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../intelligence/import_engine.dart';
+import '../intelligence/invoice_import_engine.dart';
 import '../intelligence/registry_engine.dart' show CatalogSummary;
 import '../models/catalog_item.dart' show CatalogItemRecord;
 import '../models/customer.dart' show CustomerRecord;
+import '../models/invoice.dart' show DocType;
+import '../models/invoice_item.dart';
 import '../scanning/handwriting_parser.dart';
 import '../scanning/local_ocr_provider.dart';
 import '../scanning/pdf_text_extractor.dart';
@@ -18,6 +21,7 @@ import '../services/invoices_provider.dart';
 import '../widgets/ui_kit.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
+import 'open_editor.dart';
 
 /// مركز الاستيراد الذكي: رفع ملفات بعدة صيغ (Excel xlsx، CSV/TSV،
 /// JSON، PDF، صور) وقراءتها محلياً على الجهاز ثم استخراج الأصناف
@@ -40,6 +44,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
   bool _updateExisting = true;
   String? _fileName;
   ImportPreparation? _prep;
+  FileInvoiceExtraction? _invoice;
   String? _error;
   String _resultSummary = '';
 
@@ -54,6 +59,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
     setState(() {
       _analysis = null;
       _prep = null;
+      _invoice = null;
       _fileName = null;
       _error = null;
       _resultSummary = '';
@@ -215,8 +221,16 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
     final analysis = _analysis;
     if (analysis == null || analysis.table.isEmpty) {
       _prep = null;
+      _invoice = null;
       return;
     }
+    // هدف الفاتورة الكاملة: استخراج رأس + أسطر بلا تعيين أعمدة كتالوج.
+    if (_target == ImportTarget.invoice) {
+      _prep = null;
+      _invoice = extractInvoiceFromTable(analysis.table);
+      return;
+    }
+    _invoice = null;
     final mapping = buildColumnMapping(analysis.table, _target);
     final resolved = resolveTarget(_target, mapping);
     final prep = prepareImport(
@@ -661,6 +675,11 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
               (ImportTarget.auto, 'تلقائي', Icons.auto_fix_high_rounded),
               (ImportTarget.items, 'الأصناف', Icons.inventory_2_rounded),
               (ImportTarget.customers, 'العملاء', Icons.people_alt_rounded),
+              (
+                ImportTarget.invoice,
+                'فاتورة كاملة',
+                Icons.receipt_long_rounded,
+              ),
             ],
             selected: _target,
             onSelect: (v) {
@@ -671,7 +690,11 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
             },
           ),
           const SizedBox(height: 14),
-          if (prep != null) ...[
+          if (_target == ImportTarget.invoice) ...[
+            _buildInvoiceReviewCard(context),
+            const SizedBox(height: 14),
+            _buildInvoiceConfirmButton(context),
+          ] else if (prep != null) ...[
             _buildMappingCard(context, prep),
             const SizedBox(height: 12),
             _buildOptionsCard(context),
@@ -691,6 +714,213 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  /// بطاقة مراجعة الفاتورة المستخرجة من الملف.
+  Widget _buildInvoiceReviewCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final inv = _invoice;
+
+    // الرفض المبرر.
+    if (inv == null || !inv.ok) {
+      return Card(
+        color: scheme.errorContainer.withValues(alpha: 0.35),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              IconBadge(
+                icon: Icons.block_rounded,
+                color: scheme.error,
+                size: 40,
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  inv?.rejection ?? 'لم يُستخرج جدول بعد — اختر ملفاً أولاً.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final d = inv.draft!;
+    String headerRow(String label, String value) =>
+        value.isEmpty ? '' : '$label: $value';
+    final headers = [
+      headerRow('العميل', d.clientName),
+      headerRow('التاريخ', d.dateIso),
+      headerRow('رقم الفاتورة', d.docNumber),
+      headerRow('العملة', d.currency),
+      if (d.vatRate != null) 'الضريبة: ${_fmtRate(d.vatRate!)}%',
+      if (d.vatAmount != null) 'الضريبة: ${_fmtMoney(d.vatAmount!)}',
+      if (d.discount > 0) 'الخصم: ${_fmtMoney(d.discount)}',
+      'المجموع الفرعي: ${_fmtMoney(d.computedSubtotal)}',
+      'الإجمالي المحسوب: ${_fmtMoney(d.computedTotal)}',
+    ].where((s) => s.isNotEmpty).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SoftCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconBadge(
+                    icon: Icons.receipt_long_rounded,
+                    color: scheme.primary,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'فاتورة مكتشفة في الملف',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        Text(
+                          '${d.lines.length} سطر • ثقة الاستخراج '
+                          '${(d.confidence * 100).round()}%',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 18),
+              for (final h in headers)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(h, style: const TextStyle(fontSize: 12.5)),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final w in d.warnings) ...[
+          InfoBanner(
+            message: w,
+            icon: Icons.warning_amber_rounded,
+            color: const Color(0xFFD97706),
+          ),
+          const SizedBox(height: 8),
+        ],
+        for (final n in d.notes) ...[
+          InfoBanner(message: n),
+          const SizedBox(height: 8),
+        ],
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                for (final l in d.lines)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        Text(
+                          '${_fmtQty(l.quantity)} × '
+                          '${l.unitPrice == null ? '—' : _fmtMoney(l.unitPrice!)}'
+                          '${l.unit.isEmpty ? '' : ' ${l.unit}'} = '
+                          '${_fmtMoney(l.effectiveTotal)}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (d.lines.isEmpty)
+                  const Text('لا أسطر', style: TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _fmtRate(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+
+  String _fmtMoney(double v) {
+    final s = v.toStringAsFixed(2);
+    return s.endsWith('.00') ? s.substring(0, s.length - 3) : s;
+  }
+
+  String _fmtQty(double? q) => q == null
+      ? '—'
+      : (q == q.roundToDouble() ? q.toStringAsFixed(0) : q.toString());
+
+  /// زر تأكيد الفاتورة المستخرجة — فتح المحرر بمسودة محقونة.
+  Widget _buildInvoiceConfirmButton(BuildContext context) {
+    final inv = _invoice;
+    final enabled = inv != null && inv.ok && inv.draft!.isValid;
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+      ),
+      onPressed: enabled ? _confirmInvoice : null,
+      icon: const Icon(Icons.edit_note_rounded),
+      label: const Text('فتح في المحرر كمسودة للمراجعة'),
+    );
+  }
+
+  /// حقن المسودة في المحرر عبر نقطة التفتيش المركزية openEditor —
+  /// نفس مسار المسح الضوئي، والمراجعة النهائية بيد المستخدم في المحرر.
+  Future<void> _confirmInvoice() async {
+    final d = _invoice?.draft;
+    if (d == null || !d.isValid) return;
+    await openEditor(
+      context,
+      type: DocType.invoice,
+      clientName: d.clientName.isEmpty ? null : d.clientName,
+      presetDateIso: d.dateIso.isEmpty ? null : d.dateIso,
+      presetDocNumber: d.docNumber.isEmpty ? null : d.docNumber,
+      presetCurrency: d.currency.isEmpty ? null : d.currency,
+      presetVatRate: d.vatRate,
+      presetDiscount: d.discount > 0 ? d.discount : null,
+      presetItems: [
+        for (final l in d.lines)
+          InvoiceItem(
+            id: InvoiceItem.newId(),
+            type: l.name,
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+            unit: l.unit,
+          ),
+      ],
+      startAsDraft: true,
     );
   }
 

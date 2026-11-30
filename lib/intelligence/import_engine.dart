@@ -64,7 +64,7 @@ String sourceLabel(ImportSource s) {
 }
 
 /// هدف الاستيراد في قاعدة البيانات.
-enum ImportTarget { items, customers, auto }
+enum ImportTarget { items, customers, invoice, auto }
 
 /// جدول مستورد: ترويسة + صفوف نصية موحدة.
 class ImportTable {
@@ -77,6 +77,10 @@ class ImportTable {
   final List<List<String>> rows;
 
   int get colCount => headers.isEmpty ? 0 : headers.length;
+
+  /// عرض صف معين آمناً (الصفوف قد تقصر عن الترويسة).
+  int rowWidth(int r) =>
+      r >= 0 && r < rows.length ? rows[r].length : 0;
 
   bool get isEmpty => rows.isEmpty;
 
