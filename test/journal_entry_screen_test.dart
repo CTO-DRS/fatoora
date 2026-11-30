@@ -125,7 +125,13 @@ void main() {
       await tester.pumpWidget(_Harness().build());
       await tester.pumpAndSettle();
 
-      await _enterAmount(tester, fieldIndex: 0, text: '١٢٥٠٫٥٠');
+      // enterText يعمل مباشرة دون ضغط أو تمرير — وبطاقة المجاميع
+      // العلوية تبقى في شجرة البناء فلا تختفي خلاياها.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'المبلغ').first,
+        '١٢٥٠٫٥٠',
+      );
+      await tester.pumpAndSettle();
 
       // «1250.50» في خليتي المدين والفرق معاً (الدائن صفر).
       expect(find.text('1250.50'), findsNWidgets(2));
