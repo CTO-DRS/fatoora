@@ -43,6 +43,49 @@ class FileService {
   /// حفظ نسخة احتياطية داخل مجلد Fatoora_Backup.
   static Future<String> saveBackupBytes(Uint8List bytes, String fileName) =>
       saveBytes(bytes, fileName, folder: 'Fatoora_Backup');
+
+  /// مجلد النسخ الاحتياطي مع إنشائه إن لم يكن موجوداً — يستخدمه
+  /// التشغيل التلقائي لسرد النسخ القديمة وحذف ما فات من الاحتفاظ.
+  static Future<Directory> backupFolder() async {
+    Directory baseDir;
+    try {
+      baseDir =
+          (await getExternalStorageDirectory()) ??
+          (await getApplicationDocumentsDirectory());
+    } catch (_) {
+      baseDir = await getApplicationDocumentsDirectory();
+    }
+    final dir = Directory(p.join(baseDir.path, 'Fatoora_Backup'));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  /// أسماء ملفات النسخ التلقائية الموجودة حالياً في مجلد النسخ
+  /// (بلا مسارات — الانتقاء النقي يتم بالاسم). فشل السرد يعود قائمة فارغة.
+  static Future<List<String>> listAutoBackupNames() async {
+    try {
+      final dir = await backupFolder();
+      return await dir
+          .list()
+          .where((e) => e is File)
+          .map((e) => p.basename(e.path))
+          .toList();
+    } catch (_) {
+      return const <String>[];
+    }
+  }
+
+  /// حذف ملف بمساره الكامل — يفشل بصمت (الحذف اجتهادي لا يوقف النسخة الجديدة).
+  static Future<void> deleteFileIfPossible(String path) async {
+    try {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    } catch (_) {
+      // تجاهل — الاحتفاظ القديم لا يجب أن يكسر النسخ الجديد.
+    }
+  }
 }
 
 /// حماية حقن صيغ CSV (CSV Injection / Formula Injection).

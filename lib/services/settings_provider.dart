@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/currency.dart';
+import '../intelligence/backup_schedule_engine.dart';
 import 'brand_identity_service.dart';
 
 /// بيانات المؤسسة التي تظهر في ترويسة ملفات PDF.
@@ -169,6 +170,12 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyZatcaPostal = 'zatcaPostalCode';
   static const String _keyZatcaRegion = 'zatcaRegion';
   static const String _keyZatcaEnvironment = 'zatcaEnvironment';
+  static const String _keyAutoBackupEnabled = 'autoBackupEnabled';
+  static const String _keyAutoBackupFrequency = 'autoBackupFrequency';
+  static const String _keyAutoBackupLastRunIso = 'autoBackupLastRunIso';
+  static const String _keyAutoBackupLastRunOk = 'autoBackupLastRunOk';
+  static const String _keyAutoBackupLastRunPath = 'autoBackupLastRunPath';
+  static const String _keyAutoBackupLastRunMsg = 'autoBackupLastRunMsg';
 
   static const Set<String> _existingPreferenceKeys = {
     _keyName,
@@ -251,6 +258,14 @@ class SettingsProvider extends ChangeNotifier {
   String _zatcaPostalCode = '';
   String _zatcaRegion = '';
   String _zatcaEnvironment = 'compliance';
+
+  /// النسخ الاحتياطي التلقائي (v0.3.5): التفعيل والتكرار وآخر نتيجة تشغيل.
+  bool _autoBackupEnabled = false;
+  AutoBackupFrequency _autoBackupFrequency = AutoBackupFrequency.daily;
+  String? _autoBackupLastRunIso;
+  bool? _autoBackupLastRunOk;
+  String? _autoBackupLastRunPath;
+  String? _autoBackupLastRunMsg;
   bool _settingsLoaded = false;
   bool _hasExistingPreferences = false;
   bool _onboardingStarted = false;
@@ -295,9 +310,65 @@ class SettingsProvider extends ChangeNotifier {
   String get zatcaRegion => _zatcaRegion;
   String get zatcaEnvironment => _zatcaEnvironment;
 
+  /// حالة النسخ الاحتياطي التلقائي — للعرض في قسم النسخ بالإعدادات.
+  bool get autoBackupEnabled => _autoBackupEnabled;
+  AutoBackupFrequency get autoBackupFrequency => _autoBackupFrequency;
+  String? get autoBackupLastRunIso => _autoBackupLastRunIso;
+  bool? get autoBackupLastRunOk => _autoBackupLastRunOk;
+  String? get autoBackupLastRunPath => _autoBackupLastRunPath;
+  String? get autoBackupLastRunMsg => _autoBackupLastRunMsg;
+
+  /// إعادة قراءة حالة النسخ التلقائي من التفضيلات بعد تشغيل المنسّق
+  /// عند بدء التطبيق (المنسّق يكتب التفضيلات مباشرة بعيداً عن دورة
+  /// تحميل المزوّد) — تستدعيها شاشة الإعدادات قبل عرض الحالة.
+  Future<void> refreshAutoBackupStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _autoBackupEnabled = prefs.getBool(_keyAutoBackupEnabled) ?? false;
+      _autoBackupFrequency = parseAutoBackupFrequency(
+        prefs.getString(_keyAutoBackupFrequency),
+      );
+      _autoBackupLastRunIso = prefs.getString(_keyAutoBackupLastRunIso);
+      final okRaw = prefs.getInt(_keyAutoBackupLastRunOk);
+      _autoBackupLastRunOk = okRaw == null ? null : okRaw == 1;
+      _autoBackupLastRunPath = prefs.getString(_keyAutoBackupLastRunPath);
+      _autoBackupLastRunMsg = prefs.getString(_keyAutoBackupLastRunMsg);
+      notifyListeners();
+    } catch (_) {
+      // الفحص غير متاح — تبقى الحالة كما تُحمل عند بدء التطبيق.
+    }
+  }
+
   /// هل العنوان الضريبي للبائع مكتمل بما يكفي للختم (شارع ومدينة)؟
   bool get zatcaSellerTaxAddressComplete =>
       _zatcaStreet.trim().isNotEmpty && _zatcaCity.trim().isNotEmpty;
+
+  /// قراءة حالة النسخ التلقائي مباشرة من التفضيلات لمنسّق بدء التشغيل —
+  /// لا تعتمد على اكتمال load() للمزوّد، فالتشغيل التلقائي يجب ألا
+  /// يُفوَّت إن استُدعي قبل اكتمال التحميل ولا يقرأ قيم افتراضية.
+  static Future<AutoBackupStartupState> readAutoBackupStartupState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return AutoBackupStartupState(
+        enabled: prefs.getBool(_keyAutoBackupEnabled) ?? false,
+        frequency: parseAutoBackupFrequency(
+          prefs.getString(_keyAutoBackupFrequency),
+        ),
+        lastRunIso: prefs.getString(_keyAutoBackupLastRunIso),
+        defaultCurrency:
+            prefs.getString(_keyCurrency) ??
+            CurrencyCatalog.defaultCurrency.symbol,
+      );
+    } catch (_) {
+      // التفضيلات غير متاحة — تعامل معها كأن النسخ التلقائي معطل.
+      return const AutoBackupStartupState(
+        enabled: false,
+        frequency: AutoBackupFrequency.disabled,
+        lastRunIso: null,
+        defaultCurrency: '',
+      );
+    }
+  }
 
   /// تحميل الإعدادات المحفوظة مسبقاً.
   Future<void> load() async {
@@ -358,6 +429,15 @@ class SettingsProvider extends ChangeNotifier {
       _zatcaEnvironment = _sanitizeZatcaEnvironment(
         prefs.getString(_keyZatcaEnvironment),
       );
+      _autoBackupEnabled = prefs.getBool(_keyAutoBackupEnabled) ?? false;
+      _autoBackupFrequency = parseAutoBackupFrequency(
+        prefs.getString(_keyAutoBackupFrequency),
+      );
+      _autoBackupLastRunIso = prefs.getString(_keyAutoBackupLastRunIso);
+      final okRaw = prefs.getInt(_keyAutoBackupLastRunOk);
+      _autoBackupLastRunOk = okRaw == null ? null : okRaw == 1;
+      _autoBackupLastRunPath = prefs.getString(_keyAutoBackupLastRunPath);
+      _autoBackupLastRunMsg = prefs.getString(_keyAutoBackupLastRunMsg);
       _settingsLoaded = true;
       notifyListeners();
     } catch (_) {
@@ -392,6 +472,36 @@ class SettingsProvider extends ChangeNotifier {
     _defaultCurrency = value;
     notifyListeners();
     await _set(_keyCurrency, value);
+  }
+
+  /// تحديث تفضيلات النسخ الاحتياطي التلقائي (التفعيل والتكرار معاً
+  /// بكتابة واحدة حتى تبقى الحالة المخزنة متسقة دائماً).
+  Future<void> updateAutoBackup({
+    required bool enabled,
+    required AutoBackupFrequency frequency,
+  }) async {
+    _autoBackupEnabled = enabled;
+    _autoBackupFrequency = frequency;
+    notifyListeners();
+    await _set(_keyAutoBackupEnabled, enabled);
+    await _set(_keyAutoBackupFrequency, frequency.storageKey);
+  }
+
+  /// تسجيل نتيجة تشغيل نسخة تلقائية (نجاح أو فشل) في التفضيلات.
+  Future<void> recordAutoBackupRun(AutoBackupRunResult result) async {
+    _autoBackupLastRunIso = result.startedAt.toIso8601String();
+    _autoBackupLastRunOk = result.ok;
+    _autoBackupLastRunPath = result.path;
+    _autoBackupLastRunMsg = result.message;
+    notifyListeners();
+    await _set(_keyAutoBackupLastRunIso, _autoBackupLastRunIso!);
+    await _set(_keyAutoBackupLastRunOk, result.ok ? 1 : 0);
+    if (result.path != null) {
+      await _set(_keyAutoBackupLastRunPath, result.path!);
+    }
+    if (result.message != null) {
+      await _set(_keyAutoBackupLastRunMsg, result.message!);
+    }
   }
 
   /// تحديث بيانات المؤسسة (null يعني إبقاء القيمة كما هي).

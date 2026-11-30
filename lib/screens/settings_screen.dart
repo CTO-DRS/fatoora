@@ -12,6 +12,7 @@ import 'command_center_screen.dart';
 import 'ai_provider_settings_section.dart';
 
 import '../models/currency.dart';
+import '../intelligence/backup_schedule_engine.dart';
 import '../services/brand_identity_service.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
@@ -132,6 +133,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _vat = TextEditingController(text: org.vatNumber);
     _email = TextEditingController(text: org.email);
     _website = TextEditingController(text: org.website);
+    // حالة النسخ التلقائي قد تكون تغيّرت بعد تشغيل المنسّق عند بدء التطبيق.
+    context.read<SettingsProvider>().refreshAutoBackupStatus();
   }
 
   @override
@@ -323,6 +326,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       _toast('تعذر مشاركة الملف');
     }
+  }
+
+  /// تبديل تفعيل النسخ التلقائي (v0.3.5).
+  Future<void> _toggleAutoBackup(bool value) async {
+    final settings = context.read<SettingsProvider>();
+    await settings.updateAutoBackup(
+      enabled: value,
+      frequency: settings.autoBackupFrequency,
+    );
+    _toast(value ? 'تم تفعيل النسخ التلقائي' : 'تم إيقاف النسخ التلقائي');
+  }
+
+  /// تغيير تكرار النسخ التلقائي.
+  Future<void> _setAutoBackupFrequency(AutoBackupFrequency freq) async {
+    final settings = context.read<SettingsProvider>();
+    await settings.updateAutoBackup(
+      enabled: settings.autoBackupEnabled,
+      frequency: freq,
+    );
+  }
+
+  /// تشغيل نسخة تلقائية فوراً بغضّ النظر عن الاستحقاق.
+  Future<void> _runAutoBackupNow() async {
+    setState(() => _busy = true);
+    try {
+      final settings = context.read<SettingsProvider>();
+      final result = await AutoBackupCoordinator.runNow(
+        defaultCurrency: settings.defaultCurrency,
+      );
+      await settings.recordAutoBackupRun(result);
+      _toast(result.ok ? 'تم إنشاء النسخة التلقائية' : (result.message ?? 'تعذر إنشاء النسخة'));
+    } catch (_) {
+      _toast('تعذر إنشاء النسخة التلقائية');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// تنسيق وقت آخر نسخة تلقائية للعرض (سنة/شهر/يوم ساعة:دقيقة).
+  String _fmtAutoStamp(String? iso) {
+    final at = DateTime.tryParse(iso ?? '');
+    if (at == null) return '—';
+    final p2 = (int v) => v.toString().padLeft(2, '0');
+    return '${at.year}/${p2(at.month)}/${p2(at.day)} '
+        '${p2(at.hour)}:${p2(at.minute)}';
   }
 
   /// تصدير نسخة JSON تشمل جميع جداول الأعمال المحفوظة في SQLite.
@@ -730,6 +778,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     final scheme = Theme.of(context).colorScheme;
+    final settings = context.watch<SettingsProvider>();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
@@ -1517,6 +1566,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 16),
         ],
         if (widget.initialSection == SettingsSection.backup) ...[
+          _Section(
+            title: 'النسخ الاحتياطي التلقائي',
+            subtitle:
+                'نسخة صامتة عند بدء التطبيق وفق التكرار المختار — بلا إنترنت.',
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: settings.autoBackupEnabled,
+                  onChanged: _busy ? null : _toggleAutoBackup,
+                  activeColor: scheme.primary,
+                  title: const Text('تفعيل النسخ التلقائي'),
+                  subtitle: Text(
+                    BackupScheduleEngine.humanizeDue(
+                      frequency: settings.autoBackupFrequency,
+                      lastRunIso: settings.autoBackupLastRunIso,
+                      now: DateTime.now(),
+                    ),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+                if (settings.autoBackupEnabled) ...[
+                  for (final freq in const [
+                    AutoBackupFrequency.daily,
+                    AutoBackupFrequency.weekly,
+                    AutoBackupFrequency.monthly,
+                  ])
+                    RadioListTile<AutoBackupFrequency>(
+                      contentPadding: EdgeInsets.zero,
+                      value: freq,
+                      groupValue: settings.autoBackupFrequency,
+                      onChanged: _busy
+                          ? null
+                          : (v) {
+                              if (v != null) _setAutoBackupFrequency(v);
+                            },
+                      activeColor: scheme.primary,
+                      dense: true,
+                      title: Text(
+                        freq.arabicName,
+                        style: const TextStyle(fontSize: 13.5),
+                      ),
+                    ),
+                ],
+                // حالة آخر تشغيل — نجاح أو فشل مع الوقت والمسار.
+                if (settings.autoBackupLastRunOk != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: (settings.autoBackupLastRunOk == true
+                              ? Colors.green
+                              : Colors.orange)
+                          .withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: (settings.autoBackupLastRunOk == true
+                                ? Colors.green
+                                : Colors.orange)
+                            .withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      settings.autoBackupLastRunOk == true
+                          ? 'آخر نسخة تلقائية: '
+                              '${_fmtAutoStamp(settings.autoBackupLastRunIso)}'
+                          : (settings.autoBackupLastRunMsg ??
+                              'فشل آخر تشغيل تلقائي'),
+                      style: const TextStyle(fontSize: 11.5, height: 1.4),
+                    ),
+                  ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.play_circle_outline,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('تشغيل نسخة تلقائية الآن'),
+                  subtitle: const Text(
+                    'إنشاء نسخة فورية بغضّ النظر عن موعد الاستحقاق',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_left),
+                  onTap: _busy ? null : _runAutoBackupNow,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           _Section(
             title: 'النسخ الاحتياطي والبيانات',
             subtitle:

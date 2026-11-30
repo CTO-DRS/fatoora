@@ -13,6 +13,7 @@ import '../models/invoice_item.dart';
 import '../models/payment.dart';
 import '../utils/formatters.dart';
 import '../security/crypto_service.dart';
+import '../intelligence/backup_schedule_engine.dart';
 import 'file_service.dart';
 
 /// نتيجة تحليل نسخة احتياطية: المستندات + السجلات + الإعدادات.
@@ -713,6 +714,91 @@ class BackupService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+}
+
+/// منسّق النسخ الاحتياطي التلقائي (v0.3.5): يقرأ القرار من محرك الجدولة
+/// النقي، ينفذ التصدير عبر [BackupService.exportJson] نفسه — لا مسار ثانٍ
+/// للبناء — ثم يطبق سياسة الاحتفاظ (حذف الأقدم فوق حد [BackupScheduleEngine.keepCount])
+/// ويعيد نتيجة للتسجيل في التفضيلات.
+///
+/// التشغيل صامت بلا واجهة؛ الفشل لا يوقف التطبيق أبداً ويعود نتيجة ok=false
+/// مع رسالة عربية للعرض في الإعدادات.
+class AutoBackupCoordinator {
+  AutoBackupCoordinator._();
+
+  /// محاولة تشغيل نسخة تلقائية إن كان التكرار مفعلاً وقد ولّى استحقاقه.
+  ///
+  /// يعيد null عندما: التكرار معطل، أو الاستحقاق لم يولِّ بعد — لا
+  /// تصدير ولا مس ملفات في الحالتين.
+  static Future<AutoBackupRunResult?> maybeRun({
+    required AutoBackupFrequency frequency,
+    required String? lastRunIso,
+    required String defaultCurrency,
+    DbHelper? db,
+    DateTime? now,
+  }) async {
+    final at = now ?? DateTime.now();
+    if (!BackupScheduleEngine.isDue(
+      frequency: frequency,
+      lastRunIso: lastRunIso,
+      now: at,
+    )) {
+      return null;
+    }
+    return runNow(defaultCurrency: defaultCurrency, db: db, now: at);
+  }
+
+  /// تشغيل فوري بغضّ النظر عن الاستحقاق (زر «تشغيل الآن» في الإعدادات).
+  static Future<AutoBackupRunResult> runNow({
+    required String defaultCurrency,
+    DbHelper? db,
+    DateTime? now,
+  }) async {
+    final at = now ?? DateTime.now();
+    try {
+      final path = await BackupService.exportJson(
+        defaultCurrency: defaultCurrency,
+        db: db,
+      );
+      // إعادة تسمية الملف باسم النسخة التلقائية المميز (الختم الزمني محفوظ).
+      final renamed = await _renameToAutoName(path, at);
+      await _applyRetention();
+      return AutoBackupRunResult(ok: true, startedAt: at, path: renamed);
+    } catch (_) {
+      return AutoBackupRunResult(
+        ok: false,
+        startedAt: at,
+        message: 'تعذر إنشاء النسخة التلقائية',
+      );
+    }
+  }
+
+  /// تطبيق سياسة الاحتفاظ: حذف النسخ التلقائية الأقدم من الحد فقط.
+  static Future<void> _applyRetention() async {
+    final names = await FileService.listAutoBackupNames();
+    final toDelete = BackupScheduleEngine.selectForDeletion(names);
+    if (toDelete.isEmpty) return;
+    final dir = await FileService.backupFolder();
+    for (final name in toDelete) {
+      await FileService.deleteFileIfPossible(
+        '${dir.path}${Platform.pathSeparator}$name',
+      );
+    }
+  }
+
+  /// نقل ملف النسخة إلى الاسم التلقائي المميز داخل المجلد نفسه.
+  static Future<String> _renameToAutoName(String path, DateTime at) async {
+    try {
+      final src = File(path);
+      if (!await src.exists()) return path;
+      final target =
+          '${src.parent.path}${Platform.pathSeparator}'
+          '${BackupScheduleEngine.autoFileName(at)}';
+      return await src.rename(target) ? target : path;
+    } catch (_) {
+      return path; // بقاء الاسم اليدوي أفضل من فقدان النسخة.
     }
   }
 }

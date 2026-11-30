@@ -14,6 +14,7 @@ import 'security/app_lock.dart';
 import 'services/intelligence_provider.dart';
 import 'services/inventory_provider.dart';
 import 'services/invoices_provider.dart';
+import 'services/backup_service.dart';
 import 'services/settings_provider.dart';
 import 'services/theme_provider.dart';
 import 'utils/app_theme.dart';
@@ -121,7 +122,29 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final settings = context.read<SettingsProvider>();
       AppLockService.instance.hidePreview(settings.hideAppPreview);
+      // النسخ الاحتياطي التلقائي (v0.3.5) — صامت ولا يؤخر ولا يوقف بدء التطبيق.
+      _maybeRunAutoBackup();
     });
+  }
+
+  /// فحص وتنفيذ النسخة التلقائية عند بدء التطبيق:
+  /// القرار يُقرأ من التفضيلات مباشرة (لا يعتمد على اكتمال تحميل
+  /// المزوّد)، والتنفيذ عبر المحرك الأم نفسه، والنتيجة تُسجّل
+  /// للعرض في قسم النسخ بالإعدادات — أي فشل يُبتلع بصمت.
+  Future<void> _maybeRunAutoBackup() async {
+    try {
+      final state = await SettingsProvider.readAutoBackupStartupState();
+      if (!state.enabled) return;
+      final result = await AutoBackupCoordinator.maybeRun(
+        frequency: state.frequency,
+        lastRunIso: state.lastRunIso,
+        defaultCurrency: state.defaultCurrency,
+      );
+      if (result == null || !mounted) return;
+      await context.read<SettingsProvider>().recordAutoBackupRun(result);
+    } catch (_) {
+      // النسخ التلقائي لا يوقف بدء التطبيق أبداً.
+    }
   }
 
   @override
