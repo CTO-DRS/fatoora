@@ -169,14 +169,6 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyZatcaPostal = 'zatcaPostalCode';
   static const String _keyZatcaRegion = 'zatcaRegion';
   static const String _keyZatcaEnvironment = 'zatcaEnvironment';
-  static const String _keyZatcaStreet = 'zatcaStreet';
-  static const String _keyZatcaBuilding = 'zatcaBuildingNumber';
-  static const String _keyZatcaPlot = 'zatcaPlotIdentification';
-  static const String _keyZatcaDistrict = 'zatcaDistrict';
-  static const String _keyZatcaCity = 'zatcaCity';
-  static const String _keyZatcaPostal = 'zatcaPostalCode';
-  static const String _keyZatcaRegion = 'zatcaRegion';
-  static const String _keyZatcaEnvironment = 'zatcaEnvironment';
 
   static const Set<String> _existingPreferenceKeys = {
     _keyName,

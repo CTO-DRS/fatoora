@@ -100,7 +100,7 @@ void main() {
 
     test('رقم ضريبي غائب يرفض بوضوح', () {
       final issue = ZatcaDocService.sellerEligibility(
-        ZatcaDocService.sellerFrom(name: 'مؤسسة النور'),
+        ZatcaDocService.sellerFrom(name: 'مؤسسة النور', vatNumber: ''),
       );
       expect(issue, isNotNull);
     });
@@ -200,7 +200,7 @@ void main() {
       await expectLater(
         () => const ZatcaDocService().stamp(
           doc: _doc(),
-          seller: ZatcaDocService.sellerFrom(name: 'بلا رقم ضريبي'),
+          seller: ZatcaDocService.sellerFrom(name: 'بلا رقم ضريبي', vatNumber: ''),
           key: key,
           uuid: zatcaNewUuid(),
         ),

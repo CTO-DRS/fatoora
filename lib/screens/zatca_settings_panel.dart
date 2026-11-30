@@ -87,10 +87,6 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
     }
   }
 
-  void _toast(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   Future<void> _saveAddress() async {
     setState(() => _busy = true);
     await context.read<SettingsProvider>().updateZatca(
