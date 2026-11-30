@@ -9,7 +9,6 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/accounting/double_entry.dart';
 import 'package:fatoora/models/expense.dart';
-import 'package:fatoora/models/journal.dart';
 
 const String _now = '2026-11-30T12:00:00.000';
 
