@@ -53,10 +53,9 @@ String _buildXml([InvoiceDoc? doc]) => ZatcaInvoiceXml.build(
 
 /// نقل وهمي يلتقط الطلب ويعيد رداً قياسياً.
 class _FakeTransport implements ZatcaHttpTransport {
-  _FakeTransport({this.bodyOverride, this.statusCode = 200});
+  _FakeTransport({this.bodyOverride});
 
   final String? bodyOverride;
-  final int statusCode;
 
   String? lastAuth;
   String? lastAcceptVersion;
@@ -72,7 +71,7 @@ class _FakeTransport implements ZatcaHttpTransport {
     lastAcceptVersion = headers['Accept-Version'];
     lastDecodedBody = jsonDecode(body) as Map<String, dynamic>;
     return ZatcaHttpResponse(
-      statusCode: statusCode,
+      statusCode: 200,
       body: bodyOverride ??
           jsonEncode({
             'status': 'REPORTED',
