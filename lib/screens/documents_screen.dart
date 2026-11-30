@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../invoices/recurring_schedule.dart';
 import '../models/invoice.dart';
+import '../security/access_control.dart';
 import '../services/invoices_provider.dart';
 import '../services/pdf_service.dart';
 import '../services/settings_provider.dart';
@@ -361,11 +362,14 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showNewDocSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('مستند جديد'),
-      ),
+      floatingActionButton:
+          context.watch<AccessSession>().can(AppPermission.createDocuments)
+          ? FloatingActionButton.extended(
+              onPressed: () => showNewDocSheet(context),
+              icon: const Icon(Icons.add),
+              label: const Text('مستند جديد'),
+            )
+          : null,
     );
   }
 }

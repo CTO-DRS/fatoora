@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:fatoora/main.dart';
 
 void main() {
   setUpAll(() {
+    // مصنع SQLite عبر FFI لبيئة الاختبار — جلسة المستخدمين تفتح قاعدة
+    // حقيقية عند إقلاع التطبيق في الاختبار.
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
     // بيانات وهمية للتفضيلات المحلية في بيئة الاختبار.
     SharedPreferences.setMockInitialValues({'onboardingCompleted': true});
   });

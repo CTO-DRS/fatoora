@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../intelligence/models.dart' show InsightSeverity;
+import '../security/access_control.dart';
 import '../services/intelligence_provider.dart';
 import '../services/theme_provider.dart';
 import '../widgets/ui_kit.dart' show PressableScale;
@@ -55,10 +56,15 @@ class _MainShellState extends State<MainShell> {
     ).push(MaterialPageRoute(builder: (_) => const CommandCenterScreen()));
   }
 
-  /// قائمة الإجراءات السريعة الشبكية الفاخرة.
+  /// قائمة الإجراءات السريعة الشبكية الفاخرة — مرشّحة حسب
+  /// صلاحيات المستخدم الفعّال (المالك يرى الكل).
   void _openQuickActions() {
     final scheme = Theme.of(context).colorScheme;
+    // ترشيح حسب دور المستخدم الفعّال — المالك يرى كل الإجراءات.
+    final session = context.read<AccessSession>();
+    bool can(AppPermission p) => session.can(p);
     final actions = <_QuickAction>[
+      if (can(AppPermission.manageCatalog))
       _QuickAction(
         label: 'استيراد ذكي',
         subtitle: 'Excel و CSV و PDF وصور',
@@ -66,6 +72,7 @@ class _MainShellState extends State<MainShell> {
         color: const Color(0xFFD97706),
         onTap: () => _push(const ImportCenterScreen()),
       ),
+      if (can(AppPermission.recordExpenses))
       _QuickAction(
         label: 'مصروفات',
         subtitle: 'تسجيل وتصنيف ذكي',
@@ -73,6 +80,7 @@ class _MainShellState extends State<MainShell> {
         color: const Color(0xFFDC2626),
         onTap: () => _push(const ExpensesScreen()),
       ),
+      if (can(AppPermission.createDocuments))
       _QuickAction(
         label: 'مسح فاتورة',
         subtitle: 'قراءة ضوئية على الجهاز',
@@ -80,6 +88,7 @@ class _MainShellState extends State<MainShell> {
         color: const Color(0xFF2563EB),
         onTap: () => _push(const ScanScreen(mode: 'invoice')),
       ),
+      if (can(AppPermission.viewReports))
       _QuickAction(
         label: 'التقارير',
         subtitle: 'كشوف وتحليلات PDF',
@@ -87,6 +96,7 @@ class _MainShellState extends State<MainShell> {
         color: const Color(0xFF8B5CF6),
         onTap: () => _push(const ReportsScreen()),
       ),
+      if (can(AppPermission.runIntelligence))
       _QuickAction(
         label: 'مركز الأوامر',
         subtitle: 'اسأل ونفّذ بالعربية',
@@ -97,6 +107,7 @@ class _MainShellState extends State<MainShell> {
           _openCommandCenter();
         },
       ),
+      if (can(AppPermission.manageSettings))
       _QuickAction(
         label: 'الإعدادات',
         subtitle: 'المؤسسة والضريبة والقفل',
@@ -105,6 +116,16 @@ class _MainShellState extends State<MainShell> {
         onTap: () => _push(const SettingsScreen()),
       ),
     ];
+    if (actions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'حسابك الحالي (مشاهدة فقط) لا يملك أي إجراء كتابة — اطلب من المالك ترقية صلاحيتك',
+          ),
+        ),
+      );
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,

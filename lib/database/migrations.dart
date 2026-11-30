@@ -1,5 +1,5 @@
-/// ترحيلات قاعدة البيانات — الإصدارات 9 و10: دليل الحسابات، تسوية قيود
-/// المستندات، ومنع تكرار أرقامها.
+/// ترحيلات قاعدة البيانات — الإصدارات 9 إلى 12: دليل الحسابات، تسوية
+/// القيود، منع تكرار الأرقام، والمزامنة، والمستخدمون والصلاحيات.
 ///
 /// القواعد الصارمة المحفوظة (لا تُخترق أبداً):
 /// - لا يُحذف جدول ولا يُعاد تسمية حقل — الأعمدة الجديدة بقيم افتراضية.
@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 11;
+const int kDbVersion = 12;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1050,3 +1050,28 @@ const List<Map<String, Object?>> kDefaultAccountRows = [
 /// ربط أجزاء الملخص بفواصل عربية.
 String partsCleanup(List<String> parts) =>
     parts.where((p) => p.isNotEmpty).join('، ');
+
+
+/// ترحيل v12: جدول المستخدمين المحليين والصلاحيات.
+/// لا بيانات قديمة تُمس — تُنشأ قاعدة فارغة جديدة فقط، ويُبذر المالك
+/// من AccessSession عند أول تحميل إن كان الجدول خالياً.
+Future<void> migrateToV12(DatabaseExecutor db, {required String nowIso}) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS app_users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+      role TEXT NOT NULL
+        CHECK (role IN ('owner', 'accountant', 'sales', 'viewer')),
+      pin_hash TEXT NOT NULL DEFAULT '',
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      created_at TEXT NOT NULL,
+      last_active_at TEXT NOT NULL DEFAULT '',
+      CHECK (role = 'owner' OR length(pin_hash) >= 0)
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_app_users_role ON app_users (role)',
+  );
+  // الآنIso يُحفظ للاستخدام المستقبلي في بذر البيانات من الجلسة.
+  assert(nowIso.isNotEmpty);
+}

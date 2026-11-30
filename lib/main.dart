@@ -9,6 +9,7 @@ import 'screens/customer_details_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/reports_screen.dart';
+import 'security/access_control.dart';
 import 'security/app_lock.dart';
 import 'services/intelligence_provider.dart';
 import 'services/inventory_provider.dart';
@@ -85,6 +86,13 @@ class FatooraAppRoot extends StatelessWidget {
         ),
         ChangeNotifierProvider<SettingsProvider>(
           create: (_) => SettingsProvider()..load(),
+        ),
+        // المستخدمون والصلاحيات: بذر المالك تلقائياً وتحميل الأدوار.
+        ChangeNotifierProvider<AccessSession>(
+          create: (_) => AccessSession(
+            UsersRepository(() => DbHelper.instance.database),
+            nowIso: () => DateTime.now().toIso8601String(),
+          )..load(),
         ),
       ],
       child: const FatooraApp(),
