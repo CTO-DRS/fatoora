@@ -368,7 +368,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _fmtAutoStamp(String? iso) {
     final at = DateTime.tryParse(iso ?? '');
     if (at == null) return '—';
-    final p2 = (int v) => v.toString().padLeft(2, '0');
+    String p2(int v) => v.toString().padLeft(2, '0');
     return '${at.year}/${p2(at.month)}/${p2(at.day)} '
         '${p2(at.hour)}:${p2(at.minute)}';
   }

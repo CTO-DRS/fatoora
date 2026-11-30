@@ -220,7 +220,7 @@ class BackupScheduleEngine {
 
   /// لاحقة اسم ملف النسخة التلقائية: YYYYMMDD_HHMMSS (15 محرفاً).
   static String stampSuffix(DateTime at) {
-    final p2 = (int v) => v.toString().padLeft(2, '0');
+    String p2(int v) => v.toString().padLeft(2, '0');
     return '${at.year.toString().padLeft(4, '0')}${p2(at.month)}${p2(at.day)}'
         '_${p2(at.hour)}${p2(at.minute)}${p2(at.second)}';
   }
