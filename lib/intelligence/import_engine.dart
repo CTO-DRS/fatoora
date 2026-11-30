@@ -33,6 +33,9 @@ enum ImportSource {
   /// ملف PDF (استخراج نص تقريبي).
   pdf,
 
+  /// ملف Word (docx) — جداول أو نص فقرات.
+  word,
+
   /// صورة (تُقرأ عبر OCR على الجهاز قبل الوصول هنا).
   image,
 
@@ -51,6 +54,8 @@ String sourceLabel(ImportSource s) {
       return 'JSON';
     case ImportSource.pdf:
       return 'PDF';
+    case ImportSource.word:
+      return 'Word (docx)';
     case ImportSource.image:
       return 'صورة (OCR)';
     case ImportSource.text:
@@ -1088,6 +1093,7 @@ ImportSource detectSource(String fileName, Uint8List bytes) {
   }
   if (lower.endsWith('.json')) return ImportSource.json;
   if (lower.endsWith('.pdf')) return ImportSource.pdf;
+  if (lower.endsWith('.docx')) return ImportSource.word;
   if (lower.endsWith('.jpg') ||
       lower.endsWith('.jpeg') ||
       lower.endsWith('.png') ||
@@ -1100,6 +1106,17 @@ ImportSource detectSource(String fileName, Uint8List bytes) {
       bytes[1] == 0x4B &&
       bytes[2] == 0x03 &&
       bytes[3] == 0x04) {
+    // ZIP: xlsx أو docx — نميّز بوجود word/document.xml.
+    try {
+      final archive = arc.ZipDecoder().decodeBytes(bytes);
+      for (final f in archive.files) {
+        final n = f.name.toLowerCase();
+        if (n.startsWith('word/')) return ImportSource.word;
+        if (n.startsWith('xl/')) return ImportSource.xlsx;
+      }
+    } catch (_) {
+      // أرشيف تالف: نُكمل بالافتراض xlsx لتظهر رسالة الخطأ الواضحة.
+    }
     return ImportSource.xlsx;
   }
   if (bytes.length >= 4 &&
@@ -1272,7 +1289,84 @@ class XlsxReader {
   }
 }
 
-/// تحليل ملف جدولي كامل (xlsx/csv/json) إلى [ImportAnalysis].
+/// قارئ Word (docx): ZIP يحوي word/document.xml — قراءة نقية عبر archive+xml.
+///
+/// الاستراتيجية:
+/// 1. أول جدول في المستند (w:tbl) يُحوّل إلى [ImportTable] مباشرة.
+/// 2. بلا جدول: فقرات المستند تُصبح أسطراً تمر على [ImportTable.fromLines]
+///    (نفس مسار PDF النصي) فيلتقط الجداول النصية البسيطة.
+/// 3. إذا كان المستند يحوي جداول بعد فقرات عنوان، تُعطى الأولوية للجدول
+///    لأن بيانات الأصناف/العملاء جداولية بطبيعتها.
+class DocxReader {
+  DocxReader._();
+
+  static ImportTable parse(Uint8List bytes) {
+    final archive = arc.ZipDecoder().decodeBytes(bytes);
+    final docFiles = archive.files.where(
+      (f) => f.name.toLowerCase() == 'word/document.xml',
+    );
+    if (docFiles.isEmpty) {
+      throw const FormatException('لا مستند Word في الملف (word/document.xml)');
+    }
+    final docFile = docFiles.first;
+    final doc = xml.XmlDocument.parse(
+      utf8.decode(docFile.content as List<int>, allowMalformed: true),
+    );
+    // عناصر docx تحمل بادئة w: — نطابق بالاسم المحلي بغض النظر عن البادئة.
+    Iterable<xml.XmlElement> byLocal(xml.XmlNode node, String local) =>
+        node.descendants
+            .whereType<xml.XmlElement>()
+            .where((e) => e.name.local == local);
+    // الجداول: tbl → tr → tc → t.
+    for (final tbl in byLocal(doc, 'tbl')) {
+      final grid = <List<String>>[];
+      for (final tr in byLocal(tbl, 'tr')) {
+        final cells = <String>[];
+        for (final tc in byLocal(tr, 'tc')) {
+          final parts = <String>[];
+          for (final t in byLocal(tc, 't')) {
+            parts.add(t.innerText);
+          }
+          cells.add(parts.join().trim());
+        }
+        if (cells.any((c) => c.isNotEmpty)) grid.add(cells);
+      }
+      // تجاهل الجداول الشاردة أو ذات عمود واحد فقط.
+      if (grid.length >= 2 &&
+          grid.first.where((c) => c.isNotEmpty).length >= 2) {
+        // توحيد عرض الصفوف على أعرض صف حتى لا تُهمل أعمدة الأخيرة.
+        final width = grid.fold<int>(0, (m, r) => r.length > m ? r.length : m);
+        final normalized = [
+          for (final r in grid)
+            [for (var i = 0; i < width; i++) i < r.length ? r[i] : ''],
+        ];
+        final detected = SmartTableParser._looksLikeHeader(
+          normalized.first,
+          normalized,
+        );
+        return ImportTable(
+          headers: detected
+              ? normalized.first
+              : [for (var i = 0; i < width; i++) 'عمود ${i + 1}'],
+          rows: detected ? normalized.sublist(1) : normalized,
+        )..headerDetected = detected;
+      }
+    }
+    // احتياط: فقرات المستند كأسطر (مسار PDF النصي).
+    final lines = <String>[];
+    for (final p in byLocal(doc, 'p')) {
+      final parts = <String>[];
+      for (final t in byLocal(p, 't')) {
+        parts.add(t.innerText);
+      }
+      final line = parts.join().trim();
+      if (line.isNotEmpty) lines.add(line);
+    }
+    return ImportTable.fromLines(lines);
+  }
+}
+
+/// تحليل ملف جدولي كامل (xlsx/csv/json/docx) إلى [ImportAnalysis].
 /// مصادر PDF/الصور تُعالج في الشاشة (OCR ثم [ImportTable.fromLines]).
 ImportAnalysis analyzeTableFile(String fileName, Uint8List bytes) {
   final source = detectSource(fileName, bytes);
@@ -1311,6 +1405,30 @@ ImportAnalysis analyzeTableFile(String fileName, Uint8List bytes) {
         );
       }
       return ImportAnalysis(source: source, table: table);
+    case ImportSource.word:
+      try {
+        final table = DocxReader.parse(bytes);
+        if (table.isEmpty) {
+          return ImportAnalysis(
+            source: source,
+            table: table,
+            warning: 'ملف Word بلا جدول أو بيانات قابلة للاستخراج — '
+                'ضع الأصناف/العملاء في جدول داخل المستند ثم أعد المحاولة',
+          );
+        }
+        return ImportAnalysis(
+          source: source,
+          table: table,
+          notes: ['تم قراءة ملف Word محلياً دون أي رفع للإنترنت'],
+        );
+      } catch (e) {
+        return ImportAnalysis(
+          source: source,
+          table: ImportTable(headers: const [], rows: const []),
+          warning: 'تعذر قراءة ملف Word: قد يكون تالفاً أو صيغة قديمة '
+              '(doc القديمة غير مدعومة — احفظه بصيغة docx)',
+        );
+      }
     default:
       return ImportAnalysis(
         source: source,

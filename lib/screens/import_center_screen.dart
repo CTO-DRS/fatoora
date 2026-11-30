@@ -73,7 +73,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
     try {
       final file = await FilePicker.pickFile(
         type: FileType.custom,
-        allowedExtensions: const ['xlsx', 'csv', 'tsv', 'txt', 'json', 'pdf'],
+        allowedExtensions: const ['xlsx', 'csv', 'tsv', 'txt', 'json', 'pdf', 'docx'],
       );
       if (file == null || file.path == null) {
         setState(() => _busy = false);
@@ -486,6 +486,13 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
             color: const Color(0xFF7C3AED),
             title: 'JSON',
             subtitle: '[{"name":"..."}] أو {"items": [...]} أو نسخة احتياطية',
+          ),
+          _formatTile(
+            context,
+            icon: Icons.article_rounded,
+            color: const Color(0xFF059669),
+            title: 'Word (docx)',
+            subtitle: 'جدول الأصناف/العملاء داخل المستند أو الفقرات النصية',
           ),
           _formatTile(
             context,

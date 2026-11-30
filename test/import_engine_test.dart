@@ -419,6 +419,84 @@ void main() {
       expect(table.rows.length, 2);
     });
   });
+
+  group('DocxReader — ملفات Word (docx)', () {
+    /// بناء docx مصغر في الذاكرة (ZIP يحوي word/document.xml).
+    Uint8List buildDocx(String bodyXml) {
+      const ns =
+          'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+      final doc =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          '<w:document $ns><w:body>$bodyXml</w:body></w:document>';
+      final archive = arc.Archive()
+        ..addFile(arc.ArchiveFile.bytes('word/document.xml', utf8.encode(doc)));
+      return Uint8List.fromList(arc.ZipEncoder().encode(archive));
+    }
+
+    String cell(String text) =>
+        '<w:tc><w:p><w:r><w:t>$text</w:t></w:r></w:p></w:tc>';
+
+    test('كشف الصيغة docx بالامتداد وبالمحتوى', () {
+      expect(
+        detectSource('قائمة.docx', Uint8List(0)),
+        ImportSource.word,
+      );
+      final zip = buildDocx('<w:p><w:r><w:t>س</w:t></w:r></w:p>');
+      expect(detectSource('unknown.bin', zip), ImportSource.word);
+    });
+
+    test('ZIP بمحتوى xl/ يبقى xlsx حتى بلا امتداد', () {
+      final archive = arc.Archive()
+        ..addFile(
+          arc.ArchiveFile.bytes(
+            'xl/worksheets/sheet1.xml',
+            utf8.encode('<worksheet/>'),
+          ),
+        );
+      final zip = Uint8List.fromList(arc.ZipEncoder().encode(archive));
+      expect(detectSource('file.bin', zip), ImportSource.xlsx);
+    });
+
+    test('جدول في المستند يُقرأ ويُعيَّن عربياً', () {
+      final body = '<w:tbl>'
+          '<w:tr>${cell('اسم الصنف')}${cell('الكمية')}${cell('السعر')}</w:tr>'
+          '<w:tr>${cell('زيت زيتون')}${cell('10')}${cell('25.5')}</w:tr>'
+          '<w:tr>${cell('سكر')}${cell('3')}${cell('8')}</w:tr>'
+          '</w:tbl>';
+      final analysis = analyzeTableFile('أصناف.docx', buildDocx(body));
+      expect(analysis.source, ImportSource.word);
+      expect(analysis.warning, isNull);
+      expect(analysis.table.headers, ['اسم الصنف', 'الكمية', 'السعر']);
+      expect(analysis.table.rows.length, 2);
+      expect(analysis.table.rows[0], ['زيت زيتون', '10', '25.5']);
+      expect(analysis.notes.join(), contains('Word'));
+    });
+
+    test('فقرات بلا جدول تُقرأ كأسطر نصية', () {
+      final body = '<w:p><w:r><w:t>زيت زيتون 10 كجم 25.5</w:t></w:r></w:p>'
+          '<w:p><w:r><w:t>سكر 3 كيس 8</w:t></w:r></w:p>';
+      final analysis = analyzeTableFile('ملاحظات.docx', buildDocx(body));
+      expect(analysis.source, ImportSource.word);
+      expect(analysis.warning, isNull);
+      expect(analysis.table.headers, ['النص']);
+      expect(analysis.table.rows.length, 2);
+    });
+
+    test('مستند فارغ يُحذَّر بلا استثناء', () {
+      final analysis = analyzeTableFile('فارغ.docx', buildDocx(''));
+      expect(analysis.source, ImportSource.word);
+      expect(analysis.table.isEmpty, isTrue);
+      expect(analysis.warning, isNotNull);
+      expect(analysis.warning!, contains('Word'));
+    });
+
+    test('ملف Word فاسد يعيد تحذيراً واضحاً', () {
+      final bad = Uint8List.fromList(utf8.encode('not a zip'));
+      final analysis = analyzeTableFile('تالف.docx', bad);
+      expect(analysis.warning, isNotNull);
+      expect(analysis.warning!, contains('تعذر قراءة ملف Word'));
+    });
+  });
 }
 
 /// ضغط zlib يدوي بكتل مخزنة (stored) — يكفي لاختبار فك FlateDecode.
