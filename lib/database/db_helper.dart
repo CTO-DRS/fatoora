@@ -234,6 +234,7 @@ class DbHelper {
         await migrateToV11(db, nowIso: nowIso());
         await migrateToV12(db, nowIso: nowIso());
         await migrateToV13(db, nowIso: nowIso());
+        await migrateToV14(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -303,6 +304,9 @@ class DbHelper {
         }
         if (oldVersion < 13) {
           await migrateToV13(db, nowIso: nowIso());
+        }
+        if (oldVersion < 14) {
+          await migrateToV14(db, nowIso: nowIso());
         }
       },
     );
@@ -381,6 +385,7 @@ class DbHelper {
         note TEXT NOT NULL DEFAULT '',
         receipt_path TEXT NOT NULL DEFAULT '',
         ai_classified INTEGER NOT NULL DEFAULT 0,
+        cost_center_id INTEGER,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )
@@ -1211,6 +1216,7 @@ class DbHelper {
           amount: e.amount,
           isBank: e.method == ExpenseMethod.bankTransfer,
           description: 'مصروف: ${e.title}',
+          costCenterId: e.costCenterId,
         );
         final entry = result.entry;
         if (entry == null) {

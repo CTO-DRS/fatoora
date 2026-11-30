@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 13;
+const int kDbVersion = 14;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1101,6 +1101,18 @@ Future<void> migrateToV13(DatabaseExecutor db, {required String nowIso}) async {
         'ALTER TABLE invoices ADD COLUMN ${entry.key} ${entry.value}',
       );
     }
+  }
+  // الآنIso يُحفظ للاستخدام المستقبلي في توثيق الترحيل.
+  assert(nowIso.isNotEmpty);
+}
+
+/// ترحيل v14: ربط المصروف بمركز التكلفة — عمود `cost_center_id` على
+/// جدول `expenses`. القيمة اختيارية (فارغة = بلا مركز) والقيم القديمة
+/// لا تُمس، والإضافة محمية بفحص الوجود (idempotent). القيد الدفتري
+/// يحمل المركز على سطر المصروف المدين عبر PostingPlans.planExpense.
+Future<void> migrateToV14(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _columnExists(db, 'expenses', 'cost_center_id')) {
+    await db.execute('ALTER TABLE expenses ADD COLUMN cost_center_id INTEGER');
   }
   // الآنIso يُحفظ للاستخدام المستقبلي في توثيق الترحيل.
   assert(nowIso.isNotEmpty);

@@ -65,6 +65,7 @@ class ExpenseRecord {
     this.note = '',
     this.receiptPath = '',
     this.isAiClassified = false,
+    this.costCenterId,
     this.createdAtIso,
     this.updatedAtIso,
   });
@@ -96,6 +97,11 @@ class ExpenseRecord {
   /// هل تم التصنيف تلقائياً (لتمييزه في الواجهة عن اليدوي)؟
   bool isAiClassified;
 
+  /// مركز التكلفة المرتبط بالمصروف (اختياري — فارغ = بلا مركز).
+  /// يُحمل على سطر المصروف المدين في القيد الدفتري لينتقل إلى
+  /// تقارير مراكز التكلفة دون أي تحويل.
+  int? costCenterId;
+
   String? createdAtIso;
   String? updatedAtIso;
 
@@ -114,6 +120,7 @@ class ExpenseRecord {
     note: note,
     receiptPath: receiptPath,
     isAiClassified: isAiClassified,
+    costCenterId: costCenterId,
     createdAtIso: createdAtIso,
     updatedAtIso: updatedAtIso,
   );
@@ -128,6 +135,7 @@ class ExpenseRecord {
     'note': note,
     'receipt_path': receiptPath,
     'ai_classified': isAiClassified ? 1 : 0,
+    'cost_center_id': costCenterId,
     'created_at': createdAtIso ?? nowIso,
     'updated_at': nowIso,
   };
@@ -143,6 +151,7 @@ class ExpenseRecord {
     note: '${map['note'] ?? ''}',
     receiptPath: '${map['receipt_path'] ?? ''}',
     isAiClassified: ((map['ai_classified'] as num?)?.toInt() ?? 0) == 1,
+    costCenterId: map['cost_center_id'] as int?,
     createdAtIso: map['created_at'] as String?,
     updatedAtIso: map['updated_at'] as String?,
   );

@@ -383,6 +383,8 @@ class PostingPlans {
 
   /// قيد المصروف: مدين حساب المصروف — دائن الصندوق أو البنك.
   /// (الإصلاح الجذري 2.2.0: الكود القديم كان يعكس الطرفين).
+  /// [costCenterId] اختياري: يُحمّل على سطر المصروف المدين فقط —
+  /// مركز التكلفة يصف «ماذا صُرِف عليه» لا «من أين صُرِف».
   static EntryBuildResult planExpense({
     required String dateIso,
     required String currency,
@@ -391,6 +393,7 @@ class PostingPlans {
     required bool isBank,
     String expenseAccount = 'expenses',
     String description = '',
+    int? costCenterId,
   }) {
     final errors = <String>[];
     if (amount < 0) errors.add('مبلغ المصروف لا يكون سالباً');
@@ -410,6 +413,7 @@ class PostingPlans {
           account: expenseAccount,
           debit: amount,
           description: description.isEmpty ? 'مصروف' : description,
+          costCenterId: costCenterId,
         ),
         JournalLine(
           account: isBank ? 'bank' : 'cash',

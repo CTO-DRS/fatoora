@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../accounting/cost_center.dart' show CostCenter;
 import '../database/db_helper.dart';
 import '../intelligence/expense_classifier.dart';
 import '../intelligence/text_utils.dart';
@@ -22,6 +23,7 @@ class ExpensesScreen extends StatefulWidget {
 
 class _ExpensesScreenState extends State<ExpensesScreen> {
   List<ExpenseRecord> _expenses = [];
+  List<CostCenter> _centers = [];
   bool _loading = true;
   String _filterCategory = '';
 
@@ -31,13 +33,21 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     _load();
   }
 
+  /// خريطة المُعرّف ← المركز لعرض اسمه على البطاقات دون بحث آخر.
+  Map<int, CostCenter> get _centersById => {
+    for (final c in _centers)
+      if (c.id != null) c.id!: c,
+  };
+
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
       final list = await DbHelper.instance.getExpenses();
+      final centers = await DbHelper.instance.getCostCenters();
       if (!mounted) return;
       setState(() {
         _expenses = list;
+        _centers = centers;
         _loading = false;
       });
     } catch (_) {
@@ -61,6 +71,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     ExpenseMethod method = existing?.method ?? ExpenseMethod.cash;
     DateTime date = existing?.date ?? DateTime.now();
     bool aiApplied = false;
+    int? costCenterId = existing?.costCenterId;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -154,6 +165,29 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   },
                 ),
                 const SizedBox(height: 10),
+                // مركز التكلفة: اختياري — «بلا مركز» يترك القيمة فارغة.
+                DropdownButtonFormField<int?>(
+                  value: _centersById.containsKey(costCenterId)
+                      ? costCenterId
+                      : null,
+                  decoration: const InputDecoration(
+                    labelText: 'مركز التكلفة (اختياري)',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('بلا مركز'),
+                    ),
+                    for (final c in _centers)
+                      DropdownMenuItem<int?>(
+                        value: c.id,
+                        child: Text(c.displayLabel),
+                      ),
+                  ],
+                  onChanged: (v) => setSheet(() => costCenterId = v),
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -218,6 +252,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           .defaultCurrency,
                       note: noteCtrl.text.trim(),
                       isAiClassified: aiApplied,
+                      costCenterId: costCenterId,
                       createdAtIso: existing?.createdAtIso,
                     );
                     if (existing == null) {
@@ -368,7 +403,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           ),
                           subtitle: Text(
                             '${e.category} • ${fmtDate(e.dateIso)} • ${e.method.label}'
-                            '${e.isAiClassified ? ' • تصنيف تلقائي' : ''}',
+                            '${e.isAiClassified ? ' • تصنيف تلقائي' : ''}'
+                            '${e.costCenterId != null && _centersById.containsKey(e.costCenterId) ? ' • ${_centersById[e.costCenterId]!.nameAr}' : ''}',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           trailing: Row(
