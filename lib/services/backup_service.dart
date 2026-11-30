@@ -796,7 +796,9 @@ class AutoBackupCoordinator {
       final target =
           '${src.parent.path}${Platform.pathSeparator}'
           '${BackupScheduleEngine.autoFileName(at)}';
-      return await src.rename(target) ? target : path;
+      // rename يعيد Future<File> ويرمي عند الفشل — لا قيمة منطقية له.
+      await src.rename(target);
+      return target;
     } catch (_) {
       return path; // بقاء الاسم اليدوي أفضل من فقدان النسخة.
     }
