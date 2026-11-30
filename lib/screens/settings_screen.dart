@@ -14,6 +14,7 @@ import 'ai_provider_settings_section.dart';
 import '../models/currency.dart';
 import '../services/brand_identity_service.dart';
 import '../security/access_control.dart';
+import '../security/access_gate.dart';
 import '../security/app_lock.dart';
 import '../services/backup_service.dart';
 import '../services/invoices_provider.dart';
@@ -34,6 +35,24 @@ enum SettingsSection {
   appearance,
   backup,
   about,
+}
+
+/// الصلاحية المطلوبة لفتح كل قسم إعدادات — أساس الحجب العميق:
+/// بطاقات النظرة العامة تُرشّح حسب الدور، وفتح القسم مباشرة
+/// (initialSection من أي شاشة) يُفحص أيضاً قبل عرض المحتوى.
+/// القيمة null تعني القسم متاح للجميع (المظهر وحول التطبيق).
+extension SettingsSectionPermission on SettingsSection {
+  AppPermission? get requiredPermission => switch (this) {
+    SettingsSection.business => AppPermission.manageSettings,
+    SettingsSection.documents => AppPermission.manageSettings,
+    SettingsSection.voice => AppPermission.manageSettings,
+    SettingsSection.ai => AppPermission.manageSettings,
+    SettingsSection.operations => AppPermission.manageSettings,
+    SettingsSection.security => AppPermission.manageSecurity,
+    SettingsSection.backup => AppPermission.manageBackup,
+    SettingsSection.appearance => null,
+    SettingsSection.about => null,
+  };
 }
 
 extension SettingsSectionPresentation on SettingsSection {
@@ -653,25 +672,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: SettingsSection.values.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            mainAxisExtent: 148,
-          ),
-          itemBuilder: (context, index) {
-            final section = SettingsSection.values[index];
-            return _SettingsCategoryCard(
-              section: section,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SettingsScreen(initialSection: section),
-                ),
+        Builder(
+          builder: (gridCtx) {
+            final session = gridCtx.watch<AccessSession>();
+            final visibleSections = [
+              for (final s in SettingsSection.values)
+                if (s.requiredPermission == null ||
+                    session.can(s.requiredPermission!))
+                  s,
+            ];
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: visibleSections.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                mainAxisExtent: 148,
               ),
+              itemBuilder: (context, index) {
+                final section = visibleSections[index];
+                return _SettingsCategoryCard(
+                  section: section,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SettingsScreen(initialSection: section),
+                    ),
+                  ),
+                );
+              },
             );
           },
         ),
@@ -680,6 +710,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSectionContent(BuildContext context) {
+    // الحجب العميق للقسم: الفتح المباشر من أي شاشة يُفحص هنا
+    // قبل بناء أي محتوى، فلا يظهر شيء من قسم بلا صلاحية.
+    final section = widget.initialSection;
+    final requiredPermission = section?.requiredPermission;
+    if (section != null &&
+        requiredPermission != null &&
+        !context.watch<AccessSession>().can(requiredPermission)) {
+      return NoPermissionPanel(
+        permission: requiredPermission,
+        title: 'هذا القسم يحتاج صلاحية أعلى',
+        compact: true,
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -1842,20 +1885,20 @@ class _UsersManagerCardState extends State<_UsersManagerCard> {
       builder: (_) => _UserEditDialog(existing: existing),
     );
     if (result == null || !mounted) return;
-    final target = (existing ?? const UserProfile(name: '', role: UserRole.sales))
-        .copyWith(
-          name: result.name,
-          role: result.role,
-        );
+    final target =
+        (existing ?? const UserProfile(name: '', role: UserRole.sales))
+            .copyWith(name: result.name, role: result.role);
     final error = await session.saveUser(
       target,
       actor: session.current,
       newPin: result.newPin,
     );
     if (error.isEmpty) {
-      _toast(existing == null
-          ? 'أُضيف المستخدم: ${result.name}'
-          : 'حُدّث المستخدم: ${result.name}');
+      _toast(
+        existing == null
+            ? 'أُضيف المستخدم: ${result.name}'
+            : 'حُدّث المستخدم: ${result.name}',
+      );
     } else {
       _toast(error);
     }
@@ -1897,9 +1940,11 @@ class _UsersManagerCardState extends State<_UsersManagerCard> {
       !u.isActive,
       actor: session.current,
     );
-    _toast(error.isEmpty
-        ? (u.isActive ? 'عُطّل المستخدم' : 'فُعّل المستخدم')
-        : error);
+    _toast(
+      error.isEmpty
+          ? (u.isActive ? 'عُطّل المستخدم' : 'فُعّل المستخدم')
+          : error,
+    );
   }
 
   @override
@@ -1928,9 +1973,11 @@ class _UsersManagerCardState extends State<_UsersManagerCard> {
               CircleAvatar(
                 backgroundColor: scheme.primary,
                 foregroundColor: scheme.onPrimary,
-                child: Text(current.name.isEmpty
-                    ? '?'
-                    : String.fromCharCode(current.name.runes.first)),
+                child: Text(
+                  current.name.isEmpty
+                      ? '?'
+                      : String.fromCharCode(current.name.runes.first),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1965,21 +2012,19 @@ class _UsersManagerCardState extends State<_UsersManagerCard> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: Icon(
-                switch (u.role) {
-                  UserRole.owner => Icons.verified_user_rounded,
-                  UserRole.accountant => Icons.calculate_rounded,
-                  UserRole.sales => Icons.storefront_rounded,
-                  UserRole.viewer => Icons.visibility_rounded,
-                },
-                color: u.isActive ? scheme.primary : scheme.outlineVariant,
-              ),
+              leading: Icon(switch (u.role) {
+                UserRole.owner => Icons.verified_user_rounded,
+                UserRole.accountant => Icons.calculate_rounded,
+                UserRole.sales => Icons.storefront_rounded,
+                UserRole.viewer => Icons.visibility_rounded,
+              }, color: u.isActive ? scheme.primary : scheme.outlineVariant),
               title: Text(
                 '${u.name} — ${u.role.label}',
                 style: TextStyle(
                   fontSize: 13,
-                  decoration:
-                      u.isActive ? TextDecoration.none : TextDecoration.lineThrough,
+                  decoration: u.isActive
+                      ? TextDecoration.none
+                      : TextDecoration.lineThrough,
                 ),
               ),
               subtitle: Text(
@@ -2002,12 +2047,8 @@ class _UsersManagerCardState extends State<_UsersManagerCard> {
                       value: 'toggle',
                       child: Text(u.isActive ? 'تعطيل' : 'تفعيل'),
                     ),
-                  if (u.role != UserRole.owner &&
-                      u.id != session.current?.id)
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('حذف'),
-                    ),
+                  if (u.role != UserRole.owner && u.id != session.current?.id)
+                    const PopupMenuItem(value: 'delete', child: Text('حذف')),
                 ],
               ),
             ),
@@ -2042,8 +2083,9 @@ class _UserEditDialog extends StatefulWidget {
 }
 
 class _UserEditDialogState extends State<_UserEditDialog> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.existing?.name ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.existing?.name ?? '',
+  );
   late UserRole _role = widget.existing?.role ?? UserRole.sales;
   final _pinCtrl = TextEditingController();
   bool _setPin = false;
@@ -2058,7 +2100,11 @@ class _UserEditDialogState extends State<_UserEditDialog> {
   void _submit() {
     Navigator.pop(
       context,
-      _UserDraft(_name.text.trim(), _role, _setPin ? _pinCtrl.text.trim() : null),
+      _UserDraft(
+        _name.text.trim(),
+        _role,
+        _setPin ? _pinCtrl.text.trim() : null,
+      ),
     );
   }
 
@@ -2066,9 +2112,11 @@ class _UserEditDialogState extends State<_UserEditDialog> {
   Widget build(BuildContext context) {
     final isOwner = widget.existing?.role == UserRole.owner;
     return AlertDialog(
-      title: Text(widget.existing == null
-          ? 'إضافة مستخدم'
-          : 'تعديل ${widget.existing!.name}'),
+      title: Text(
+        widget.existing == null
+            ? 'إضافة مستخدم'
+            : 'تعديل ${widget.existing!.name}',
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2091,7 +2139,10 @@ class _UserEditDialogState extends State<_UserEditDialog> {
               ),
               items: [
                 for (final r in UserRole.values)
-                  DropdownMenuItem(value: r, child: Text('${r.label} — ${r.description}')),
+                  DropdownMenuItem(
+                    value: r,
+                    child: Text('${r.label} — ${r.description}'),
+                  ),
               ],
               onChanged: isOwner
                   ? null

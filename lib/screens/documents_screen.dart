@@ -38,9 +38,30 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  /// تنفيذ إجراءات بطاقة المستند (تصدير/مشاركة/نسخ/تحويل/حذف).
+  /// تنفيذ إجراءات بطاقة المستند (تصدير/مشاركة/نسخ/تحويل/حذف) —
+  /// مع فحص صلاحية صارم قبل أي إجراء كتابة: إنشاء المستندات
+  /// للنسخ والتحويل والإشعارات والاعتماد والتكرار، وحذف المستندات
+  /// للحذف. القائمة مُرشّحة أصلاً وهذا فحص الدفاع الثانوي.
   Future<void> _handleAction(InvoiceDoc doc, String action) async {
     final provider = context.read<InvoicesProvider>();
+    final session = context.read<AccessSession>();
+    const createActions = {
+      'duplicate',
+      'convert',
+      'credit',
+      'debit',
+      'finalize',
+      'recurring',
+    };
+    if (createActions.contains(action) &&
+        !session.can(AppPermission.createDocuments)) {
+      _toast('لا تملك صلاحية إنشاء المستندات');
+      return;
+    }
+    if (action == 'delete' && !session.can(AppPermission.deleteDocuments)) {
+      _toast('لا تملك صلاحية حذف المستندات');
+      return;
+    }
     switch (action) {
       case 'pdf':
         final full = await provider.getFull(doc.id!);
@@ -288,7 +309,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           if (provider.totalCount == 0) {
             return EmptyState(
               title: 'لا توجد مستندات بعد',
-              message: 'ابدأ بإنشاء أول فاتورة أو جدول جرد، وكل البيانات تُحفظ محلياً على جهازك دون إنترنت.',
+              message:
+                  'ابدأ بإنشاء أول فاتورة أو جدول جرد، وكل البيانات تُحفظ محلياً على جهازك دون إنترنت.',
               icon: Icons.receipt_long_outlined,
               actionLabel: 'إنشاء مستند',
               onAction: () => showNewDocSheet(context),
@@ -349,11 +371,22 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         itemCount: docs.length,
                         itemBuilder: (context, i) => StaggeredEntrance(
                           index: i,
-                          child: InvoiceCard(
-                            doc: docs[i],
-                            onOpen: () =>
-                                openEditor(context, existing: docs[i]),
-                            onAction: (a) => _handleAction(docs[i], a),
+                          child: Builder(
+                            builder: (cardCtx) {
+                              final session = cardCtx.watch<AccessSession>();
+                              return InvoiceCard(
+                                doc: docs[i],
+                                onOpen: () =>
+                                    openEditor(context, existing: docs[i]),
+                                onAction: (a) => _handleAction(docs[i], a),
+                                canCreateDocuments: session.can(
+                                  AppPermission.createDocuments,
+                                ),
+                                canDeleteDocuments: session.can(
+                                  AppPermission.deleteDocuments,
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),

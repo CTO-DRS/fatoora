@@ -5,6 +5,8 @@ import '../inventory/inventory_models.dart';
 import '../services/inventory_provider.dart';
 import '../services/settings_provider.dart';
 import '../utils/formatters.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// إنشاء/تعديل مشتريات: عدة أصناف بكمية وتكلفة، وتدخل المخزون تلقائياً.
 class PurchaseEditScreen extends StatefulWidget {
@@ -48,12 +50,22 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
     final e = widget.existing;
     _supplier = TextEditingController(text: e?.supplierName ?? '');
     _ref = TextEditingController(text: e?.refNumber ?? '');
-    _vat = TextEditingController(text: e == null || e.vatRate == 0 ? '' : fmtQty(e.vatRate));
-    _paid = TextEditingController(text: e == null || e.paidAmount == 0 ? '' : fmtQty(e.paidAmount));
+    _vat = TextEditingController(
+      text: e == null || e.vatRate == 0 ? '' : fmtQty(e.vatRate),
+    );
+    _paid = TextEditingController(
+      text: e == null || e.paidAmount == 0 ? '' : fmtQty(e.paidAmount),
+    );
     _dateIso = e?.dateIso ?? todayIso();
     if (e != null) {
       for (final l in e.lines) {
-        _lines.add(_LineCtrl(name: l.itemName, qty: fmtQty(l.quantity), cost: fmtQty(l.unitCost)));
+        _lines.add(
+          _LineCtrl(
+            name: l.itemName,
+            qty: fmtQty(l.quantity),
+            cost: fmtQty(l.unitCost),
+          ),
+        );
       }
     }
     if (_lines.isEmpty) _lines.add(_LineCtrl());
@@ -129,108 +141,129 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.existing == null ? 'شراء جديد' : 'تعديل المشتريات'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          TextField(
-            controller: _supplier,
-            decoration: const InputDecoration(labelText: 'المورد'),
+    return PermissionGate(
+      permission: AppPermission.manageCatalog,
+      title: 'المشتريات',
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.existing == null ? 'شراء جديد' : 'تعديل المشتريات',
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickDate,
-                  icon: const Icon(Icons.event_rounded),
-                  label: Text(fmtDate(_dateIso)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _ref,
-                  decoration: const InputDecoration(labelText: 'رقم فاتورة المورد'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Text('الأصناف', style: TextStyle(fontWeight: FontWeight.bold)),
-          for (var i = 0; i < _lines.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 4,
-                    child: TextField(
-                      controller: _lines[i].name,
-                      decoration: const InputDecoration(labelText: 'الصنف'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: _lines[i].qty,
-                      decoration: const InputDecoration(labelText: 'الكمية'),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: _lines[i].cost,
-                      decoration: const InputDecoration(labelText: 'التكلفة'),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _lines.length == 1
-                        ? null
-                        : () => setState(() => _lines.removeAt(i).dispose()),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            TextField(
+              controller: _supplier,
+              decoration: const InputDecoration(labelText: 'المورد'),
             ),
-          TextButton.icon(
-            onPressed: () => setState(() => _lines.add(_LineCtrl())),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('إضافة صنف'),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _vat,
-                  decoration: const InputDecoration(labelText: 'الضريبة %'),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.event_rounded),
+                    label: Text(fmtDate(_dateIso)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _ref,
+                    decoration: const InputDecoration(
+                      labelText: 'رقم فاتورة المورد',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'الأصناف',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            for (var i = 0; i < _lines.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: TextField(
+                        controller: _lines[i].name,
+                        decoration: const InputDecoration(labelText: 'الصنف'),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _lines[i].qty,
+                        decoration: const InputDecoration(labelText: 'الكمية'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _lines[i].cost,
+                        decoration: const InputDecoration(labelText: 'التكلفة'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _lines.length == 1
+                          ? null
+                          : () => setState(() => _lines.removeAt(i).dispose()),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _paid,
-                  decoration: const InputDecoration(labelText: 'المدفوع للمورد'),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            TextButton.icon(
+              onPressed: () => setState(() => _lines.add(_LineCtrl())),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('إضافة صنف'),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _vat,
+                    decoration: const InputDecoration(labelText: 'الضريبة %'),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'جارٍ الحفظ…' : 'حفظ'),
-          ),
-        ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _paid,
+                    decoration: const InputDecoration(
+                      labelText: 'المدفوع للمورد',
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'جارٍ الحفظ…' : 'حفظ'),
+            ),
+          ],
+        ),
       ),
     );
   }

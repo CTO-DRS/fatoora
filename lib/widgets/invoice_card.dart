@@ -14,11 +14,20 @@ class InvoiceCard extends StatelessWidget {
     required this.doc,
     required this.onOpen,
     required this.onAction,
+    this.canCreateDocuments = true,
+    this.canDeleteDocuments = true,
   });
 
   final InvoiceDoc doc;
   final VoidCallback onOpen;
   final void Function(String action) onAction;
+
+  /// هل يملك المستخدم الفعّال صلاحية إنشاء المستندات؟
+  /// تخفي إجراءات الإنشاء (نسخة/تحويل/إشعارات/اعتماد/تكرار) من القائمة.
+  final bool canCreateDocuments;
+
+  /// هل يملك صلاحية حذف المستندات؟ تخفي إجراء الحذف.
+  final bool canDeleteDocuments;
 
   IconData get _typeIcon {
     switch (doc.docType) {
@@ -137,6 +146,8 @@ class InvoiceCard extends StatelessWidget {
                     isQuotation: isQuotation,
                     isInvoice: doc.docType == DocType.invoice,
                     isDraft: doc.isDraft,
+                    canCreateDocuments: canCreateDocuments,
+                    canDeleteDocuments: canDeleteDocuments,
                   ),
                 ),
               ],
@@ -195,11 +206,15 @@ class InvoiceCard extends StatelessWidget {
     );
   }
 
-  /// قائمة الإجراءات المنسقة بالأيقونات.
+  /// قائمة الإجراءات المنسقة بالأيقونات — مرشّحة حسب صلاحيات
+  /// المستخدم الفعّال: إجراءات الإنشاء تحتاج createDocuments
+  /// والحذف يحتاج deleteDocuments.
   static List<PopupMenuItem<String>> menuItems({
     required bool isQuotation,
     bool isInvoice = false,
     bool isDraft = false,
+    bool canCreateDocuments = true,
+    bool canDeleteDocuments = true,
   }) => [
     const PopupMenuItem(
       value: 'pdf',
@@ -221,17 +236,18 @@ class InvoiceCard extends StatelessWidget {
         ],
       ),
     ),
-    const PopupMenuItem(
-      value: 'duplicate',
-      child: Row(
-        children: [
-          Icon(Icons.copy_rounded, size: 18),
-          SizedBox(width: 8),
-          Text('إنشاء نسخة'),
-        ],
+    if (canCreateDocuments)
+      const PopupMenuItem(
+        value: 'duplicate',
+        child: Row(
+          children: [
+            Icon(Icons.copy_rounded, size: 18),
+            SizedBox(width: 8),
+            Text('إنشاء نسخة'),
+          ],
+        ),
       ),
-    ),
-    if (isQuotation)
+    if (isQuotation && canCreateDocuments)
       const PopupMenuItem(
         value: 'convert',
         child: Row(
@@ -242,7 +258,7 @@ class InvoiceCard extends StatelessWidget {
           ],
         ),
       ),
-    if (isDraft)
+    if (isDraft && canCreateDocuments)
       const PopupMenuItem(
         value: 'finalize',
         child: Row(
@@ -253,7 +269,7 @@ class InvoiceCard extends StatelessWidget {
           ],
         ),
       ),
-    if (isInvoice) ...[
+    if (isInvoice && canCreateDocuments) ...[
       const PopupMenuItem(
         value: 'credit',
         child: Row(
@@ -285,15 +301,16 @@ class InvoiceCard extends StatelessWidget {
         ),
       ),
     ],
-    const PopupMenuItem(
-      value: 'delete',
-      child: Row(
-        children: [
-          Icon(Icons.delete_outline_rounded, size: 18),
-          SizedBox(width: 8),
-          Text('حذف'),
-        ],
+    if (canDeleteDocuments)
+      const PopupMenuItem(
+        value: 'delete',
+        child: Row(
+          children: [
+            Icon(Icons.delete_outline_rounded, size: 18),
+            SizedBox(width: 8),
+            Text('حذف'),
+          ],
+        ),
       ),
-    ),
   ];
 }

@@ -9,6 +9,8 @@ import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../screens/open_editor.dart';
 import '../voice/voice_service.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// مركز الأوامر الموحد: ابحث في كل شيء أو نفّذ أوامر عربية من مكان واحد.
 ///
@@ -212,278 +214,291 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('مركز الأوامر والبحث')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-            child: TextField(
-              controller: _query,
-              autofocus: true,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _voiceMicButton(),
-                hintText:
-                    'ابحث عن فاتورة/عميل/صنف… أو اكتب: أنشئ فاتورة لمحمد، 10 كراتين سكر بسعر 120',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
-          ),
-          if (!_voiceEnabled)
+    return PermissionGate(
+      permission: AppPermission.runIntelligence,
+      title: 'مركز الأوامر',
+      child: Scaffold(
+        appBar: AppBar(title: const Text('مركز الأوامر والبحث')),
+        body: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 3),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Text(
-                  'الأوامر الصوتية متوقفة — يمكنك تفعيلها من الإعدادات.',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: scheme.onSurfaceVariant,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              child: TextField(
+                controller: _query,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _voiceMicButton(),
+                  hintText:
+                      'ابحث عن فاتورة/عميل/صنف… أو اكتب: أنشئ فاتورة لمحمد، 10 كراتين سكر بسعر 120',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
               ),
             ),
-          // شريط حالة الصوت: مؤشر الاستماع + النص الجزئي + الوضع المستمر.
-          if (_voiceState == VoiceState.listening ||
-              _voiceState == VoiceState.processing ||
-              _partial.isNotEmpty)
+            if (!_voiceEnabled)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 3,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    'الأوامر الصوتية متوقفة — يمكنك تفعيلها من الإعدادات.',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            // شريط حالة الصوت: مؤشر الاستماع + النص الجزئي + الوضع المستمر.
+            if (_voiceState == VoiceState.listening ||
+                _voiceState == VoiceState.processing ||
+                _partial.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 2,
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _partial.isEmpty ? 'أستمع… تكلم الآن' : _partial,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: scheme.primary,
-                    ),
+                  Switch(
+                    value: _continuousVoice,
+                    onChanged: _voiceEnabled
+                        ? (v) {
+                            setState(() => _continuousVoice = v);
+                            context.read<SettingsProvider>().updateVoiceOptions(
+                              continuous: v,
+                            );
+                            if (!v) {
+                              _voice.stop();
+                              setState(() {
+                                _voiceState = VoiceState.idle;
+                                _partial = '';
+                              });
+                            } else if (_voiceState == VoiceState.idle) {
+                              _toggleVoice();
+                            }
+                          }
+                        : null,
                   ),
+                  const Text('استماع مستمر', style: TextStyle(fontSize: 12)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _partial.isEmpty ? 'أستمع… تكلم الآن' : _partial,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      'يعتمد التعرف على خدمة الكلام وإعدادات جهازك',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 10,
                         color: scheme.onSurfaceVariant,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-            child: Row(
-              children: [
-                Switch(
-                  value: _continuousVoice,
-                  onChanged: _voiceEnabled
-                      ? (v) {
-                          setState(() => _continuousVoice = v);
-                          context.read<SettingsProvider>().updateVoiceOptions(
-                            continuous: v,
-                          );
-                          if (!v) {
-                            _voice.stop();
-                            setState(() {
-                              _voiceState = VoiceState.idle;
-                              _partial = '';
-                            });
-                          } else if (_voiceState == VoiceState.idle) {
-                            _toggleVoice();
-                          }
-                        }
-                      : null,
-                ),
-                const Text('استماع مستمر', style: TextStyle(fontSize: 12)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'يعتمد التعرف على خدمة الكلام وإعدادات جهازك',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-              children: [
-                // بطاقة الأمر المقترح.
-                if (_showCommandHint && _intent != null)
-                  Card(
-                    color: scheme.primaryContainer.withValues(alpha: 0.4),
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 18,
-                                color: scheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              const Text(
-                                'فهمت أمر إنشاء فاتورة',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          if (_intent!.clientName.isNotEmpty)
-                            Text('العميل: ${_intent!.clientName}'),
-                          for (final l in _intent!.lines)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Text(
-                                '• ${l.quantity} ${l.unit.isEmpty ? '' : '${l.unit} من '}${l.itemName}'
-                                '${l.price != null ? ' بسعر ${l.price}' : ''}',
-                              ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                children: [
+                  // بطاقة الأمر المقترح.
+                  if (_showCommandHint && _intent != null)
+                    Card(
+                      color: scheme.primaryContainer.withValues(alpha: 0.4),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 18,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'فهمت أمر إنشاء فاتورة',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ],
                             ),
-                          if (_intent!.vatRate == 0) const Text('• بدون ضريبة'),
-                          if (_intent!.discount != null)
-                            Text('• خصم ${_intent!.discount}'),
-                          if (_intent!.hasUncertain)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                'بعض الحقول غير مؤكدة — راجعها في المحرر قبل الحفظ',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: scheme.tertiary,
+                            const SizedBox(height: 8),
+                            if (_intent!.clientName.isNotEmpty)
+                              Text('العميل: ${_intent!.clientName}'),
+                            for (final l in _intent!.lines)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2,
+                                ),
+                                child: Text(
+                                  '• ${l.quantity} ${l.unit.isEmpty ? '' : '${l.unit} من '}${l.itemName}'
+                                  '${l.price != null ? ' بسعر ${l.price}' : ''}',
                                 ),
                               ),
+                            if (_intent!.vatRate == 0)
+                              const Text('• بدون ضريبة'),
+                            if (_intent!.discount != null)
+                              Text('• خصم ${_intent!.discount}'),
+                            if (_intent!.hasUncertain)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  'بعض الحقول غير مؤكدة — راجعها في المحرر قبل الحفظ',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: scheme.tertiary,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 10),
+                            FilledButton.icon(
+                              onPressed: _executeIntent,
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              label: const Text('فتح الفاتورة معبأة في المحرر'),
                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  // نتائج البحث.
+                  if (_results.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        'نتائج البحث (${_results.length})',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    for (final r in _results.take(20))
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        child: ListTile(
+                          dense: true,
+                          leading: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: scheme.primaryContainer.withValues(
+                              alpha: 0.6,
+                            ),
+                            child: Icon(
+                              _kindIcon(r.kind),
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          title: Text(r.title),
+                          subtitle: Text(
+                            '${r.kind.label} — ${r.subtitle}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: r.amount != null
+                              ? Text(
+                                  GlobalSearchEngine.fmtAmount(r.amount!),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                )
+                              : null,
+                          onTap: () => _openResult(r),
+                        ),
+                      ),
+                  ],
+                  // حالات فارغة مفيدة.
+                  if (_query.text.trim().isNotEmpty &&
+                      _results.isEmpty &&
+                      !_showCommandHint)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 30),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 44,
+                            color: scheme.onSurfaceVariant,
+                          ),
                           const SizedBox(height: 10),
-                          FilledButton.icon(
-                            onPressed: _executeIntent,
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            label: const Text('فتح الفاتورة معبأة في المحرر'),
+                          Text(
+                            'لا نتائج مطابقة',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'جرّب: رقم فاتورة، اسم عميل، اسم صنف، أو اكتب أمراً '
+                            'مثل: أنشئ فاتورة لأحمد، 5 كيلو أرز بسعر 20',
+                            style: Theme.of(context).textTheme.bodySmall,
+                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),
                     ),
-                  ),
-                // نتائج البحث.
-                if (_results.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(
-                      'نتائج البحث (${_results.length})',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  for (final r in _results.take(20))
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      child: ListTile(
-                        dense: true,
-                        leading: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: scheme.primaryContainer.withValues(
-                            alpha: 0.6,
+                  if (_query.text.trim().isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 30),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.terminal_rounded,
+                            size: 44,
+                            color: scheme.onSurfaceVariant,
                           ),
-                          child: Icon(
-                            _kindIcon(r.kind),
-                            size: 16,
-                            color: scheme.primary,
+                          const SizedBox(height: 10),
+                          Text(
+                            'مركز الأوامر',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                        title: Text(r.title),
-                        subtitle: Text(
-                          '${r.kind.label} — ${r.subtitle}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: r.amount != null
-                            ? Text(
-                                GlobalSearchEngine.fmtAmount(r.amount!),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : null,
-                        onTap: () => _openResult(r),
+                          const SizedBox(height: 6),
+                          Text(
+                            'ابحث في كل بياناتك أو اكتب أوامر عربية طبيعية.\n'
+                            'أمثلة:\n'
+                            '• FTR-0012\n'
+                            '• مؤسسة النور\n'
+                            '• سكر\n'
+                            '• أنشئ فاتورة لمحمد، 10 كراتين سكر بسعر 120، بدون ضريبة',
+                            style: Theme.of(context).textTheme.bodySmall,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     ),
                 ],
-                // حالات فارغة مفيدة.
-                if (_query.text.trim().isNotEmpty &&
-                    _results.isEmpty &&
-                    !_showCommandHint)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 30),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.search_off_rounded,
-                          size: 44,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'لا نتائج مطابقة',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'جرّب: رقم فاتورة، اسم عميل، اسم صنف، أو اكتب أمراً '
-                          'مثل: أنشئ فاتورة لأحمد، 5 كيلو أرز بسعر 20',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                if (_query.text.trim().isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 30),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.terminal_rounded,
-                          size: 44,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'مركز الأوامر',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'ابحث في كل بياناتك أو اكتب أوامر عربية طبيعية.\n'
-                          'أمثلة:\n'
-                          '• FTR-0012\n'
-                          '• مؤسسة النور\n'
-                          '• سكر\n'
-                          '• أنشئ فاتورة لمحمد، 10 كراتين سكر بسعر 120، بدون ضريبة',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

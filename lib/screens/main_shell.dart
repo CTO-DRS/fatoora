@@ -49,8 +49,21 @@ class _MainShellState extends State<MainShell> {
     setState(() => _index = i);
   }
 
-  /// مركز الأوامر الموحد (بحث + أوامر عربية) — يُستدعى من الإجراءات السريعة.
+  /// مركز الأوامر الموحد (بحث + أوامر عربية) — يُستدعى من الإجراءات السريعة
+  /// ومن الكوكب المرفوع. محمي بصلاحية runIntelligence: الحساب بلا
+  /// هذه الصلاحية يرى رسالة توضيحية بدل الشاشة.
   void _openCommandCenter() {
+    final session = context.read<AccessSession>();
+    if (!session.can(AppPermission.runIntelligence)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'لا تملك صلاحية مركز الذكاء والأوامر — اطلبها من المالك',
+          ),
+        ),
+      );
+      return;
+    }
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const CommandCenterScreen()));
@@ -65,56 +78,56 @@ class _MainShellState extends State<MainShell> {
     bool can(AppPermission p) => session.can(p);
     final actions = <_QuickAction>[
       if (can(AppPermission.manageCatalog))
-      _QuickAction(
-        label: 'استيراد ذكي',
-        subtitle: 'Excel و CSV و PDF وصور',
-        icon: Icons.upload_file_rounded,
-        color: const Color(0xFFD97706),
-        onTap: () => _push(const ImportCenterScreen()),
-      ),
+        _QuickAction(
+          label: 'استيراد ذكي',
+          subtitle: 'Excel و CSV و PDF وصور',
+          icon: Icons.upload_file_rounded,
+          color: const Color(0xFFD97706),
+          onTap: () => _push(const ImportCenterScreen()),
+        ),
       if (can(AppPermission.recordExpenses))
-      _QuickAction(
-        label: 'مصروفات',
-        subtitle: 'تسجيل وتصنيف ذكي',
-        icon: Icons.payments_rounded,
-        color: const Color(0xFFDC2626),
-        onTap: () => _push(const ExpensesScreen()),
-      ),
+        _QuickAction(
+          label: 'مصروفات',
+          subtitle: 'تسجيل وتصنيف ذكي',
+          icon: Icons.payments_rounded,
+          color: const Color(0xFFDC2626),
+          onTap: () => _push(const ExpensesScreen()),
+        ),
       if (can(AppPermission.createDocuments))
-      _QuickAction(
-        label: 'مسح فاتورة',
-        subtitle: 'قراءة ضوئية على الجهاز',
-        icon: Icons.document_scanner_rounded,
-        color: const Color(0xFF2563EB),
-        onTap: () => _push(const ScanScreen(mode: 'invoice')),
-      ),
+        _QuickAction(
+          label: 'مسح فاتورة',
+          subtitle: 'قراءة ضوئية على الجهاز',
+          icon: Icons.document_scanner_rounded,
+          color: const Color(0xFF2563EB),
+          onTap: () => _push(const ScanScreen(mode: 'invoice')),
+        ),
       if (can(AppPermission.viewReports))
-      _QuickAction(
-        label: 'التقارير',
-        subtitle: 'كشوف وتحليلات PDF',
-        icon: Icons.assessment_rounded,
-        color: const Color(0xFF8B5CF6),
-        onTap: () => _push(const ReportsScreen()),
-      ),
+        _QuickAction(
+          label: 'التقارير',
+          subtitle: 'كشوف وتحليلات PDF',
+          icon: Icons.assessment_rounded,
+          color: const Color(0xFF8B5CF6),
+          onTap: () => _push(const ReportsScreen()),
+        ),
       if (can(AppPermission.runIntelligence))
-      _QuickAction(
-        label: 'مركز الأوامر',
-        subtitle: 'اسأل ونفّذ بالعربية',
-        icon: Icons.terminal_rounded,
-        color: scheme.primary,
-        onTap: () {
-          Navigator.pop(context);
-          _openCommandCenter();
-        },
-      ),
+        _QuickAction(
+          label: 'مركز الأوامر',
+          subtitle: 'اسأل ونفّذ بالعربية',
+          icon: Icons.terminal_rounded,
+          color: scheme.primary,
+          onTap: () {
+            Navigator.pop(context);
+            _openCommandCenter();
+          },
+        ),
       if (can(AppPermission.manageSettings))
-      _QuickAction(
-        label: 'الإعدادات',
-        subtitle: 'المؤسسة والضريبة والقفل',
-        icon: Icons.settings_rounded,
-        color: AppIconFallback.color,
-        onTap: () => _push(const SettingsScreen()),
-      ),
+        _QuickAction(
+          label: 'الإعدادات',
+          subtitle: 'المؤسسة والضريبة والقفل',
+          icon: Icons.settings_rounded,
+          color: AppIconFallback.color,
+          onTap: () => _push(const SettingsScreen()),
+        ),
     ];
     if (actions.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -16,6 +16,8 @@ import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// مركز التقارير المحاسبية 2.0: أعمار الديون برسمها، ملخص الفترة
 /// بنطاقات جاهزة، وكشوف حساب العملاء — كلها قابلة للتصدير PDF.
@@ -120,352 +122,360 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _statementCustomer = customers.first;
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('التقارير المحاسبية'),
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          // ---------- أعمار الديون ----------
-          SectionHeader(
-            title: 'أعمار الديون',
-            icon: Icons.hourglass_top_rounded,
-            actionLabel: 'تصدير PDF',
-            onAction: () => _openPdf(
-              ReportsPdfScreen.aging(),
-              errorIf: aging.isEmpty,
-              emptyMsg: 'لا توجد مستحقات متأخرة لتقريرها',
+    return PermissionGate(
+      permission: AppPermission.viewReports,
+      title: 'التقارير',
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('التقارير المحاسبية'),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            // ---------- أعمار الديون ----------
+            SectionHeader(
+              title: 'أعمار الديون',
+              icon: Icons.hourglass_top_rounded,
+              actionLabel: 'تصدير PDF',
+              onAction: () => _openPdf(
+                ReportsPdfScreen.aging(),
+                errorIf: aging.isEmpty,
+                emptyMsg: 'لا توجد مستحقات متأخرة لتقريرها',
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          SoftCard(
-            child: aging.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.verified_rounded,
-                            color: statusColor(PaymentStatus.paid),
-                            size: 30,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'كل الفواتير مسددة — لا ديون متأخرة',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor(PaymentStatus.paid),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AgingBarsChart(data: _agingChartData(aging), height: 120),
-                      const Divider(height: 20),
-                      for (final e in aging.entries.take(8))
-                        _agingRow(context, e),
-                      if (aging.docs.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: statusColor(
-                              PaymentStatus.unpaid,
-                            ).withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.warning_amber_rounded,
-                                size: 16,
-                                color: statusColor(PaymentStatus.unpaid),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'أقدم فاتورة: ${aging.docs.first.doc.docNumber} '
-                                  '(${aging.docs.first.ageDays} يوماً) — '
-                                  '${fmtMoney(aging.docs.first.remaining)}${aging.docs.first.doc.currencySuffix}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: statusColor(PaymentStatus.unpaid),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-          ),
-          const SizedBox(height: 20),
-
-          // ---------- ملخص الفترة ----------
-          SectionHeader(
-            title: 'ملخص الفترة',
-            icon: Icons.assessment_rounded,
-            actionLabel: 'تصدير PDF',
-            onAction: () => _openPdf(
-              ReportsPdfScreen.period(range: _range),
-              errorIf: period.isEmpty,
-              emptyMsg: 'لا توجد بيانات في هذه الفترة',
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilterPills<PeriodRange>(
-            selected: _range,
-            onSelect: (v) => setState(() => _range = v),
-            items: const [
-              (
-                PeriodRange.thisMonth,
-                'هذا الشهر',
-                Icons.calendar_view_month_rounded,
-              ),
-              (
-                PeriodRange.lastMonth,
-                'الشهر الماضي',
-                Icons.calendar_today_rounded,
-              ),
-              (PeriodRange.last30, '30 يوم', Icons.date_range_rounded),
-              (PeriodRange.last90, '90 يوم', Icons.calendar_view_week_rounded),
-              (
-                PeriodRange.thisYear,
-                'هذه السنة',
-                Icons.calendar_view_day_rounded,
-              ),
-              (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (period.isEmpty)
+            const SizedBox(height: 10),
             SoftCard(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: Text(
-                    'لا توجد حركات في هذه الفترة',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            for (final cur in period.currencies)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _periodCard(context, period.statsByCurrency[cur]!, cur),
-              ),
-          const SizedBox(height: 8),
-
-          // ---------- ميزان المراجعة (جديد 2.1.1) ----------
-          SectionHeader(
-            title: 'ميزان المراجعة',
-            icon: Icons.balance_rounded,
-          ),
-          const SizedBox(height: 10),
-          FilterPills<PeriodRange>(
-            selected: _tbRange,
-            onSelect: (v) {
-              setState(() {
-                _tbRange = v;
-                _refreshTrialBalance(v);
-              });
-            },
-            items: const [
-              (
-                PeriodRange.thisMonth,
-                'هذا الشهر',
-                Icons.calendar_view_month_rounded,
-              ),
-              (
-                PeriodRange.last30,
-                '30 يوم',
-                Icons.date_range_rounded,
-              ),
-              (
-                PeriodRange.last90,
-                '90 يوم',
-                Icons.calendar_view_week_rounded,
-              ),
-              (
-                PeriodRange.thisYear,
-                'هذه السنة',
-                Icons.calendar_view_day_rounded,
-              ),
-              (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
-            ],
-          ),
-          const SizedBox(height: 12),
-          FutureBuilder<List<JournalEntry>>(
-            future: _tbFuture,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const SoftCard(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 22),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                );
-              }
-              final entries = snap.data ?? const [];
-              final report = buildTrialBalance(entries);
-              return _trialBalanceCard(context, report);
-            },
-          ),
-          const SizedBox(height: 20),
-
-          // ---------- قائمة الدخل والميزانية (جديد 2.2.0) ----------
-          SectionHeader(
-            title: 'قائمة الدخل والميزانية',
-            icon: Icons.receipt_long_rounded,
-          ),
-          const SizedBox(height: 10),
-          FilterPills<PeriodRange>(
-            selected: _fsRange,
-            onSelect: (v) {
-              setState(() {
-                _fsRange = v;
-                _refreshStatements(v);
-              });
-            },
-            items: const [
-              (
-                PeriodRange.thisMonth,
-                'هذا الشهر',
-                Icons.calendar_view_month_rounded,
-              ),
-              (
-                PeriodRange.last30,
-                '30 يوم',
-                Icons.date_range_rounded,
-              ),
-              (
-                PeriodRange.last90,
-                '90 يوم',
-                Icons.calendar_view_week_rounded,
-              ),
-              (
-                PeriodRange.thisYear,
-                'هذه السنة',
-                Icons.calendar_view_day_rounded,
-              ),
-              (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
-            ],
-          ),
-          const SizedBox(height: 12),
-          FutureBuilder<List<JournalEntry>>(
-            future: _fsFuture,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const SoftCard(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 22),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                );
-              }
-              final entries = snap.data ?? const [];
-              final currencies = currenciesIn(entries);
-              if (currencies.isEmpty) {
-                return SoftCard(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    child: Center(
-                      child: Text(
-                        'لا حركات دفترية في هذه الفترة — القوائم تُبنى من '
-                        'قيود المبيعات والمشتريات والمصروفات تلقائياً',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+              child: aging.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              color: statusColor(PaymentStatus.paid),
+                              size: 30,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'كل الفواتير مسددة — لا ديون متأخرة',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: statusColor(PaymentStatus.paid),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }
-              return Column(
-                children: [
-                  for (final cur in currencies) ...[
-                    _incomeStatementCard(context, entries, cur),
-                    const SizedBox(height: 14),
-                    _balanceSheetCard(context, entries, cur),
-                    const SizedBox(height: 14),
-                  ],
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 20),
-
-          // ---------- كشف حساب عميل ----------
-          SectionHeader(title: 'كشف حساب عميل', icon: Icons.assignment_rounded),
-          const SizedBox(height: 10),
-          SoftCard(
-            child: customers.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Center(
-                      child: Text(
-                        'أصدر فاتورة باسم عميل أولاً ليظهر كشفه هنا',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AgingBarsChart(
+                          data: _agingChartData(aging),
+                          height: 120,
                         ),
-                      ),
-                    ),
-                  )
-                : Column(
-                    children: [
-                      DropdownButtonFormField<String>(
-                        value: _statementCustomer,
-                        decoration: AppTheme.fieldOf(
-                          context,
-                          'اختر العميل',
-                          icon: Icons.person_search_rounded,
-                        ),
-                        items: [
-                          for (final c in customers)
-                            DropdownMenuItem(value: c, child: Text(c)),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _statementCustomer = v),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _statementCustomer == null
-                              ? null
-                              : () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ReportsPdfScreen.statement(
-                                      customerName: _statementCustomer!,
+                        const Divider(height: 20),
+                        for (final e in aging.entries.take(8))
+                          _agingRow(context, e),
+                        if (aging.docs.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: statusColor(
+                                PaymentStatus.unpaid,
+                              ).withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 16,
+                                  color: statusColor(PaymentStatus.unpaid),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'أقدم فاتورة: ${aging.docs.first.doc.docNumber} '
+                                    '(${aging.docs.first.ageDays} يوماً) — '
+                                    '${fmtMoney(aging.docs.first.remaining)}${aging.docs.first.doc.currencySuffix}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: statusColor(PaymentStatus.unpaid),
                                     ),
                                   ),
                                 ),
-                          icon: const Icon(Icons.picture_as_pdf_rounded),
-                          label: const Text('عرض وإنشاء كشف الحساب PDF'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 20),
+
+            // ---------- ملخص الفترة ----------
+            SectionHeader(
+              title: 'ملخص الفترة',
+              icon: Icons.assessment_rounded,
+              actionLabel: 'تصدير PDF',
+              onAction: () => _openPdf(
+                ReportsPdfScreen.period(range: _range),
+                errorIf: period.isEmpty,
+                emptyMsg: 'لا توجد بيانات في هذه الفترة',
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilterPills<PeriodRange>(
+              selected: _range,
+              onSelect: (v) => setState(() => _range = v),
+              items: const [
+                (
+                  PeriodRange.thisMonth,
+                  'هذا الشهر',
+                  Icons.calendar_view_month_rounded,
+                ),
+                (
+                  PeriodRange.lastMonth,
+                  'الشهر الماضي',
+                  Icons.calendar_today_rounded,
+                ),
+                (PeriodRange.last30, '30 يوم', Icons.date_range_rounded),
+                (
+                  PeriodRange.last90,
+                  '90 يوم',
+                  Icons.calendar_view_week_rounded,
+                ),
+                (
+                  PeriodRange.thisYear,
+                  'هذه السنة',
+                  Icons.calendar_view_day_rounded,
+                ),
+                (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (period.isEmpty)
+              SoftCard(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Text(
+                      'لا توجد حركات في هذه الفترة',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              for (final cur in period.currencies)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _periodCard(
+                    context,
+                    period.statsByCurrency[cur]!,
+                    cur,
+                  ),
+                ),
+            const SizedBox(height: 8),
+
+            // ---------- ميزان المراجعة (جديد 2.1.1) ----------
+            SectionHeader(title: 'ميزان المراجعة', icon: Icons.balance_rounded),
+            const SizedBox(height: 10),
+            FilterPills<PeriodRange>(
+              selected: _tbRange,
+              onSelect: (v) {
+                setState(() {
+                  _tbRange = v;
+                  _refreshTrialBalance(v);
+                });
+              },
+              items: const [
+                (
+                  PeriodRange.thisMonth,
+                  'هذا الشهر',
+                  Icons.calendar_view_month_rounded,
+                ),
+                (PeriodRange.last30, '30 يوم', Icons.date_range_rounded),
+                (
+                  PeriodRange.last90,
+                  '90 يوم',
+                  Icons.calendar_view_week_rounded,
+                ),
+                (
+                  PeriodRange.thisYear,
+                  'هذه السنة',
+                  Icons.calendar_view_day_rounded,
+                ),
+                (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FutureBuilder<List<JournalEntry>>(
+              future: _tbFuture,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const SoftCard(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 22),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  );
+                }
+                final entries = snap.data ?? const [];
+                final report = buildTrialBalance(entries);
+                return _trialBalanceCard(context, report);
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // ---------- قائمة الدخل والميزانية (جديد 2.2.0) ----------
+            SectionHeader(
+              title: 'قائمة الدخل والميزانية',
+              icon: Icons.receipt_long_rounded,
+            ),
+            const SizedBox(height: 10),
+            FilterPills<PeriodRange>(
+              selected: _fsRange,
+              onSelect: (v) {
+                setState(() {
+                  _fsRange = v;
+                  _refreshStatements(v);
+                });
+              },
+              items: const [
+                (
+                  PeriodRange.thisMonth,
+                  'هذا الشهر',
+                  Icons.calendar_view_month_rounded,
+                ),
+                (PeriodRange.last30, '30 يوم', Icons.date_range_rounded),
+                (
+                  PeriodRange.last90,
+                  '90 يوم',
+                  Icons.calendar_view_week_rounded,
+                ),
+                (
+                  PeriodRange.thisYear,
+                  'هذه السنة',
+                  Icons.calendar_view_day_rounded,
+                ),
+                (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FutureBuilder<List<JournalEntry>>(
+              future: _fsFuture,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const SoftCard(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 22),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  );
+                }
+                final entries = snap.data ?? const [];
+                final currencies = currenciesIn(entries);
+                if (currencies.isEmpty) {
+                  return SoftCard(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      child: Center(
+                        child: Text(
+                          'لا حركات دفترية في هذه الفترة — القوائم تُبنى من '
+                          'قيود المبيعات والمشتريات والمصروفات تلقائياً',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
+                    ),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final cur in currencies) ...[
+                      _incomeStatementCard(context, entries, cur),
+                      const SizedBox(height: 14),
+                      _balanceSheetCard(context, entries, cur),
+                      const SizedBox(height: 14),
                     ],
-                  ),
-          ),
-        ],
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // ---------- كشف حساب عميل ----------
+            SectionHeader(
+              title: 'كشف حساب عميل',
+              icon: Icons.assignment_rounded,
+            ),
+            const SizedBox(height: 10),
+            SoftCard(
+              child: customers.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Center(
+                        child: Text(
+                          'أصدر فاتورة باسم عميل أولاً ليظهر كشفه هنا',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        DropdownButtonFormField<String>(
+                          value: _statementCustomer,
+                          decoration: AppTheme.fieldOf(
+                            context,
+                            'اختر العميل',
+                            icon: Icons.person_search_rounded,
+                          ),
+                          items: [
+                            for (final c in customers)
+                              DropdownMenuItem(value: c, child: Text(c)),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _statementCustomer = v),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _statementCustomer == null
+                                ? null
+                                : () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ReportsPdfScreen.statement(
+                                            customerName: _statementCustomer!,
+                                          ),
+                                    ),
+                                  ),
+                            icon: const Icon(Icons.picture_as_pdf_rounded),
+                            label: const Text('عرض وإنشاء كشف الحساب PDF'),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -509,10 +519,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: (unbalanced.isEmpty
-                      ? statusColor(PaymentStatus.paid)
-                      : statusColor(PaymentStatus.unpaid))
-                  .withValues(alpha: 0.08),
+              color:
+                  (unbalanced.isEmpty
+                          ? statusColor(PaymentStatus.paid)
+                          : statusColor(PaymentStatus.unpaid))
+                      .withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -532,7 +543,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     unbalanced.isEmpty
                         ? 'الميزان متوازن: مجموع المدين يساوي الدائن في كل عملة'
                         : 'تحذير: فرق في العملة ${unbalanced.join('، ')} '
-                            '— يرجى مراجعة الحركات المكتوبة ناقصة',
+                              '— يرجى مراجعة الحركات المكتوبة ناقصة',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -591,15 +602,27 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Expanded(flex: 3, child: Text('الحساب', style: headStyle)),
               Expanded(
                 flex: 2,
-                child: Text('مدين', style: headStyle, textAlign: TextAlign.left),
+                child: Text(
+                  'مدين',
+                  style: headStyle,
+                  textAlign: TextAlign.left,
+                ),
               ),
               Expanded(
                 flex: 2,
-                child: Text('دائن', style: headStyle, textAlign: TextAlign.left),
+                child: Text(
+                  'دائن',
+                  style: headStyle,
+                  textAlign: TextAlign.left,
+                ),
               ),
               Expanded(
                 flex: 2,
-                child: Text('الصافي', style: headStyle, textAlign: TextAlign.left),
+                child: Text(
+                  'الصافي',
+                  style: headStyle,
+                  textAlign: TextAlign.left,
+                ),
               ),
             ],
           ),
@@ -614,22 +637,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   flex: 3,
                   child: Text(
                     r.label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurface,
-                    ),
+                    style: TextStyle(fontSize: 12, color: scheme.onSurface),
                   ),
                 ),
                 Expanded(
                   flex: 2,
                   child: Text(
-                    r.debitTotal > 0
-                        ? '${fmtMoney(r.debitTotal)}$suffix'
-                        : '—',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: scheme.onSurface,
-                    ),
+                    r.debitTotal > 0 ? '${fmtMoney(r.debitTotal)}$suffix' : '—',
+                    style: TextStyle(fontSize: 11.5, color: scheme.onSurface),
                     textAlign: TextAlign.left,
                   ),
                 ),
@@ -639,10 +654,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     r.creditTotal > 0
                         ? '${fmtMoney(r.creditTotal)}$suffix'
                         : '—',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: scheme.onSurface,
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: scheme.onSurface),
                     textAlign: TextAlign.left,
                   ),
                 ),
@@ -751,11 +763,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     String cur,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    final st = buildIncomeStatement(
-      entries,
-      currency: cur,
-      toIso: null,
-    );
+    final st = buildIncomeStatement(entries, currency: cur, toIso: null);
     if (st.isEmpty) return const SizedBox.shrink();
     final suffix = cur.isEmpty ? '' : ' $cur';
     final profit = st.netProfit;
@@ -934,10 +942,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: (balanced
-                      ? statusColor(PaymentStatus.paid)
-                      : statusColor(PaymentStatus.unpaid))
-                  .withValues(alpha: 0.08),
+              color:
+                  (balanced
+                          ? statusColor(PaymentStatus.paid)
+                          : statusColor(PaymentStatus.unpaid))
+                      .withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -956,10 +965,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   child: Text(
                     balanced
                         ? 'متوازنة: الأصول = الالتزامات + حقوق الملكية '
-                            '(${fmtMoney(bs.totalAssets)}$suffix)'
+                              '(${fmtMoney(bs.totalAssets)}$suffix)'
                         : 'فرق توازن ${fmtMoney(bs.balanceDifference.abs())}'
-                            '$suffix — مراجعة الحسابات غير المصنفة أو القيود '
-                            'الناقصة مطلوبة (لا تسوية صامتة)',
+                              '$suffix — مراجعة الحسابات غير المصنفة أو القيود '
+                              'الناقصة مطلوبة (لا تسوية صامتة)',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -1003,10 +1012,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
             child: Text(
               'لا بنود في هذه الفترة',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
             ),
           )
         else
@@ -1017,13 +1023,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      l.amount < 0
-                          ? '${l.label} (عكس الاتجاه)'
-                          : l.label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurface,
-                      ),
+                      l.amount < 0 ? '${l.label} (عكس الاتجاه)' : l.label,
+                      style: TextStyle(fontSize: 12, color: scheme.onSurface),
                     ),
                   ),
                   Text(

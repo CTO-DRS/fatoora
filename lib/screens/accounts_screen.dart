@@ -5,6 +5,8 @@ import '../accounting/cost_center.dart';
 import '../database/db_helper.dart';
 import '../utils/app_theme.dart';
 import '../widgets/ui_kit.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// إدارة دليل الحسابات ومراكز التكلفة — إضافة حسابات مخصصة، تعطيل
 /// الحسابات غير المستخدمة، وبناء مراكز التكلفة للتوزيع.
@@ -114,10 +116,7 @@ class _AccountsScreenState extends State<AccountsScreen>
                   value: parentKey,
                   decoration: AppTheme.fieldOf(ctx, 'الحساب الأب (اختياري)'),
                   items: [
-                    const DropdownMenuItem(
-                      value: null,
-                      child: Text('بلا أب'),
-                    ),
+                    const DropdownMenuItem(value: null, child: Text('بلا أب')),
                     for (final p in parents)
                       DropdownMenuItem(
                         value: p.key,
@@ -213,10 +212,7 @@ class _AccountsScreenState extends State<AccountsScreen>
 
   Future<void> _toggleAccount(AccountNode a) async {
     try {
-      await DbHelper.instance.setAccountActive(
-        a.key,
-        active: !a.isActive,
-      );
+      await DbHelper.instance.setAccountActive(a.key, active: !a.isActive);
       await _reload();
     } catch (e) {
       if (mounted) _toast(e.toString().replaceFirst('Exception: ', ''));
@@ -225,10 +221,7 @@ class _AccountsScreenState extends State<AccountsScreen>
 
   Future<void> _toggleCenter(CostCenter c) async {
     try {
-      await DbHelper.instance.setCostCenterActive(
-        c.id!,
-        active: !c.isActive,
-      );
+      await DbHelper.instance.setCostCenterActive(c.id!, active: !c.isActive);
       await _reload();
     } catch (e) {
       if (mounted) _toast(e.toString().replaceFirst('Exception: ', ''));
@@ -238,28 +231,32 @@ class _AccountsScreenState extends State<AccountsScreen>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('دليل الحسابات ومراكز التكلفة'),
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: const [
-            Tab(text: 'دليل الحسابات', icon: Icon(Icons.account_tree_rounded)),
-            Tab(text: 'مراكز التكلفة', icon: Icon(Icons.hub_rounded)),
-          ],
+    return PermissionGate(
+      permission: AppPermission.manageAccounts,
+      title: 'دليل الحسابات',
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('دليل الحسابات ومراكز التكلفة'),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+          bottom: TabBar(
+            controller: _tabs,
+            tabs: const [
+              Tab(
+                text: 'دليل الحسابات',
+                icon: Icon(Icons.account_tree_rounded),
+              ),
+              Tab(text: 'مراكز التكلفة', icon: Icon(Icons.hub_rounded)),
+            ],
+          ),
         ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : TabBarView(
+                controller: _tabs,
+                children: [_accountsTab(context), _centersTab(context)],
+              ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabs,
-              children: [
-                _accountsTab(context),
-                _centersTab(context),
-              ],
-            ),
     );
   }
 
@@ -313,12 +310,12 @@ class _AccountsScreenState extends State<AccountsScreen>
             icon: t == AccountType.asset
                 ? Icons.inventory_2_rounded
                 : t == AccountType.liability
-                    ? Icons.credit_score_rounded
-                    : t == AccountType.equity
-                        ? Icons.account_balance_rounded
-                        : t == AccountType.revenue
-                            ? Icons.trending_up_rounded
-                            : Icons.trending_down_rounded,
+                ? Icons.credit_score_rounded
+                : t == AccountType.equity
+                ? Icons.account_balance_rounded
+                : t == AccountType.revenue
+                ? Icons.trending_up_rounded
+                : Icons.trending_down_rounded,
           ),
           const SizedBox(height: 8),
           SoftCard(
@@ -337,8 +334,7 @@ class _AccountsScreenState extends State<AccountsScreen>
                   )
                 : Column(
                     children: [
-                      for (final a in grouped[t]!)
-                        _accountRow(context, a),
+                      for (final a in grouped[t]!) _accountRow(context, a),
                     ],
                   ),
           ),
@@ -377,10 +373,7 @@ class _AccountsScreenState extends State<AccountsScreen>
           ),
           Text(
             a.normalSide.labelAr,
-            style: TextStyle(
-              fontSize: 10.5,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
           if (!a.isSystem) ...[
             const SizedBox(width: 6),
@@ -439,9 +432,7 @@ class _AccountsScreenState extends State<AccountsScreen>
         else
           SoftCard(
             child: Column(
-              children: [
-                for (final c in _centers) _centerRow(context, c),
-              ],
+              children: [for (final c in _centers) _centerRow(context, c)],
             ),
           ),
       ],

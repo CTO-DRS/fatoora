@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../utils/formatters.dart';
@@ -16,6 +18,11 @@ import 'editor_screen.dart';
 ///
 /// [presetItems] أسطر جاهزة تُحقن للمستند الجديد (من المسح الضوئي
 /// أو المحلل العربي — مع أسماء وكميات وأسعار ووحدات).
+///
+/// نقطة تفتيش الصلاحيات المركزية: كل مسارات فتح المحرر (المستندات،
+/// لوحة القيادة، العملاء، الأصناف، مركز الأوامر، المسح الضوئي)
+/// تمر من هنا — التعديل يحتاج editDocuments والإنشاء يحتاج
+/// createDocuments، وبغير ذلك رسالة رفض ولا فتح.
 Future<void> openEditor(
   BuildContext context, {
   DocType? type,
@@ -31,6 +38,14 @@ Future<void> openEditor(
   String? presetDateIso,
   bool startAsDraft = false,
 }) async {
+  final session = context.read<AccessSession>();
+  final required = existing != null
+      ? AppPermission.editDocuments
+      : AppPermission.createDocuments;
+  if (!session.can(required)) {
+    _toast(context, 'لا تملك صلاحية ${required.arabicName}');
+    return;
+  }
   final provider = context.read<InvoicesProvider>();
   InvoiceDoc doc;
   try {

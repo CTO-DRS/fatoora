@@ -8,6 +8,8 @@ import '../intelligence/text_utils.dart';
 import '../models/expense.dart';
 import '../services/settings_provider.dart';
 import '../utils/formatters.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// شاشة المصروفات: تسجيل وعرض وتصنيف المصروفات مع تصنيف تلقائي
 /// يتعلم من تصحيحات المستخدم، وإجماليات مفصولة حسب العملة.
@@ -50,8 +52,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   /// إضافة أو تعديل مصروف (ورقة سفلية).
   Future<void> _editSheet([ExpenseRecord? existing]) async {
-    final titleCtrl =
-        TextEditingController(text: existing?.title ?? '');
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final amountCtrl = TextEditingController(
       text: existing == null ? '' : fmtMoney(existing.amount),
     );
@@ -110,8 +111,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: amountCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'المبلغ',
                     border: OutlineInputBorder(),
@@ -129,10 +131,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       DropdownMenuItem(value: c, child: Text(c)),
                   ],
                   onChanged: (v) {
-                    if (v != null) setSheet(() {
-                      category = v;
-                      aiApplied = false;
-                    });
+                    if (v != null)
+                      setSheet(() {
+                        category = v;
+                        aiApplied = false;
+                      });
                   },
                 ),
                 const SizedBox(height: 10),
@@ -196,8 +199,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       return;
                     }
                     // تعلم التصنيف من اختيار المستخدم.
-                    final titleNorm =
-                        normalizeArabic(titleCtrl.text.trim().toLowerCase());
+                    final titleNorm = normalizeArabic(
+                      titleCtrl.text.trim().toLowerCase(),
+                    );
                     await DbHelper.instance.learnExpenseCategory(
                       titleNorm,
                       category,
@@ -209,8 +213,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       amount: amount,
                       dateIso: DateFormat('yyyy-MM-dd').format(date),
                       method: method,
-                      currency:
-                          context.read<SettingsProvider>().defaultCurrency,
+                      currency: context
+                          .read<SettingsProvider>()
+                          .defaultCurrency,
                       note: noteCtrl.text.trim(),
                       isAiClassified: aiApplied,
                       createdAtIso: existing?.createdAtIso,
@@ -254,144 +259,149 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       final cur = e.currency.trim().isEmpty ? '' : e.currency.trim();
       byCurrency[cur] = (byCurrency[cur] ?? 0) + e.amount;
     }
-    final categories =
-        _expenses.map((e) => e.category).toSet().toList()..sort();
+    final categories = _expenses.map((e) => e.category).toSet().toList()
+      ..sort();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('المصروفات')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _editSheet(),
-        icon: const Icon(Icons.add),
-        label: const Text('مصروف جديد'),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-                children: [
-                  // إجماليات حسب العملة.
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'إجمالي المصروفات (${filtered.length} سجل)',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 8),
-                          if (byCurrency.isEmpty)
-                            Text(
-                              'لا مصروفات بعد — أضف أول مصروف بالزر العائم',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            )
-                          else
-                            Wrap(
-                              spacing: 10,
-                              children: [
-                                for (final e in byCurrency.entries)
-                                  Chip(
-                                    avatar: const Icon(
-                                      Icons.payments_outlined,
-                                      size: 16,
-                                    ),
-                                    label: Text(
-                                      '${fmtMoney(e.value)}${e.key.isEmpty ? '' : ' ${e.key}'}',
-                                    ),
-                                  ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  // فلتر التصنيف.
-                  if (categories.isNotEmpty)
-                    SizedBox(
-                      height: 38,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('الكل'),
-                            selected: _filterCategory.isEmpty,
-                            onSelected: (_) =>
-                                setState(() => _filterCategory = ''),
-                          ),
-                          const SizedBox(width: 8),
-                          for (final c in categories) ...[
-                            ChoiceChip(
-                              label: Text(c),
-                              selected: _filterCategory == c,
-                              onSelected: (_) =>
-                                  setState(() => _filterCategory = c),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 6),
-                  // القائمة.
-                  for (final e in filtered)
+    return PermissionGate(
+      permission: AppPermission.recordExpenses,
+      title: 'المصروفات',
+      child: Scaffold(
+        appBar: AppBar(title: const Text('المصروفات')),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => _editSheet(),
+          icon: const Icon(Icons.add),
+          label: const Text('مصروف جديد'),
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+                  children: [
+                    // إجماليات حسب العملة.
                     Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              scheme.primaryContainer.withValues(alpha: 0.6),
-                          child: Icon(
-                            Icons.receipt_long_outlined,
-                            size: 20,
-                            color: scheme.primary,
-                          ),
-                        ),
-                        title: Text(
-                          e.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '${e.category} • ${fmtDate(e.dateIso)} • ${e.method.label}'
-                          '${e.isAiClassified ? ' • تصنيف تلقائي' : ''}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${fmtMoney(e.amount)}${e.currency.isEmpty ? '' : ' ${e.currency}'}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: scheme.error,
-                                fontSize: 13,
+                              'إجمالي المصروفات (${filtered.length} سجل)',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 8),
+                            if (byCurrency.isEmpty)
+                              Text(
+                                'لا مصروفات بعد — أضف أول مصروف بالزر العائم',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              )
+                            else
+                              Wrap(
+                                spacing: 10,
+                                children: [
+                                  for (final e in byCurrency.entries)
+                                    Chip(
+                                      avatar: const Icon(
+                                        Icons.payments_outlined,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        '${fmtMoney(e.value)}${e.key.isEmpty ? '' : ' ${e.key}'}',
+                                      ),
+                                    ),
+                                ],
                               ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 18),
-                              onPressed: () => _editSheet(e),
-                            ),
-                            IconButton(
-                              icon: Icon(
-                                Icons.delete_outline,
-                                size: 18,
-                                color: scheme.error,
-                              ),
-                              onPressed: () => _delete(e),
-                            ),
                           ],
                         ),
                       ),
                     ),
-                ],
+                    const SizedBox(height: 10),
+                    // فلتر التصنيف.
+                    if (categories.isNotEmpty)
+                      SizedBox(
+                        height: 38,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('الكل'),
+                              selected: _filterCategory.isEmpty,
+                              onSelected: (_) =>
+                                  setState(() => _filterCategory = ''),
+                            ),
+                            const SizedBox(width: 8),
+                            for (final c in categories) ...[
+                              ChoiceChip(
+                                label: Text(c),
+                                selected: _filterCategory == c,
+                                onSelected: (_) =>
+                                    setState(() => _filterCategory = c),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    // القائمة.
+                    for (final e in filtered)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: scheme.primaryContainer.withValues(
+                              alpha: 0.6,
+                            ),
+                            child: Icon(
+                              Icons.receipt_long_outlined,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
+                          ),
+                          title: Text(
+                            e.title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${e.category} • ${fmtDate(e.dateIso)} • ${e.method.label}'
+                            '${e.isAiClassified ? ' • تصنيف تلقائي' : ''}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${fmtMoney(e.amount)}${e.currency.isEmpty ? '' : ' ${e.currency}'}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: scheme.error,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                onPressed: () => _editSheet(e),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.delete_outline,
+                                  size: 18,
+                                  color: scheme.error,
+                                ),
+                                onPressed: () => _delete(e),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }

@@ -13,6 +13,8 @@ import '../widgets/ui_kit.dart';
 import 'customer_details_screen.dart';
 import 'open_editor.dart';
 import 'reports_pdf_screen.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// شاشة سجل العملاء: بحث + قائمة بطاقات عملاء بأرصدتهم وإحصاءاتهم
 /// + إضافة عميل جديد يدوياً + فتح كشف الحساب والتفاصيل.
@@ -194,127 +196,131 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final scheme = Theme.of(context).colorScheme;
     final list = _filtered(provider.customerSummaries, _search.text);
     final hasOutstanding = list.any((s) => s.outstanding > 0);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('العملاء'),
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_add_alt_rounded),
-            tooltip: 'عميل جديد',
-            onPressed: () => _editCustomerSheet(),
-          ),
-        ],
-      ),
-      body: provider.loading && provider.totalCount == 0
-          ? const Center(child: CircularProgressIndicator())
-          : list.isEmpty
-          ? EmptyState(
-              title: _search.text.isEmpty
-                  ? 'لا يوجد عملاء بعد'
-                  : 'لا نتائج مطابقة',
-              message: _search.text.isEmpty
-                  ? 'أصدر فاتورة باسم عميل أو أضفه يدوياً، وسيبني '
-                        'التطبيق سجلُّه تلقائياً مع أرصدته وتاريخه.'
-                  : 'جرّب كلمة بحث أخرى.',
-              icon: Icons.people_alt_outlined,
-              actionLabel: _search.text.isEmpty ? 'إضافة عميل' : null,
-              onAction: _search.text.isEmpty
-                  ? () => _editCustomerSheet()
-                  : null,
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(0, 6, 0, 96),
-              itemCount: list.length + 1,
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _search,
-                          onChanged: (_) => setState(() {}),
-                          decoration:
-                              AppTheme.fieldOf(
-                                context,
-                                'ابحث باسم العميل',
-                                icon: Icons.search_rounded,
-                              ).copyWith(
-                                suffixIcon: _search.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 18,
+    return PermissionGate(
+      permission: AppPermission.manageCustomers,
+      title: 'العملاء',
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('العملاء'),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.person_add_alt_rounded),
+              tooltip: 'عميل جديد',
+              onPressed: () => _editCustomerSheet(),
+            ),
+          ],
+        ),
+        body: provider.loading && provider.totalCount == 0
+            ? const Center(child: CircularProgressIndicator())
+            : list.isEmpty
+            ? EmptyState(
+                title: _search.text.isEmpty
+                    ? 'لا يوجد عملاء بعد'
+                    : 'لا نتائج مطابقة',
+                message: _search.text.isEmpty
+                    ? 'أصدر فاتورة باسم عميل أو أضفه يدوياً، وسيبني '
+                          'التطبيق سجلُّه تلقائياً مع أرصدته وتاريخه.'
+                    : 'جرّب كلمة بحث أخرى.',
+                icon: Icons.people_alt_outlined,
+                actionLabel: _search.text.isEmpty ? 'إضافة عميل' : null,
+                onAction: _search.text.isEmpty
+                    ? () => _editCustomerSheet()
+                    : null,
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(0, 6, 0, 96),
+                itemCount: list.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _search,
+                            onChanged: (_) => setState(() {}),
+                            decoration:
+                                AppTheme.fieldOf(
+                                  context,
+                                  'ابحث باسم العميل',
+                                  icon: Icons.search_rounded,
+                                ).copyWith(
+                                  suffixIcon: _search.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                          ),
+                                          onPressed: () {
+                                            _search.clear();
+                                            setState(() {});
+                                          },
                                         ),
-                                        onPressed: () {
-                                          _search.clear();
-                                          setState(() {});
-                                        },
-                                      ),
-                              ),
-                        ),
-                        if (hasOutstanding) ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.info_outline_rounded,
-                                size: 14,
-                                color: statusColor(PaymentStatus.unpaid),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  'العملاء بمبالغ متبقية مرتَّبون الأعلى رصيداً أولاً',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: scheme.onSurfaceVariant,
+                                ),
+                          ),
+                          if (hasOutstanding) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 14,
+                                  color: statusColor(PaymentStatus.unpaid),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'العملاء بمبالغ متبقية مرتَّبون الأعلى رصيداً أولاً',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
+                    );
+                  }
+                  final s = list[i - 1];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 5,
+                      horizontal: 12,
+                    ),
+                    child: CustomerCard(
+                      summary: s,
+                      onOpen: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => CustomerDetailsScreen(summary: s),
+                        ),
+                      ),
+                      onEdit: () => _editCustomerSheet(s.record),
+                      onDelete: () => _deleteRecord(s),
+                      onStatement: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ReportsPdfScreen.statement(customerName: s.name),
+                        ),
+                      ),
+                      onNewInvoice: () => openEditor(
+                        context,
+                        type: DocType.invoice,
+                        clientName: s.name,
+                        presetCurrency: s.currencies.isNotEmpty
+                            ? s.currencies.first
+                            : context.read<SettingsProvider>().defaultCurrency,
+                      ),
                     ),
                   );
-                }
-                final s = list[i - 1];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
-                    horizontal: 12,
-                  ),
-                  child: CustomerCard(
-                    summary: s,
-                    onOpen: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CustomerDetailsScreen(summary: s),
-                      ),
-                    ),
-                    onEdit: () => _editCustomerSheet(s.record),
-                    onDelete: () => _deleteRecord(s),
-                    onStatement: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ReportsPdfScreen.statement(customerName: s.name),
-                      ),
-                    ),
-                    onNewInvoice: () => openEditor(
-                      context,
-                      type: DocType.invoice,
-                      clientName: s.name,
-                      presetCurrency: s.currencies.isNotEmpty
-                          ? s.currencies.first
-                          : context.read<SettingsProvider>().defaultCurrency,
-                    ),
-                  ),
-                );
-              },
-            ),
+                },
+              ),
+      ),
     );
   }
 }

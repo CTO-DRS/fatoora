@@ -32,6 +32,8 @@ import '../utils/formatters.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart' show InfoBanner, GoldChip;
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// يمرر السؤال إلى المحرك ويستهلك الأمر مرة واحدة حتى تعمل الأسئلة
 /// المكتوبة والشرائح السريعة بالطريقة نفسها.
@@ -130,69 +132,73 @@ class IntelligenceScreen extends StatelessWidget {
         ),
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('الذكاء والتحليلات'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf_rounded),
-            tooltip: 'تقرير الذكاء الأسبوعي PDF',
-            onPressed: () => _exportWeeklyReport(context),
-          ),
-        ],
-      ),
-      body: DefaultTabController(
-        length: 5,
-        child: Column(
-          children: [
-            TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant,
-              indicatorColor: Theme.of(context).colorScheme.primary,
-              tabs: const [
-                Tab(
-                  height: 44,
-                  icon: Icon(Icons.donut_small_rounded, size: 18),
-                  text: 'نظرة عامة',
-                ),
-                Tab(
-                  height: 44,
-                  icon: Icon(Icons.lightbulb_rounded, size: 18),
-                  text: 'الرؤى',
-                ),
-                Tab(
-                  height: 44,
-                  icon: Icon(Icons.category_rounded, size: 18),
-                  text: 'التصنيف',
-                ),
-                Tab(
-                  height: 44,
-                  icon: Icon(Icons.storefront_rounded, size: 18),
-                  text: 'السوق الذكي',
-                ),
-                Tab(
-                  height: 44,
-                  icon: Icon(Icons.smart_toy_rounded, size: 18),
-                  text: 'المساعد',
-                ),
-              ],
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _OverviewTab(report: report),
-                  _InsightsTab(report: report),
-                  _ClassificationTab(report: report),
-                  _MarketTab(report: report),
-                  const _AssistantTab(),
-                ],
-              ),
+    return PermissionGate(
+      permission: AppPermission.runIntelligence,
+      title: 'الذكاء',
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الذكاء والتحليلات'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.picture_as_pdf_rounded),
+              tooltip: 'تقرير الذكاء الأسبوعي PDF',
+              onPressed: () => _exportWeeklyReport(context),
             ),
           ],
+        ),
+        body: DefaultTabController(
+          length: 5,
+          child: Column(
+            children: [
+              TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: Theme.of(context).colorScheme.primary,
+                unselectedLabelColor: Theme.of(
+                  context,
+                ).colorScheme.onSurfaceVariant,
+                indicatorColor: Theme.of(context).colorScheme.primary,
+                tabs: const [
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.donut_small_rounded, size: 18),
+                    text: 'نظرة عامة',
+                  ),
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.lightbulb_rounded, size: 18),
+                    text: 'الرؤى',
+                  ),
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.category_rounded, size: 18),
+                    text: 'التصنيف',
+                  ),
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.storefront_rounded, size: 18),
+                    text: 'السوق الذكي',
+                  ),
+                  Tab(
+                    height: 44,
+                    icon: Icon(Icons.smart_toy_rounded, size: 18),
+                    text: 'المساعد',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _OverviewTab(report: report),
+                    _InsightsTab(report: report),
+                    _ClassificationTab(report: report),
+                    _MarketTab(report: report),
+                    const _AssistantTab(),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

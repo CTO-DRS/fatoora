@@ -10,6 +10,8 @@ import '../scanning/handwriting_parser.dart';
 import '../scanning/local_ocr_provider.dart';
 import '../scanning/ocr_parser.dart';
 import 'open_editor.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// شاشة المسح الضوئي: فاتورة أو قائمة جرد مكتوبة بخط اليد.
 ///
@@ -117,108 +119,112 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.mode == 'invoice'
-              ? 'مسح فاتورة بالكاميرا'
-              : 'قراءة قائمة جرد بخط اليد',
+    return PermissionGate(
+      permission: AppPermission.createDocuments,
+      title: 'المسح الضوئي',
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.mode == 'invoice'
+                ? 'مسح فاتورة بالكاميرا'
+                : 'قراءة قائمة جرد بخط اليد',
+          ),
         ),
-      ),
-      body: _busy
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('جارٍ القراءة محلياً على الجهاز...'),
-                ],
-              ),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // بطاقة التقاط.
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: () => _pick(fromCamera: true),
-                                  icon: const Icon(Icons.camera_alt_outlined),
-                                  label: const Text('فتح الكاميرا'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _pick(fromCamera: false),
-                                  icon: const Icon(Icons.photo_outlined),
-                                  label: const Text('من المعرض'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'يتم التعرف على النص على الجهاز مباشرة — '
-                            'الصورة لا تُرسل لأي جهة خارجية.',
-                            style: theme.textTheme.bodySmall,
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
+        body: _busy
+            ? const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('جارٍ القراءة محلياً على الجهاز...'),
+                  ],
+                ),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // بطاقة التقاط.
                     Card(
-                      color: theme.colorScheme.errorContainer,
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
                           children: [
-                            Icon(
-                              Icons.error_outline,
-                              color: theme.colorScheme.error,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: () => _pick(fromCamera: true),
+                                    icon: const Icon(Icons.camera_alt_outlined),
+                                    label: const Text('فتح الكاميرا'),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _pick(fromCamera: false),
+                                    icon: const Icon(Icons.photo_outlined),
+                                    label: const Text('من المعرض'),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(_error!)),
+                            const SizedBox(height: 8),
+                            Text(
+                              'يتم التعرف على النص على الجهاز مباشرة — '
+                              'الصورة لا تُرسل لأي جهة خارجية.',
+                              style: theme.textTheme.bodySmall,
+                              textAlign: TextAlign.center,
+                            ),
                           ],
                         ),
                       ),
                     ),
-                  ],
-                  if (_imagePath != null && _rawText.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text('النص المقروء:', style: theme.textTheme.titleMedium),
-                    Card(
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        constraints: const BoxConstraints(maxHeight: 140),
-                        child: SingleChildScrollView(
-                          child: Text(
-                            _rawText,
-                            style: theme.textTheme.bodySmall,
-                            textDirection: TextDirection.rtl,
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Card(
+                        color: theme.colorScheme.errorContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                color: theme.colorScheme.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(_error!)),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildReview(context),
+                    ],
+                    if (_imagePath != null && _rawText.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('النص المقروء:', style: theme.textTheme.titleMedium),
+                      Card(
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          constraints: const BoxConstraints(maxHeight: 140),
+                          child: SingleChildScrollView(
+                            child: Text(
+                              _rawText,
+                              style: theme.textTheme.bodySmall,
+                              textDirection: TextDirection.rtl,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildReview(context),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
+      ),
     );
   }
 

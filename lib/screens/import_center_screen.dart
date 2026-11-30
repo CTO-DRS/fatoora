@@ -16,6 +16,8 @@ import '../scanning/local_ocr_provider.dart';
 import '../scanning/pdf_text_extractor.dart';
 import '../services/invoices_provider.dart';
 import '../widgets/ui_kit.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// مركز الاستيراد الذكي: رفع ملفات بعدة صيغ (Excel xlsx، CSV/TSV،
 /// JSON، PDF، صور) وقراءتها محلياً على الجهاز ثم استخراج الأصناف
@@ -203,9 +205,9 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
     return resolved == ImportTarget.customers
         ? existingCustomerKeys(provider.customerRecords)
         : existingItemKeys(
-            [for (final s in provider.catalogSummaries) s.record]
-                .whereType<CatalogItemRecord>()
-                .toList(),
+            [
+              for (final s in provider.catalogSummaries) s.record,
+            ].whereType<CatalogItemRecord>().toList(),
           );
   }
 
@@ -231,11 +233,9 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
   }
 
   bool _willImport(ValidatedRow row) =>
-      row.isImportable &&
-      (row.duplicateOf.isEmpty || !_skipDuplicates);
+      row.isImportable && (row.duplicateOf.isEmpty || !_skipDuplicates);
 
-  int get _importCount =>
-      _prep?.rows.where(_willImport).length ?? 0;
+  int get _importCount => _prep?.rows.where(_willImport).length ?? 0;
 
   Future<void> _importNow() async {
     final prep = _prep;
@@ -252,16 +252,23 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
         }
         if (prep.target == ImportTarget.customers) {
           final ok = await _saveCustomerSmart(provider, row);
-          if (ok) saved++; else skipped++;
+          if (ok)
+            saved++;
+          else
+            skipped++;
         } else {
           final ok = await _saveItemSmart(provider, row);
-          if (ok) saved++; else skipped++;
+          if (ok)
+            saved++;
+          else
+            skipped++;
         }
       }
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _resultSummary = 'استُوردت $saved بنجاح'
+        _resultSummary =
+            'استُوردت $saved بنجاح'
             '${skipped > 0 ? ' • تم تخطي $skipped' : ''}';
       });
       _toast(_resultSummary);
@@ -340,8 +347,9 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
         phone: rec.phone.isNotEmpty ? rec.phone : existing.phone,
         address: rec.address.isNotEmpty ? rec.address : existing.address,
         note: existing.note,
-        taxNumber:
-            rec.taxNumber.isNotEmpty ? rec.taxNumber : existing.taxNumber,
+        taxNumber: rec.taxNumber.isNotEmpty
+            ? rec.taxNumber
+            : existing.taxNumber,
         preferredCurrency: existing.preferredCurrency,
         creditDays: existing.creditDays,
         defaultVat: existing.defaultVat,
@@ -360,34 +368,38 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('مركز الاستيراد الذكي'),
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        actions: [
-          if (_analysis != null)
-            IconButton(
-              icon: const Icon(Icons.refresh_rounded),
-              tooltip: 'ملف جديد',
-              onPressed: _reset,
-            ),
-        ],
-      ),
-      body: _busy
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 14),
-                  Text('جارٍ التحليل محلياً على الجهاز...'),
-                ],
+    return PermissionGate(
+      permission: AppPermission.manageCatalog,
+      title: 'مركز الاستيراد الذكي',
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('مركز الاستيراد الذكي'),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+          actions: [
+            if (_analysis != null)
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded),
+                tooltip: 'ملف جديد',
+                onPressed: _reset,
               ),
-            )
-          : _analysis == null
-              ? _buildPickView(context)
-              : _buildReviewView(context),
+          ],
+        ),
+        body: _busy
+            ? const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 14),
+                    Text('جارٍ التحليل محلياً على الجهاز...'),
+                  ],
+                ),
+              )
+            : _analysis == null
+            ? _buildPickView(context)
+            : _buildReviewView(context),
+      ),
     );
   }
 
@@ -491,7 +503,8 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
           ),
           const SizedBox(height: 12),
           InfoBanner(
-            message: 'خصوصية كاملة: الملفات لا تُرفع لأي جهة — '
+            message:
+                'خصوصية كاملة: الملفات لا تُرفع لأي جهة — '
                 'كل التحليل يتم داخل هاتفك.',
             icon: Icons.lock_outline_rounded,
           ),
@@ -503,10 +516,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.error_outline,
-                      color: theme.colorScheme.error,
-                    ),
+                    Icon(Icons.error_outline, color: theme.colorScheme.error),
                     const SizedBox(width: 8),
                     Expanded(child: Text(_error!)),
                   ],
@@ -707,9 +717,7 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
         ),
       );
     }
-    final unmapped = mapping.fields
-        .where((f) => f == ImportField.none)
-        .length;
+    final unmapped = mapping.fields.where((f) => f == ImportField.none).length;
     return SoftCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -873,8 +881,8 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
   Widget _rowTile(BuildContext context, ValidatedRow row) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final name = '${row.values[ImportField.name] ??
-        (row.cells.isEmpty ? '' : row.cells.first)}';
+    final name =
+        '${row.values[ImportField.name] ?? (row.cells.isEmpty ? '' : row.cells.first)}';
     final price = row.values[ImportField.price];
     final unit = row.values[ImportField.unit];
     IconData icon;

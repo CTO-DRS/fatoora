@@ -12,6 +12,8 @@ import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'import_center_screen.dart';
 import 'open_editor.dart';
+import '../security/access_control.dart';
+import '../security/access_gate.dart';
 
 /// شاشة كتالوج الأصناف: بحث + بطاقات أصناف بأسعارها وإحصاءات
 /// بيعها + إضافة صنف يدوي + استخدام الصنف في فاتورة جديدة.
@@ -213,93 +215,99 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final scheme = Theme.of(context).colorScheme;
     final list = _filtered(provider.catalogSummaries, _search.text);
     final defaultCurrency = context.read<SettingsProvider>().defaultCurrency;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('الأصناف'),
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.upload_file_rounded),
-            tooltip: 'استيراد ملف ذكي',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ImportCenterScreen()),
+    return PermissionGate(
+      permission: AppPermission.manageCatalog,
+      title: 'الأصناف والمخزون',
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الأصناف'),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.upload_file_rounded),
+              tooltip: 'استيراد ملف ذكي',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ImportCenterScreen()),
+              ),
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_shopping_cart_rounded),
-            tooltip: 'صنف جديد',
-            onPressed: () => _editItemSheet(),
-          ),
-        ],
-      ),
-      body: provider.loading && provider.totalCount == 0
-          ? const Center(child: CircularProgressIndicator())
-          : list.isEmpty
-          ? EmptyState(
-              title: _search.text.isEmpty ? 'الكتالوج فارغ' : 'لا نتائج مطابقة',
-              message: _search.text.isEmpty
-                  ? 'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
-                        'إضافتها يدوياً أو استيرادها من ملف Excel '
-                        'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.'
-                  : 'جرّب كلمة بحث أخرى.',
-              icon: Icons.inventory_2_outlined,
-              actionLabel: _search.text.isEmpty ? 'إضافة صنف' : null,
-              onAction: _search.text.isEmpty ? () => _editItemSheet() : null,
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(0, 6, 0, 96),
-              itemCount: list.length + 1,
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      decoration:
-                          AppTheme.fieldOf(
-                            context,
-                            'ابحث باسم الصنف أو الكود',
-                            icon: Icons.search_rounded,
-                          ).copyWith(
-                            suffixIcon: _search.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 18,
+            IconButton(
+              icon: const Icon(Icons.add_shopping_cart_rounded),
+              tooltip: 'صنف جديد',
+              onPressed: () => _editItemSheet(),
+            ),
+          ],
+        ),
+        body: provider.loading && provider.totalCount == 0
+            ? const Center(child: CircularProgressIndicator())
+            : list.isEmpty
+            ? EmptyState(
+                title: _search.text.isEmpty
+                    ? 'الكتالوج فارغ'
+                    : 'لا نتائج مطابقة',
+                message: _search.text.isEmpty
+                    ? 'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
+                          'إضافتها يدوياً أو استيرادها من ملف Excel '
+                          'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.'
+                    : 'جرّب كلمة بحث أخرى.',
+                icon: Icons.inventory_2_outlined,
+                actionLabel: _search.text.isEmpty ? 'إضافة صنف' : null,
+                onAction: _search.text.isEmpty ? () => _editItemSheet() : null,
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(0, 6, 0, 96),
+                itemCount: list.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        decoration:
+                            AppTheme.fieldOf(
+                              context,
+                              'ابحث باسم الصنف أو الكود',
+                              icon: Icons.search_rounded,
+                            ).copyWith(
+                              suffixIcon: _search.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
+                                      onPressed: () {
+                                        _search.clear();
+                                        setState(() {});
+                                      },
                                     ),
-                                    onPressed: () {
-                                      _search.clear();
-                                      setState(() {});
-                                    },
-                                  ),
-                          ),
+                            ),
+                      ),
+                    );
+                  }
+                  final s = list[i - 1];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 5,
+                      horizontal: 12,
+                    ),
+                    child: CatalogCard(
+                      summary: s,
+                      currency: defaultCurrency,
+                      onEdit: () => _editItemSheet(s),
+                      onDelete: () => _deleteItem(s),
+                      onUse: () => openEditor(
+                        context,
+                        type: DocType.invoice,
+                        presetItemName: s.name,
+                        presetItemPrice: s.lastPrice,
+                      ),
                     ),
                   );
-                }
-                final s = list[i - 1];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
-                    horizontal: 12,
-                  ),
-                  child: CatalogCard(
-                    summary: s,
-                    currency: defaultCurrency,
-                    onEdit: () => _editItemSheet(s),
-                    onDelete: () => _deleteItem(s),
-                    onUse: () => openEditor(
-                      context,
-                      type: DocType.invoice,
-                      presetItemName: s.name,
-                      presetItemPrice: s.lastPrice,
-                    ),
-                  ),
-                );
-              },
-            ),
+                },
+              ),
+      ),
     );
   }
 }
