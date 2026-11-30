@@ -10,6 +10,9 @@ import 'package:fatoora/screens/journal_entry_screen.dart';
 /// اختبارات شاشة القيد المحاسبي اليدوي (v0.3.3): الرسم، المجاميع
 /// الحية، حفظ قيد متوازن عبر التبعيات المحقونة، ورفض القيد غير
 /// المتوازن برسالة ظاهرة دون أي كتابة.
+///
+/// عناصر الشاشة أسفل بعضها في ListView كسول — كل تفاعل يسبقه
+/// ensureVisible للعنصر حتى يكون في المنفذ وقابلًا للضغط فعلاً.
 
 List<AccountNode> _fakeAccounts() => const [
   AccountNode(
@@ -53,16 +56,50 @@ class _Harness {
   );
 }
 
+/// تمرير العنصر إلى داخل المنفذ قبل أي تفاعل — ListView كسول
+/// قد لا يبني العناصر أسفل الخط حتى تُكشف.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isNotEmpty) {
+    // مبني في الشجرة — كشفه الأدنى الممكن يكفي.
+    await tester.ensureVisible(finder.first);
+  } else {
+    // غير مبني بعد خارج المنفذ — التمرير التدريجي حتى يظهر.
+    await tester.scrollUntilVisible(finder, 150);
+  }
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pickAccount(
   WidgetTester tester, {
   required int dropdownIndex,
   required String itemText,
 }) async {
+  await _reveal(
+    tester,
+    find.byType(DropdownButtonFormField<String>).at(dropdownIndex),
+  );
   await tester.tap(
     find.byType(DropdownButtonFormField<String>).at(dropdownIndex),
   );
   await tester.pumpAndSettle();
   await tester.tap(find.text(itemText).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enterAmount(
+  WidgetTester tester, {
+  required int fieldIndex,
+  required String text,
+}) async {
+  final fields = find.widgetWithText(TextField, 'المبلغ');
+  await _reveal(tester, fields.at(fieldIndex));
+  await tester.enterText(fields.at(fieldIndex), text);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapSave(WidgetTester tester) async {
+  await _reveal(tester, find.text('حفظ القيد'));
+  await tester.tap(find.text('حفظ القيد'));
   await tester.pumpAndSettle();
 }
 
@@ -88,13 +125,10 @@ void main() {
       await tester.pumpWidget(_Harness().build());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ').first,
-        '١٢٥٠٫٥٠',
-      );
-      await tester.pumpAndSettle();
+      await _enterAmount(tester, fieldIndex: 0, text: '١٢٥٠٫٥٠');
 
-      expect(find.text('1250.50'), findsOneWidget);
+      // «1250.50» في خليتي المدين والفرق معاً (الدائن صفر).
+      expect(find.text('1250.50'), findsNWidgets(2));
     });
 
     testWidgets('حفظ قيد متوازن يستدعي postEntry بمصدر manual', (tester) async {
@@ -104,16 +138,23 @@ void main() {
 
       // السطر الأول: مدين الصندوق بألف ريال.
       await _pickAccount(tester, dropdownIndex: 0, itemText: '1.1.1 — الصندوق');
-      await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ').first,
-        '1,000.00',
-      );
-      await tester.pumpAndSettle();
+      await _enterAmount(tester, fieldIndex: 0, text: '1,000.00');
 
       // السطر الثاني: دائن المبيعات بالمبلغ نفسه.
+      await _reveal(tester, find.text('إضافة سطر'));
       await tester.tap(find.text('إضافة سطر'));
       await tester.pumpAndSettle();
+
       await _pickAccount(tester, dropdownIndex: 1, itemText: '4.1 — المبيعات');
+      await _reveal(
+        tester,
+        find
+            .descendant(
+              of: find.byType(SegmentedButton<ManualSide>),
+              matching: find.text('دائن'),
+            )
+            .last,
+      );
       await tester.tap(
         find
             .descendant(
@@ -122,14 +163,10 @@ void main() {
             )
             .last,
       );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ').last,
-        '1000',
-      );
       await tester.pumpAndSettle();
+      await _enterAmount(tester, fieldIndex: 1, text: '1000');
 
-      await tester.tap(find.text('حفظ القيد'));
-      await tester.pumpAndSettle();
+      await _tapSave(tester);
 
       expect(harness.postCalls, 1);
       final entry = harness.captured!;
@@ -151,14 +188,9 @@ void main() {
       await tester.pumpAndSettle();
 
       await _pickAccount(tester, dropdownIndex: 0, itemText: '1.1.1 — الصندوق');
-      await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ').first,
-        '100',
-      );
-      await tester.pumpAndSettle();
+      await _enterAmount(tester, fieldIndex: 0, text: '100');
 
-      await tester.tap(find.text('حفظ القيد'));
-      await tester.pumpAndSettle();
+      await _tapSave(tester);
 
       expect(harness.postCalls, 0);
       expect(find.text('تعذّر حفظ القيد'), findsOneWidget);
@@ -171,8 +203,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await _pickAccount(tester, dropdownIndex: 0, itemText: '1.1.1 — الصندوق');
-      await tester.tap(find.text('حفظ القيد'));
-      await tester.pumpAndSettle();
+
+      await _tapSave(tester);
 
       expect(harness.postCalls, 0);
       expect(find.textContaining('السطر 1'), findsOneWidget);
