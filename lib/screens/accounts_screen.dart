@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../accounting/chart_of_accounts.dart';
 import '../accounting/cost_center.dart';
 import '../database/db_helper.dart';
+import '../screens/journal_entry_screen.dart';
+import '../services/settings_provider.dart';
 import '../utils/app_theme.dart';
 import '../widgets/ui_kit.dart';
 import '../security/access_control.dart';
@@ -64,6 +67,18 @@ class _AccountsScreenState extends State<AccountsScreen>
 
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  /// فتح شاشة القيد اليدوي — العملة الافتراضية من إعدادات المنشأة،
+  /// وإعادة تحميل الدليل بعد قيد محفوظ فعلاً.
+  Future<void> _openManualEntry() async {
+    final currency = context.read<SettingsProvider>().defaultCurrency;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => JournalEntryScreen(initialCurrency: currency),
+      ),
+    );
+    if (saved == true) _reload();
   }
 
   Future<void> _addAccountDialog() async {
@@ -298,10 +313,24 @@ class _AccountsScreenState extends State<AccountsScreen>
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _addAccountDialog,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('إضافة حساب مخصص'),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _addAccountDialog,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('إضافة حساب'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.tonal.icon(
+                onPressed: _openManualEntry,
+                icon: const Icon(Icons.edit_note_rounded),
+                label: const Text('قيد يدوي'),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         for (final t in AccountType.values) ...[
