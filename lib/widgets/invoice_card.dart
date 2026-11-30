@@ -95,6 +95,10 @@ class InvoiceCard extends StatelessWidget {
                       Row(
                         children: [
                           _typeTag(context),
+                          if (doc.isZatcaStamped) ...[
+                            const SizedBox(width: 6),
+                            _stampTag(context),
+                          ],
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
@@ -202,6 +206,40 @@ class InvoiceCard extends StatelessWidget {
           fontWeight: FontWeight.bold,
           color: _typeColor,
         ),
+      ),
+    );
+  }
+
+  /// شارة ختم ZATCA على البطاقة — حالتان:
+  /// «مبلّغة» بعد قبول البوابة (تأكيد رسمي)، و«مختومة» عند الختم
+  /// المحلي دون إبلاغ. تظهر فقط للمستندات المختومة فعلاً.
+  Widget _stampTag(BuildContext context) {
+    final reported = doc.isZatcaReported;
+    final color = reported ? const Color(0xFF059669) : const Color(0xFF0D9488);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            reported ? Icons.verified_rounded : Icons.verified_outlined,
+            size: 11,
+            color: color,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            reported ? 'مبلّغة' : 'مختومة',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }

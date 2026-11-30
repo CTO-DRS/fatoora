@@ -9,8 +9,8 @@ import '../models/invoice.dart';
 import '../intelligence/text_utils.dart' hide normalizeDigits;
 import '../utils/formatters.dart';
 
-/// فلترة القائمة الرئيسية حسب نوع المستند.
-enum DocFilter { all, invoice, inventory, quotation }
+/// فلترة القائمة الرئيسية حسب نوع المستند، أو المختومة بزاتكا.
+enum DocFilter { all, invoice, inventory, quotation, zatca }
 
 /// ترتيب القائمة الرئيسية.
 enum DocSort { newest, oldest, amountDesc, amountAsc, client }
@@ -75,6 +75,9 @@ class InvoicesProvider extends ChangeNotifier {
       list = list.where((d) => d.docType == DocType.inventory);
     } else if (_filter == DocFilter.quotation) {
       list = list.where((d) => d.docType == DocType.quotation);
+    } else if (_filter == DocFilter.zatca) {
+      // المستندات المختومة بختم زاتكا المرحلة الثانية فقط.
+      list = list.where((d) => d.isZatcaStamped);
     }
     final q = normalizeDigits(_query.trim()).toLowerCase();
     if (q.isNotEmpty) {
