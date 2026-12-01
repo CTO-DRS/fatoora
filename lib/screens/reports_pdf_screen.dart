@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../intelligence/aging_engine.dart';
 import '../intelligence/period_engine.dart';
@@ -11,6 +12,8 @@ import '../services/invoices_provider.dart';
 import '../services/pdf_service.dart' show PdfTemplateOptions;
 import '../services/reports_pdf_service.dart';
 import '../services/settings_provider.dart';
+import '../services/statement_export_service.dart';
+import '../utils/share_message.dart';
 
 /// شاشة معاينة PDF للتقارير المحاسبية (أعمار الديون، كشف حساب
 /// عميل، ملخص فترة) مع المشاركة والحفظ.
@@ -42,6 +45,7 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
   Future<Uint8List>? _future;
   Uint8List? _bytes;
   String _fileName = 'تقرير.pdf';
+  CustomerStatement? _statement;
 
   @override
   void initState() {
@@ -88,6 +92,7 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
           customerName: widget.customerName,
           docs: docs,
         );
+        _statement = st;
         _fileName =
             'كشف حساب ${widget.customerName} ${ReportsPdfService.stamp()}.pdf';
         return ReportsPdfService.buildStatement(st, org: org, options: options);
@@ -144,11 +149,88 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
     }
   }
 
+  /// تصدير كشف الحساب الجاري إلى CSV وحفظه على الجهاز.
+  Future<void> _exportStatementCsv() async {
+    final st = _statement;
+    if (st == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final org = context.read<SettingsProvider>().org;
+      final path = await StatementExportService.exportStatementCsv(
+        st,
+        org: org,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('تم حفظ كشف الحساب CSV في: $path'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر تصدير كشف الحساب')),
+      );
+    }
+  }
+
+  /// مشاركة رسالة واتساب نصية تضم ملخص كشف الحساب.
+  Future<void> _shareStatementText() async {
+    final st = _statement;
+    if (st == null) return;
+    final org = context.read<SettingsProvider>().org;
+    final message = statementShareMessage(st, orgName: org.name);
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: message, title: 'كشف حساب ${st.customerName}'),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر مشاركة كشف الحساب')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text('معاينة $_title')),
+      appBar: AppBar(
+        title: Text('معاينة $_title'),
+        actions: [
+          if (widget.kind == _Kind.statement)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded),
+              tooltip: 'تصدير ومشاركة',
+              onSelected: (v) {
+                if (v == 'csv') _exportStatementCsv();
+                if (v == 'text') _shareStatementText();
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'csv',
+                  child: Row(
+                    children: [
+                      Icon(Icons.table_view_rounded),
+                      SizedBox(width: 10),
+                      Text('تصدير CSV'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'text',
+                  child: Row(
+                    children: [
+                      Icon(Icons.chat_rounded),
+                      SizedBox(width: 10),
+                      Text('مشاركة نص واتساب'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
       body: FutureBuilder<Uint8List>(
         future: _future,
         builder: (context, snap) {
