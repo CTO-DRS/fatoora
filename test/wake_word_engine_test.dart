@@ -114,7 +114,9 @@ void main() {
       var t = DateTime(2026, 12, 1, 10);
       final engine = WakeWordEngine(now: () => t);
 
-      final first = engine.evaluate('يا فاتورة أنشئ فاتورة', now: t);
+      // إصلاح v0.3.16: نص هذا السطر كان يفقد «لمحمد» في دفعة v0.3.15
+      // فكان يفشل في CI (الأمر بعد العبارة = «أنشئ فاتورة» لا «…لمحمد»).
+      final first = engine.evaluate('يا فاتورة أنشئ فاتورة لمحمد', now: t);
       expect(first.matched, isTrue);
       expect(first.commandText, 'أنشئ فاتورة لمحمد');
 
