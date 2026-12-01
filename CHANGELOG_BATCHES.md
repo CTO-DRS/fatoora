@@ -412,3 +412,43 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 821 ناجح (796 الأساس + 25 جديدة).
+
+---
+
+## إتمام إصلاح حماية تبديل المتجر (2026-12-02)
+
+إكمال الإصلاح 3 (منع تبديل المتجر أثناء كتابة جارية) بلفّ نقاط الكتابة
+الثلاث المتبقية التي كانت تستدعي قاعدة البيانات مباشرةً دون `guardWrite`.
+
+### المواضع الملفوفة
+- **`EditorProvider.save`** (`lib/services/editor_provider.dart`): حفظ الفاتورة
+  الرئيسي `_db.saveInvoice(_doc)` → `_db.guardWrite(() => _db.saveInvoice(_doc))`.
+- **إتمام البيع في نقاط البيع** (`lib/screens/pos_screen.dart`):
+  `DbHelper.instance.saveInvoice(doc)` → `guardSaveInvoice(doc)` عبر الخدمم الجديد.
+- **حفظ المصروف** (`lib/screens/expenses_screen.dart`): استدعاءا `saveExpense`
+  المتكرران (جديد/تعديل) → استدعاء واحد `guardSaveExpense(record)`.
+
+### خدمم جديد قابل للاختبار
+- `lib/services/store_write_guard.dart`: دالتان `guardSaveInvoice` و`guardSaveExpense`
+  تلفّان الكتابة بـ `DbHelper.guardWrite`، مع معامل `db` اختياري لحقن فئة وهمية
+  في الاختبارات (الافتراضي `DbHelper.instance`). تُجمّع نقاط الكتابة المباشرة
+  المتبقية خارج `InvoicesProvider`/`EditorProvider` في مكان واحد قابل للاختبار.
+
+### قابلية الاختبار
+- `lib/database/db_helper.dart`: منشئ `@visibleForTesting DbHelper.forStub()`
+  ينشئ DbHelper بلا قاعدة مفتوحة، يتيح للاختبارات أن تفرّع فئة ترث DbHelper
+  وتُعيد كتابة `saveInvoice`/`saveExpense` لمراقبة `guardWrite` دون قاعدة فعلية.
+
+### الاختبارات (6 جديدة، المجموع 827)
+- `test/editor_provider_save_guard_test.dart` (2): save يرفع العدّاد ويمنع
+  switchStore أثناء الحفظ، ويُنقص العدّاد حتى عند الفشل.
+- `test/pos_checkout_guard_test.dart` (2): guardSaveInvoice يرفع العدّاد ويمنع
+  switchStore، ويُنقصه عند الفشل.
+- `test/expense_save_guard_test.dart` (2): guardSaveExpense يرفع العدّاد ويمنع
+  switchStore، ويُنقصه عند الفشل.
+- `test/smart_workflows_test.dart`: إضافة stub لـ `guardWrite` على الفئة الوهمية
+  `_FakeDbHelper` (تمرّر العملية مباشرةً) ليتماشى مع مسار الحفظ الملفوف.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 827 ناجح (821 الأساس + 6 جديدة).

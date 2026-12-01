@@ -8,6 +8,7 @@ import '../intelligence/expense_classifier.dart';
 import '../intelligence/text_utils.dart';
 import '../models/expense.dart';
 import '../services/settings_provider.dart';
+import '../services/store_write_guard.dart';
 import '../utils/formatters.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
@@ -255,11 +256,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       costCenterId: costCenterId,
                       createdAtIso: existing?.createdAtIso,
                     );
-                    if (existing == null) {
-                      await DbHelper.instance.saveExpense(record);
-                    } else {
-                      await DbHelper.instance.saveExpense(record);
-                    }
+                    // حفظ المصروف (جديداً أو تعديلاً) ملفوفاً بقفل كتابة
+                    // المتجر لمنع تبديل المتجر أثناء الحفظ.
+                    await guardSaveExpense(record);
                     if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                   },
                   icon: const Icon(Icons.save_rounded),

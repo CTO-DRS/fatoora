@@ -427,7 +427,7 @@ class EditorProvider extends ChangeNotifier {
 
       _doc.updatedAtIso = nowIso();
       _doc.createdAtIso ??= _doc.updatedAtIso;
-      final id = await _db.saveInvoice(_doc);
+      final id = await _db.guardWrite(() => _db.saveInvoice(_doc));
       _doc.id = id;
       // القاعدة تتجاهل السطور الفارغة؛ نحذفها من الذاكرة أيضاً
       // بعد نجاح الحفظ (لا قبل — حفاظاً على البيانات عند الفشل).

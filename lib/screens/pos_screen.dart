@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../database/db_helper.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
@@ -9,6 +8,7 @@ import '../models/payment.dart';
 import '../security/access_control.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
+import '../services/store_write_guard.dart';
 import '../utils/formatters.dart';
 import '../scanning/barcode_service.dart';
 import 'barcode_scan_page.dart';
@@ -145,7 +145,7 @@ class _PosScreenState extends State<PosScreen> {
         mode: mode,
         client: _client.text,
       );
-      final id = await DbHelper.instance.saveInvoice(doc);
+      final id = await guardSaveInvoice(doc);
       doc.id = id;
       await provider.load();
       if (!mounted) return;

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, TargetPlatform, visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -43,6 +43,13 @@ class DbHelper {
     helper._database = await helper._open(overridePath: path);
     return helper;
   }
+
+  /// منشئ للاختبارات فقط: ينشئ نسخة DbHelper بلا قاعدة بيانات مفتوحة،
+  /// بحيث يمكن للاختبار أن يفرّع فئة وهمية تُعيد كتابة `saveInvoice`/
+  /// `saveExpense`/`getAllInvoices` لمراقبة سلوك `guardWrite` دون لمس
+  /// قاعدة البيانات الفعلية. لا يُستخدم في كود الإنتاج.
+  @visibleForTesting
+  DbHelper.forStub();
 
   static const int _dbVersion = kDbVersion;
   static bool _windowsDatabaseFactoryInitialized = false;

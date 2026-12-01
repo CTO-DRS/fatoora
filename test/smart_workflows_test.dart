@@ -24,6 +24,11 @@ class _FakeDbHelper extends Fake implements DbHelper {
     saveCalls++;
     return 42;
   }
+
+  /// مسار الحفظ في EditorProvider.save يلفّ saveInvoice بـ guardWrite؛
+  /// نُمرّر العملية مباشرةً دون عدّاد (لا يُختبر القفل هنا).
+  @override
+  Future<T> guardWrite<T>(Future<T> Function() op) => op();
 }
 
 InvoiceDoc _invoice({
