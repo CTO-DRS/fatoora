@@ -5,17 +5,20 @@ import '../accounting/financial_statements.dart';
 import '../accounting/trial_balance.dart';
 import '../database/db_helper.dart';
 import '../intelligence/aging_engine.dart' hide StatementLine;
+import '../intelligence/payment_matching_engine.dart';
 import '../models/invoice.dart';
 import '../models/journal.dart';
 import '../models/payment.dart';
 import '../intelligence/period_engine.dart';
 import '../services/invoices_provider.dart';
+import '../services/settings_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
+import 'open_editor.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
 
@@ -89,6 +92,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
     out.sort();
     return out;
+  }
+
+  /// فتح ورقة المطابقة الذكية، وفتح المستند المختار في المحرر
+  /// عبر نقطة التفتيش المركزية — لا حفظ صامت.
+  Future<void> _openSmartMatching() async {
+    final picked = await showModalBottomSheet<InvoiceDoc>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (_) => const _SmartMatchingSheet(),
+    );
+    if (picked == null || !mounted) return;
+    await openEditor(context, existing: picked);
   }
 
   @override
@@ -217,6 +236,40 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         ],
                       ],
                     ),
+            ),
+            const SizedBox(height: 20),
+
+            // ---------- مطابقة الدفعات الواردة (جديد v0.3.8) ----------
+            SectionHeader(
+              title: 'مطابقة الدفعات الواردة',
+              icon: Icons.fact_check_rounded,
+            ),
+            const SizedBox(height: 10),
+            SoftCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'وصلتك دفعة (تحويل بنكي مثلاً) ولا تعرف أي فاتورة '
+                    'مفتوحة تقابلها؟ أدخل المبلغ والملاحظة، ويرتّب لك '
+                    'المحرك المستندات المفتوحة حسب قوة المطابقة — '
+                    'والفتح للمحرر لتسجيل الدفعة بنفسك، لا حفظ تلقائي.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.tonalIcon(
+                      onPressed: _openSmartMatching,
+                      icon: const Icon(Icons.manage_search_rounded, size: 18),
+                      label: const Text('مطابقة ذكية لدفعة واردة'),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -1319,6 +1372,368 @@ class _ReportsScreenState extends State<ReportsScreen> {
             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// ورقة المطابقة الذكية للدفعة الواردة (v0.3.8): إدخال المبلغ
+/// والعملة والتاريخ والملاحظة، ثم عرض الاقتراحات المرتبة بأسبابها
+/// العربية وتحذيرات المحرك — الاختيار يفتح المحرر عبر النقطة
+/// المركزية، لا حفظ صامت أبداً.
+class _SmartMatchingSheet extends StatefulWidget {
+  const _SmartMatchingSheet();
+
+  @override
+  State<_SmartMatchingSheet> createState() => _SmartMatchingSheetState();
+}
+
+class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
+  final _amountCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
+  late String _currency;
+  DateTime _date = DateTime.now();
+  PaymentMatchingReport? _report;
+  String? _inputError;
+
+  @override
+  void initState() {
+    super.initState();
+    _currency = context.read<SettingsProvider>().defaultCurrency;
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  List<String> _currencyOptions() {
+    final docs = context.read<InvoicesProvider>().allInvoices;
+    final set = <String>{_currency};
+    for (final d in docs) {
+      final c = d.currency.trim();
+      if (c.isNotEmpty) set.add(c);
+    }
+    return set.toList();
+  }
+
+  /// المرشحون: الفواتير وإشعارات المدين غير المسددة فقط — الجرد
+  /// وعروض الأسعار لا تحمل دفعات، ولا تُمس بيانات أخرى.
+  List<OpenDocCandidate> _candidates() {
+    final docs = context.read<InvoicesProvider>().allInvoices;
+    return [
+      for (final d in docs)
+        if (d.docType == DocType.invoice || d.docType == DocType.debitNote)
+          if (d.remaining > 0)
+            OpenDocCandidate(
+              id: d.id,
+              docNumber: d.docNumber,
+              docTypeLabel: d.docType.label,
+              clientName: d.clientName,
+              currency: d.currency,
+              remaining: d.remaining,
+              dateIso: d.dateIso,
+              refNumber: d.refNumber,
+            ),
+    ];
+  }
+
+  void _run() {
+    final amount = double.tryParse(
+      _amountCtrl.text.trim().replaceAll(',', ''),
+    );
+    setState(() {
+      _inputError = null;
+      _report = null;
+    });
+    if (amount == null || amount <= 0) {
+      setState(() => _inputError = 'أدخل مبلغ الدفعة بأرقام صحيحة موجبة.');
+      return;
+    }
+    final probe = IncomingPaymentProbe(
+      amount: amount,
+      currency: _currency.trim(),
+      dateIso: _date.toIso8601String(),
+      note: _noteCtrl.text.trim(),
+    );
+    setState(() => _report = PaymentMatchingEngine.match(probe, _candidates()));
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  String _fmtDate(String iso) {
+    final s = iso.trim();
+    return s.length >= 10 ? s.substring(0, 10) : s;
+  }
+
+  String _curSuffix(String currency) {
+    final c = currency.trim();
+    return c.isEmpty ? '' : ' $c';
+  }
+
+  /// فتح المستند المختار في المحرر: يُعاد غلاف خفيف بالمعرف فقط
+  /// وopenEditor يجلب المستند الكامل من قاعدة البيانات نفسها —
+  /// نفس نقطة التفتيش المركزية، بلا مسار حفظ ثانٍ.
+  void _openSuggestion(PaymentMatchSuggestion s) {
+    final shell = InvoiceDoc(
+      id: s.doc.id,
+      docNumber: s.doc.docNumber,
+      docType: DocType.invoice,
+      dateIso: s.doc.dateIso,
+      clientName: s.doc.clientName,
+      currency: s.doc.currency,
+    );
+    Navigator.of(context).pop(shell);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final report = _report;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 12,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'مطابقة ذكية لدفعة واردة',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'الاقتراح عرض فقط — التسجيل الفعلي من محرر المستند نفسه.',
+                style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: _amountCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'مبلغ الدفعة',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _currency,
+                      isDense: true,
+                      decoration: const InputDecoration(
+                        labelText: 'العملة',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final c in _currencyOptions())
+                          DropdownMenuItem(value: c, child: Text(c)),
+                      ],
+                      onChanged: (v) {
+                        if (v != null && v.trim().isNotEmpty) {
+                          setState(() => _currency = v);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(Icons.event_rounded, size: 16, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'تاريخ الدفعة: ${_fmtDate(_date.toIso8601String())}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const Spacer(),
+                  TextButton(onPressed: _pickDate, child: const Text('تغيير')),
+                ],
+              ),
+              TextField(
+                controller: _noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'الملاحظة (اختياري — اسم العميل أو رقم الفاتورة)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              if (_inputError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _inputError!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: scheme.error,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _run,
+                  icon: const Icon(Icons.search_rounded, size: 18),
+                  label: const Text('ابحث عن مستندات مطابقة'),
+                ),
+              ),
+              if (report != null) ...[
+                const Divider(height: 22),
+                Text(
+                  report.suggestions.isEmpty
+                      ? 'لا اقتراحات — راجع التحذيرات:'
+                      : 'المستندات المرشحة (بترتيب الثقة) — المستندات '
+                          'المفحوصة: ${report.scannedCount}:',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final s in report.suggestions)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: InkWell(
+                      onTap: () => _openSuggestion(s),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: scheme.primary.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${s.doc.docNumber} — ${s.doc.docTypeLabel}',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  'الثقة ${(s.confidence * 100).round()}%',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${s.doc.clientName} • المتبقي: '
+                                  '${fmtMoney(s.doc.remaining)}'
+                                  '${_curSuffix(s.doc.currency)} • '
+                                  'تاريخ: ${_fmtDate(s.doc.dateIso)}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            for (final reason in s.reasons)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle_outline_rounded,
+                                      size: 12,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: Text(
+                                        reason,
+                                        style: const TextStyle(fontSize: 10.5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            const SizedBox(height: 5),
+                            Text(
+                              'اضغط لفتح المستند في المحرر وتسجيل الدفعة بنفسك',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: scheme.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                if (report.warnings.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  for (final w in report.warnings)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 14,
+                            color: scheme.tertiary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              w,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
