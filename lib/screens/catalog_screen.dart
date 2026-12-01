@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../intelligence/registry_engine.dart';
+import '../inventory/stock_engine.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
+import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
+import '../services/product_image_service.dart';
 import '../services/settings_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
@@ -27,6 +32,9 @@ class CatalogScreen extends StatefulWidget {
 class _CatalogScreenState extends State<CatalogScreen> {
   final TextEditingController _search = TextEditingController();
 
+  /// التصنيف المُختار حالياً للتصفية (null = الكل).
+  String? _activeCategory;
+
   @override
   void dispose() {
     _search.dispose();
@@ -38,7 +46,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  /// ورقة إضافة/تعديل صنف في الكتالوج.
+  /// ورقة إضافة/تعديل صنف في الكتالوج — تدعم الصورة والتصنيف.
   Future<void> _editItemSheet([CatalogSummary? existing]) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final codeCtrl = TextEditingController(text: existing?.code ?? '');
@@ -46,6 +54,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final priceCtrl = TextEditingController(
       text: existing?.lastPrice == null ? '' : plainNum(existing!.lastPrice!),
     );
+    final categoryCtrl = TextEditingController(
+      text: existing?.record?.category ?? '',
+    );
+    // نسخة محلية من مسار الصورة حتى الحفظ — لا نكتب في القاعدة إلا عند التأكيد.
+    String imagePath = existing?.record?.imagePath ?? '';
     final isNew = existing == null;
     await showModalBottomSheet<void>(
       context: context,
@@ -53,110 +66,172 @@ class _CatalogScreenState extends State<CatalogScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isNew ? 'صنف جديد في الكتالوج' : 'تعديل الصنف',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15.5,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: AppTheme.fieldOf(
-                    sheetCtx,
-                    'اسم الصنف / الوصف',
-                    icon: Icons.category_rounded,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: codeCtrl,
-                        decoration: AppTheme.fieldOf(
-                          sheetCtx,
-                          'كود الصنف',
-                          hint: 'اختياري',
-                        ),
+                    Text(
+                      isNew ? 'صنف جديد في الكتالوج' : 'تعديل الصنف',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15.5,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: unitCtrl,
-                        decoration: AppTheme.fieldOf(
-                          sheetCtx,
-                          'الوحدة',
-                          hint: 'كجم / علبة',
+                    const SizedBox(height: 12),
+                    // صورة المنتج: معاينة + اختيار من المعرض/الكاميرا.
+                    Center(
+                      child: _ProductImagePreview(
+                        relativePath: imagePath,
+                        onPickGallery: () async {
+                          final p = await ProductImageService.pickFromGallery();
+                          if (p != null) {
+                            // حذف الصورة القديمة إن كانت مؤقتة لهذا التعديل.
+                            if (imagePath.isNotEmpty &&
+                                imagePath != (existing?.record?.imagePath ?? '')) {
+                              await ProductImageService.deleteIfPossible(imagePath);
+                            }
+                            imagePath = p;
+                            setSheetState(() {});
+                          }
+                        },
+                        onPickCamera: () async {
+                          final p = await ProductImageService.pickFromCamera();
+                          if (p != null) {
+                            if (imagePath.isNotEmpty &&
+                                imagePath != (existing?.record?.imagePath ?? '')) {
+                              await ProductImageService.deleteIfPossible(imagePath);
+                            }
+                            imagePath = p;
+                            setSheetState(() {});
+                          }
+                        },
+                        onRemove: () async {
+                          if (imagePath.isNotEmpty &&
+                              imagePath != (existing?.record?.imagePath ?? '')) {
+                            await ProductImageService.deleteIfPossible(imagePath);
+                          }
+                          imagePath = '';
+                          setSheetState(() {});
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: AppTheme.fieldOf(
+                        sheetCtx,
+                        'اسم الصنف / الوصف',
+                        icon: Icons.category_rounded,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: codeCtrl,
+                            decoration: AppTheme.fieldOf(
+                              sheetCtx,
+                              'كود الصنف / رقم الصنف',
+                              hint: 'اختياري',
+                            ),
+                          ),
                         ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: unitCtrl,
+                            decoration: AppTheme.fieldOf(
+                              sheetCtx,
+                              'الوحدة',
+                              hint: 'كجم / علبة',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: categoryCtrl,
+                            decoration: AppTheme.fieldOf(
+                              sheetCtx,
+                              'التصنيف',
+                              hint: 'مجوهرات / ملابس...',
+                              icon: Icons.label_outline_rounded,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: priceCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: AppTheme.fieldOf(
+                              sheetCtx,
+                              'السعر الافتراضي',
+                              hint: 'اختياري',
+                              icon: Icons.sell_rounded,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          final name = nameCtrl.text.trim();
+                          if (name.isEmpty) {
+                            _toast('أدخل اسم الصنف');
+                            return;
+                          }
+                          final provider = sheetCtx.read<InvoicesProvider>();
+                          final key =
+                              existing?.record?.key ?? 't:${name.toLowerCase()}';
+                          final ok = await provider.saveCatalogItem(
+                            CatalogItemRecord(
+                              id: existing?.record?.id,
+                              key: key,
+                              name: name,
+                              code: codeCtrl.text.trim(),
+                              unit: unitCtrl.text.trim(),
+                              defaultPrice: parseFlexible(priceCtrl.text),
+                              note: existing?.record?.note ?? '',
+                              minStock: existing?.record?.minStock ?? 0,
+                              leadDays: existing?.record?.leadDays ?? 0,
+                              packSize: existing?.record?.packSize ?? 0,
+                              lastCost: existing?.record?.lastCost,
+                              imagePath: imagePath,
+                              category: categoryCtrl.text.trim(),
+                              createdAtIso: existing?.record?.createdAtIso,
+                              updatedAtIso: existing?.record?.updatedAtIso,
+                            ),
+                          );
+                          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                          _toast(ok ? 'تم حفظ الصنف' : 'تعذر الحفظ');
+                        },
+                        icon: const Icon(Icons.save_rounded),
+                        label: const Text('حفظ'),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: priceCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: AppTheme.fieldOf(
-                    sheetCtx,
-                    'السعر الافتراضي',
-                    hint: 'اختياري',
-                    icon: Icons.sell_rounded,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      final name = nameCtrl.text.trim();
-                      if (name.isEmpty) {
-                        _toast('أدخل اسم الصنف');
-                        return;
-                      }
-                      final provider = sheetCtx.read<InvoicesProvider>();
-                      final key =
-                          existing?.record?.key ?? 't:${name.toLowerCase()}';
-                      final ok = await provider.saveCatalogItem(
-                        CatalogItemRecord(
-                          id: existing?.record?.id,
-                          key: key,
-                          name: name,
-                          code: codeCtrl.text.trim(),
-                          unit: unitCtrl.text.trim(),
-                          defaultPrice: parseFlexible(priceCtrl.text),
-                          note: existing?.record?.note ?? '',
-                          minStock: existing?.record?.minStock ?? 0,
-                          leadDays: existing?.record?.leadDays ?? 0,
-                          packSize: existing?.record?.packSize ?? 0,
-                          lastCost: existing?.record?.lastCost,
-                          createdAtIso: existing?.record?.createdAtIso,
-                          updatedAtIso: existing?.record?.updatedAtIso,
-                        ),
-                      );
-                      if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-                      _toast(ok ? 'تم حفظ الصنف' : 'تعذر الحفظ');
-                    },
-                    icon: const Icon(Icons.save_rounded),
-                    label: const Text('حفظ'),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -194,19 +269,43 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final done = await context.read<InvoicesProvider>().deleteCatalogItem(
       rec!.id!,
     );
+    // حذف صورة المنتج المرتبطة (اجتهادي لا يوقف الحذف).
+    if (done && rec.imagePath.isNotEmpty) {
+      await ProductImageService.deleteIfPossible(rec.imagePath);
+    }
     _toast(done ? 'تم الحذف من الكتالوج' : 'تعذر الحذف');
   }
 
   List<CatalogSummary> _filtered(List<CatalogSummary> all, String q) {
     final query = q.trim().toLowerCase();
-    if (query.isEmpty) return all;
-    return all
+    var out = all;
+    if (_activeCategory != null && _activeCategory!.isNotEmpty) {
+      final cat = _activeCategory!;
+      out = out
+          .where((s) => (s.record?.category ?? '').trim() == cat)
+          .toList();
+    }
+    if (query.isEmpty) return out;
+    return out
         .where(
           (s) =>
               s.name.toLowerCase().contains(query) ||
-              s.code.toLowerCase().contains(query),
+              s.code.toLowerCase().contains(query) ||
+              (s.record?.category ?? '').toLowerCase().contains(query) ||
+              (s.record?.barcode ?? '').toLowerCase().contains(query),
         )
         .toList();
+  }
+
+  /// قائمة التصنيفات الموجودة في الكتالوج (مرتبة أبجدياً).
+  List<String> _categories(List<CatalogSummary> all) {
+    final set = <String>{};
+    for (final s in all) {
+      final c = (s.record?.category ?? '').trim();
+      if (c.isNotEmpty) set.add(c);
+    }
+    final list = set.toList()..sort();
+    return list;
   }
 
   @override
@@ -215,6 +314,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final scheme = Theme.of(context).colorScheme;
     final list = _filtered(provider.catalogSummaries, _search.text);
     final defaultCurrency = context.read<SettingsProvider>().defaultCurrency;
+    final cats = _categories(provider.catalogSummaries);
+    // خريطة رصيد المخزون الحالي لكل صنف (key → onHand/isLow) — تُحسب من
+    // حركات المخزون والفواتير عبر StockEngine. الأصناف بلا حركة مخزون
+    // لا تظهر هنا فقاعدها "غير متتبع".
+    final inventory = context.watch<InventoryProvider>();
+    final stockMap = <String, StockStatus>{};
+    if (inventory.loaded) {
+      for (final s in inventory.statuses(provider.invoices, provider.catalogRecords)) {
+        stockMap[s.key] = s;
+      }
+    }
     return PermissionGate(
       permission: AppPermission.manageCatalog,
       title: 'الأصناف والمخزون',
@@ -240,72 +350,94 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ),
         body: provider.loading && provider.totalCount == 0
             ? const Center(child: CircularProgressIndicator())
-            : list.isEmpty
+            : list.isEmpty && _search.text.isEmpty && _activeCategory == null
             ? EmptyState(
-                title: _search.text.isEmpty
-                    ? 'الكتالوج فارغ'
-                    : 'لا نتائج مطابقة',
-                message: _search.text.isEmpty
-                    ? 'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
-                          'إضافتها يدوياً أو استيرادها من ملف Excel '
-                          'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.'
-                    : 'جرّب كلمة بحث أخرى.',
+                title: 'الكتالوج فارغ',
+                message: 'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
+                      'إضافتها يدوياً أو استيرادها من ملف Excel '
+                      'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.',
                 icon: Icons.inventory_2_outlined,
-                actionLabel: _search.text.isEmpty ? 'إضافة صنف' : null,
-                onAction: _search.text.isEmpty ? () => _editItemSheet() : null,
+                actionLabel: 'إضافة صنف',
+                onAction: () => _editItemSheet(),
               )
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(0, 6, 0, 96),
-                itemCount: list.length + 1,
-                itemBuilder: (context, i) {
-                  if (i == 0) {
-                    return Padding(
+            : CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                       child: TextField(
                         controller: _search,
                         onChanged: (_) => setState(() {}),
-                        decoration:
-                            AppTheme.fieldOf(
-                              context,
-                              'ابحث باسم الصنف أو الكود',
-                              icon: Icons.search_rounded,
-                            ).copyWith(
-                              suffixIcon: _search.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      icon: const Icon(
-                                        Icons.close_rounded,
-                                        size: 18,
-                                      ),
-                                      onPressed: () {
-                                        _search.clear();
-                                        setState(() {});
-                                      },
-                                    ),
+                        decoration: AppTheme.fieldOf(
+                          context,
+                          'ابحث بالاسم أو الكود أو التصنيف أو الباركود',
+                          icon: Icons.search_rounded,
+                        ).copyWith(
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                  onPressed: () {
+                                    _search.clear();
+                                    setState(() {});
+                                  },
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (cats.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: _CategoryChipsBar(
+                        categories: cats,
+                        active: _activeCategory,
+                        onSelect: (c) =>
+                            setState(() => _activeCategory = c),
+                      ),
+                    ),
+                  if (list.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(32),
+                          child: Text(
+                            'لا نتائج مطابقة — جرّب كلمة بحث أو تصنيفاً آخر.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                      sliver: SliverList.builder(
+                        itemCount: list.length,
+                        itemBuilder: (context, i) {
+                          final s = list[i];
+                          final stock = s.record != null
+                              ? stockMap[s.record!.key]
+                              : null;
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: CatalogCard(
+                              summary: s,
+                              currency: defaultCurrency,
+                              stock: stock,
+                              onEdit: () => _editItemSheet(s),
+                              onDelete: () => _deleteItem(s),
+                              onUse: () => openEditor(
+                                context,
+                                type: DocType.invoice,
+                                presetItemName: s.name,
+                                presetItemPrice: s.lastPrice,
+                              ),
                             ),
-                      ),
-                    );
-                  }
-                  final s = list[i - 1];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 5,
-                      horizontal: 12,
-                    ),
-                    child: CatalogCard(
-                      summary: s,
-                      currency: defaultCurrency,
-                      onEdit: () => _editItemSheet(s),
-                      onDelete: () => _deleteItem(s),
-                      onUse: () => openEditor(
-                        context,
-                        type: DocType.invoice,
-                        presetItemName: s.name,
-                        presetItemPrice: s.lastPrice,
+                          );
+                        },
                       ),
                     ),
-                  );
-                },
+                ],
               ),
       ),
     );
@@ -321,6 +453,7 @@ class CatalogCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onUse,
+    this.stock,
   });
 
   final CatalogSummary summary;
@@ -329,40 +462,71 @@ class CatalogCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onUse;
 
+  /// حالة المخزون المرتبطة بالصنف (null = غير متتبع في المخزون).
+  final StockStatus? stock;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final sold = summary.quantity > 0;
+    final category = summary.category;
     return SoftCard(
       padding: const EdgeInsets.all(13),
       child: Row(
         children: [
-          IconBadge(
-            icon: Icons.category_rounded,
-            color: const Color(0xFF8B5CF6),
-            size: 44,
-          ),
+          _CatalogThumb(summary: summary, size: 56),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  summary.name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: scheme.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        summary.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: scheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (category.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1A12B886),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: const Color(0x3312B886),
+                          ),
+                        ),
+                        child: Text(
+                          category,
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F766E),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 3),
                 Text(
                   [
-                    if (summary.code.isNotEmpty) 'كود: ${summary.code}',
+                    if (summary.code.isNotEmpty) 'رقم الصنف: ${summary.code}',
                     if (summary.record?.unit.isNotEmpty ?? false)
                       'وحدة: ${summary.record!.unit}',
+                    if (summary.record?.barcode.isNotEmpty ?? false)
+                      'باركود: ${summary.record!.barcode}',
                     sold
                         ? 'مبيعات: ${fmtQty(summary.quantity)}'
                         : 'لا مبيعات بعد',
@@ -379,7 +543,7 @@ class CatalogCard extends StatelessWidget {
                   children: [
                     _stat(
                       context,
-                      'آخر سعر',
+                      'السعر',
                       summary.lastPrice == null
                           ? '—'
                           : fmtMoney(summary.lastPrice!),
@@ -388,6 +552,10 @@ class CatalogCard extends StatelessWidget {
                     _stat(context, 'الإيراد', fmtMoney(summary.revenue)),
                     const SizedBox(width: 14),
                     _stat(context, 'مستندات', '${summary.docsCount}'),
+                    if (stock != null) ...[
+                      const SizedBox(width: 14),
+                      _stockStat(context, stock!),
+                    ],
                   ],
                 ),
               ],
@@ -401,6 +569,13 @@ class CatalogCard extends StatelessWidget {
                 Icons.edit_rounded,
                 onEdit,
                 tooltip: 'تعديل',
+              ),
+              const SizedBox(height: 6),
+              _iconAction(
+                context,
+                Icons.add_circle_rounded,
+                onUse,
+                tooltip: 'استخدام في فاتورة',
               ),
               const SizedBox(height: 6),
               _iconAction(
@@ -438,6 +613,42 @@ class CatalogCard extends StatelessWidget {
     );
   }
 
+  /// عرض رصيد المخزون: أحمر عند النقص، نعناعي عند التوفر.
+  Widget _stockStat(BuildContext context, StockStatus s) {
+    final low = s.isLow;
+    final color = low ? Colors.red.shade700 : const Color(0xFF0F766E);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'المخزون',
+          style: TextStyle(
+            fontSize: 9.5,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (low)
+              Icon(Icons.warning_amber_rounded, size: 11, color: color)
+            else
+              Icon(Icons.check_circle_outline, size: 11, color: color),
+            const SizedBox(width: 2),
+            Text(
+              fmtQty(s.onHand),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _iconAction(
     BuildContext context,
     IconData icon,
@@ -461,6 +672,291 @@ class CatalogCard extends StatelessWidget {
           child: Icon(icon, size: 17, color: color ?? scheme.primary),
         ),
       ),
+    );
+  }
+}
+
+/// صورة مصغّرة لصنف الكتالوج: تُظهر الصورة المحفوظة إن وُجدت،
+/// وإلا أيقونة احتياطية بألوان النعناعي/التيل.
+class _CatalogThumb extends StatefulWidget {
+  const _CatalogThumb({required this.summary, required this.size});
+
+  final CatalogSummary summary;
+  final double size;
+
+  @override
+  State<_CatalogThumb> createState() => _CatalogThumbState();
+}
+
+class _CatalogThumbState extends State<_CatalogThumb> {
+  File? _file;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveFile();
+  }
+
+  @override
+  void didUpdateWidget(_CatalogThumb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.summary.imagePath != widget.summary.imagePath) {
+      _resolveFile();
+    }
+  }
+
+  Future<void> _resolveFile() async {
+    final path = widget.summary.imagePath;
+    if (path.isEmpty) {
+      if (mounted) setState(() => _file = null);
+      return;
+    }
+    final f = await ProductImageService.resolveFile(path);
+    if (mounted) {
+      setState(() => _file = f);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    if (_file != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.file(
+          _file!,
+          width: s,
+          height: s,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stack) => _fallback(s),
+        ),
+      );
+    }
+    return _fallback(s);
+  }
+
+  Widget _fallback(double s) {
+    return Container(
+      width: s,
+      height: s,
+      decoration: BoxDecoration(
+        color: const Color(0x1A12B886),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x3312B886)),
+      ),
+      child: const Icon(
+        Icons.inventory_2_rounded,
+        color: Color(0xFF0F766E),
+        size: 24,
+      ),
+    );
+  }
+}
+
+/// شريط رقاقات التصنيفات للتصفية السريعة.
+class _CategoryChipsBar extends StatelessWidget {
+  const _CategoryChipsBar({
+    required this.categories,
+    required this.active,
+    required this.onSelect,
+  });
+
+  final List<String> categories;
+  final String? active;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          _chip(context, 'الكل', null),
+          for (final c in categories) _chip(context, c, c),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(BuildContext context, String label, String? value) {
+    final selected = active == value;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelect(selected ? null : value),
+        selectedColor: const Color(0xFF12B886),
+        labelStyle: TextStyle(
+          color: selected ? Colors.white : const Color(0xFF0F766E),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        backgroundColor: const Color(0x140F766E),
+        side: const BorderSide(color: Color(0x3312B886)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
+    );
+  }
+}
+
+/// معاينة صورة المنتج في ورقة التعديل: تستعرض الصورة المحفوظة
+/// أو أيقونة الاحتياط، مع أزرار اختيار من المعرض/الكاميرا وحذف.
+class _ProductImagePreview extends StatefulWidget {
+  const _ProductImagePreview({
+    required this.relativePath,
+    required this.onPickGallery,
+    required this.onPickCamera,
+    required this.onRemove,
+  });
+
+  final String relativePath;
+  final Future<void> Function() onPickGallery;
+  final Future<void> Function() onPickCamera;
+  final Future<void> Function() onRemove;
+
+  @override
+  State<_ProductImagePreview> createState() => _ProductImagePreviewState();
+}
+
+class _ProductImagePreviewState extends State<_ProductImagePreview> {
+  File? _file;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(_ProductImagePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.relativePath != widget.relativePath) {
+      _loading = true;
+      _resolve();
+    }
+  }
+
+  Future<void> _resolve() async {
+    final path = widget.relativePath;
+    if (path.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _file = null;
+          _loading = false;
+        });
+      }
+      return;
+    }
+    final f = await ProductImageService.resolveFile(path);
+    if (mounted) {
+      setState(() {
+        _file = f;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 132,
+          height: 132,
+          decoration: BoxDecoration(
+            color: const Color(0x140F766E),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x3312B886), width: 1.5),
+          ),
+          child: _loading
+              ? const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : _file != null
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.file(
+                    _file!,
+                    width: 132,
+                    height: 132,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (context, error, stack) =>
+                        _placeholder(),
+                  ),
+                )
+              : _placeholder(),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _actionChip(
+              icon: Icons.photo_outlined,
+              label: 'معرض',
+              onTap: widget.onPickGallery,
+            ),
+            const SizedBox(width: 8),
+            _actionChip(
+              icon: Icons.camera_alt_outlined,
+              label: 'كاميرا',
+              onTap: widget.onPickCamera,
+            ),
+            if (widget.relativePath.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              _actionChip(
+                icon: Icons.delete_outline_rounded,
+                label: 'إزالة',
+                onTap: widget.onRemove,
+                danger: true,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _placeholder() {
+    return const Center(
+      child: Icon(
+        Icons.add_a_photo_outlined,
+        size: 40,
+        color: Color(0xFF0F766E),
+      ),
+    );
+  }
+
+  Widget _actionChip({
+    required IconData icon,
+    required String label,
+    required Future<void> Function() onTap,
+    bool danger = false,
+  }) {
+    final color = danger ? Colors.red.shade700 : const Color(0xFF0F766E);
+    return ActionChip(
+      avatar: Icon(icon, size: 16, color: color),
+      label: Text(label, style: TextStyle(color: color, fontSize: 12)),
+      backgroundColor: color.withValues(alpha: 0.08),
+      side: BorderSide(color: color.withValues(alpha: 0.3)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      onPressed: () async {
+        await onTap();
+      },
     );
   }
 }

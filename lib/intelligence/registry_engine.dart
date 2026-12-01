@@ -73,6 +73,15 @@ class CatalogSummary {
   double get avgPrice => quantity > 0 ? revenue / quantity : 0;
 
   int get daysSinceLastSold => DateTime.now().difference(lastSold).inDays;
+
+  /// مسار صورة الصنف إن وُجدت في سجل الكتالوج (نسبي لمجلد صور التطبيق).
+  String get imagePath => record?.imagePath ?? '';
+
+  /// تصنيف الصنف إن وُجد في سجل الكتالوج.
+  String get category => record?.category ?? '';
+
+  /// هل للصنف صورة محفوظة؟
+  bool get hasImage => imagePath.isNotEmpty;
 }
 
 /// المحرك (دوال ثابتة بلا حالة).

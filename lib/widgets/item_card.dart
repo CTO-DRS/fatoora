@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../intelligence/models.dart';
+import '../intelligence/registry_engine.dart';
 import '../models/invoice_item.dart';
 import '../services/editor_provider.dart';
 import '../services/intelligence_provider.dart';
+import '../services/invoices_provider.dart';
+import '../services/product_image_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
 import 'common.dart';
@@ -114,6 +119,151 @@ class _ItemCardState extends State<ItemCard> {
       _price.text = plainNum(item.unitPrice!);
     }
     setState(() => _suggestions = const []);
+  }
+
+  /// اختيار صنف من الكتالوج — يجلب الاسم والكود والسعر والوحدة تلقائياً.
+  /// السعر يُنسحب من الكتالوج إلى السطر الحالي. الكود يُملأ فقط إن كان
+  /// فارغاً حتى لا يُكتب فوق كود مُعدّل يدوياً. الوحدة تُملأ في ملاحظات
+  /// السطر إن وُجدت (الوحدة تُعرض ضمن النوع).
+  Future<void> _pickFromCatalog() async {
+    final provider = context.read<InvoicesProvider>();
+    final summaries = provider.catalogSummaries;
+    if (summaries.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('الكتالوج فارغ — أضف أصنافاً من شاشة الأصناف أولاً.'),
+        ),
+      );
+      return;
+    }
+    final query = TextEditingController();
+    final selected = await showModalBottomSheet<CatalogSummary>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheetState) {
+          final q = query.text.trim().toLowerCase();
+          final list = q.isEmpty
+              ? summaries
+              : summaries
+                  .where(
+                    (s) =>
+                        s.name.toLowerCase().contains(q) ||
+                        s.code.toLowerCase().contains(q) ||
+                        (s.record?.category ?? '').toLowerCase().contains(q) ||
+                        (s.record?.barcode ?? '').toLowerCase().contains(q),
+                  )
+                  .toList();
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.inventory_2_rounded,
+                          color: Color(0xFF0F766E)),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'اختيار صنف من الكتالوج',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(sheetCtx),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    controller: query,
+                    autofocus: true,
+                    onChanged: (_) => setSheetState(() {}),
+                    decoration: AppTheme.fieldOf(
+                      sheetCtx,
+                      'ابحث بالاسم أو الكود أو الباركود',
+                      icon: Icons.search_rounded,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (ctx, i) {
+                      final s = list[i];
+                      final price = s.lastPrice ?? s.record?.defaultPrice;
+                      return ListTile(
+                        leading: _CatalogPickThumb(summary: s, size: 44),
+                        title: Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          [
+                            if (s.code.isNotEmpty) 'رقم: ${s.code}',
+                            if (s.category.isNotEmpty) s.category,
+                            if (price != null) fmtMoney(price),
+                          ].join(' • '),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        onTap: () => Navigator.pop(sheetCtx, s),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    query.dispose();
+    if (selected == null) return;
+    // تطبيق الصنف المختار على السطر الحالي.
+    final price = selected.lastPrice ?? selected.record?.defaultPrice;
+    widget.editor.updateItem(
+      widget.item.id,
+      type: selected.name,
+      code: selected.code,
+      unitPrice: price,
+      unitPriceEmpty: price == null,
+    );
+    final item = widget.item;
+    _type.text = item.type;
+    _code.text = item.code;
+    if (price != null) {
+      _price.text = plainNum(price);
+    }
+    setState(() {});
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            price != null
+                ? 'تم جلب «${selected.name}» وسعره ${fmtMoney(price)}'
+                : 'تم جلب «${selected.name}» (بلا سعر افتراضي)',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   /// تحديث السعر مع فحص ذكي للانحراف عن السعر المعتاد.
@@ -447,6 +597,12 @@ class _ItemCardState extends State<ItemCard> {
                 TotalPill(label: 'الإجمالي', value: fmtMoney(item.lineTotal)),
                 const Spacer(),
                 IconButton(
+                  icon: const Icon(Icons.inventory_2_outlined, size: 20),
+                  tooltip: 'اختيار من الكتالوج (يجلب السعر تلقائياً)',
+                  color: const Color(0xFF0F766E),
+                  onPressed: _pickFromCatalog,
+                ),
+                IconButton(
                   icon: Icon(
                     _isTypePinned || _isPricePinned
                         ? Icons.push_pin
@@ -477,6 +633,80 @@ class _ItemCardState extends State<ItemCard> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// صورة مصغّرة لصنف في قائمة اختيار الكتالوج بمحرر الفاتورة.
+class _CatalogPickThumb extends StatefulWidget {
+  const _CatalogPickThumb({required this.summary, required this.size});
+
+  final CatalogSummary summary;
+  final double size;
+
+  @override
+  State<_CatalogPickThumb> createState() => _CatalogPickThumbState();
+}
+
+class _CatalogPickThumbState extends State<_CatalogPickThumb> {
+  File? _file;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(_CatalogPickThumb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.summary.imagePath != widget.summary.imagePath) {
+      _resolve();
+    }
+  }
+
+  Future<void> _resolve() async {
+    final path = widget.summary.imagePath;
+    if (path.isEmpty) {
+      if (mounted) setState(() => _file = null);
+      return;
+    }
+    final f = await ProductImageService.resolveFile(path);
+    if (mounted) setState(() => _file = f);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    if (_file != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.file(
+          _file!,
+          width: s,
+          height: s,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stack) => _fallback(s),
+        ),
+      );
+    }
+    return _fallback(s);
+  }
+
+  Widget _fallback(double s) {
+    return Container(
+      width: s,
+      height: s,
+      decoration: BoxDecoration(
+        color: const Color(0x1A12B886),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Icon(
+        Icons.inventory_2_rounded,
+        color: Color(0xFF0F766E),
+        size: 20,
       ),
     );
   }

@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 14;
+const int kDbVersion = 15;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1113,6 +1113,31 @@ Future<void> migrateToV13(DatabaseExecutor db, {required String nowIso}) async {
 Future<void> migrateToV14(DatabaseExecutor db, {required String nowIso}) async {
   if (!await _columnExists(db, 'expenses', 'cost_center_id')) {
     await db.execute('ALTER TABLE expenses ADD COLUMN cost_center_id INTEGER');
+  }
+  // الآنIso يُحفظ للاستخدام المستقبلي في توثيق الترحيل.
+  assert(nowIso.isNotEmpty);
+}
+
+/// ترحيل v15: كتالوج المنتجات بالصور — عمودان جديدان على جدول
+/// `catalog_items`:
+/// - `image_path`: مسار نسبي لصورة المنتج داخل مجلد صور التطبيق
+///   (سلسلة فارغة = بلا صورة). المسار النسبي يضمن بقاء الصورة صالحة
+///   عند نقل قاعدة البيانات بين الأجهزة أو استعادتها من نسخة احتياطية.
+/// - `category`: تصنيف الصنف (مجوهرات/ملابس/إلكترونيات...) لتسهيل
+///   التصفية والبحث في الكتالوج متعدد الأنشطة.
+///
+/// القواعد المحفوظة: إضافة فقط، قيم افتراضية آمنة، فحص وجود قبل
+/// الإضافة (idempotent)، لا مساس بأي صف قائم.
+Future<void> migrateToV15(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _columnExists(db, 'catalog_items', 'image_path')) {
+    await db.execute(
+      "ALTER TABLE catalog_items ADD COLUMN image_path TEXT NOT NULL DEFAULT ''",
+    );
+  }
+  if (!await _columnExists(db, 'catalog_items', 'category')) {
+    await db.execute(
+      "ALTER TABLE catalog_items ADD COLUMN category TEXT NOT NULL DEFAULT ''",
+    );
   }
   // الآنIso يُحفظ للاستخدام المستقبلي في توثيق الترحيل.
   assert(nowIso.isNotEmpty);

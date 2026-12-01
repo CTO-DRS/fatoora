@@ -24,6 +24,8 @@ class CatalogItemRecord {
     this.saleUnit = '',
     this.purchaseUnit = '',
     this.wholesalePrice,
+    this.imagePath = '',
+    this.category = '',
     this.createdAtIso,
     this.updatedAtIso,
   });
@@ -75,6 +77,13 @@ class CatalogItemRecord {
   /// سعر الجملة الافتراضي للعبوة الكبيرة.
   double? wholesalePrice;
 
+  /// مسار صورة المنتج نسبياً لمجلد صور التطبيق (فارغ = بلا صورة).
+  /// المسار النسبي يحفظ الصلاحية عند نقل قاعدة البيانات أو استعادتها.
+  String imagePath;
+
+  /// تصنيف الصنف (مجوهرات/ملابس/إلكترونيات...) — فارغ = غير مصنّف.
+  String category;
+
   String? createdAtIso;
   String? updatedAtIso;
 
@@ -94,6 +103,8 @@ class CatalogItemRecord {
     'sale_unit': saleUnit,
     'purchase_unit': purchaseUnit,
     'wholesale_price': wholesalePrice,
+    'image_path': imagePath,
+    'category': category,
     'created_at': createdAtIso ?? nowIso,
     'updated_at': nowIso,
   };
@@ -116,6 +127,8 @@ class CatalogItemRecord {
         saleUnit: '${map['sale_unit'] ?? ''}',
         purchaseUnit: '${map['purchase_unit'] ?? ''}',
         wholesalePrice: (map['wholesale_price'] as num?)?.toDouble(),
+        imagePath: '${map['image_path'] ?? ''}',
+        category: '${map['category'] ?? ''}',
         createdAtIso: map['created_at'] as String?,
         updatedAtIso: map['updated_at'] as String?,
       );
