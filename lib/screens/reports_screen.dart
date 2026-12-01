@@ -10,6 +10,8 @@ import '../models/invoice.dart';
 import '../models/journal.dart';
 import '../models/payment.dart';
 import '../intelligence/period_engine.dart';
+import '../inventory/inventory_models.dart';
+import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../utils/app_theme.dart';
@@ -19,8 +21,23 @@ import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
 import 'open_editor.dart';
+import 'purchase_edit_screen.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
+
+/// هدف اختيار من ورقة المطابقة الذكية (v0.3.9): إما غلاف فاتورة
+/// خفيف يفتح بالمحرر عبر `openEditor`، أو مستند مشتريات كامل من
+/// المزود نفسه يفتح بشاشة تحرير المشتريات (المسار الأم نفسه الذي
+/// تستخدمه شاشة المخزون) — لا مسار حفظ ثانٍ في الحالتين.
+class SmartMatchTarget {
+  const SmartMatchTarget.invoice(this.invoiceShell)
+      : purchase = null;
+
+  const SmartMatchTarget.purchase(this.purchase) : invoiceShell = null;
+
+  final InvoiceDoc? invoiceShell;
+  final PurchaseDoc? purchase;
+}
 
 /// مركز التقارير المحاسبية 2.0: أعمار الديون برسمها، ملخص الفترة
 /// بنطاقات جاهزة، وكشوف حساب العملاء — كلها قابلة للتصدير PDF.
@@ -94,10 +111,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return out;
   }
 
-  /// فتح ورقة المطابقة الذكية، وفتح المستند المختار في المحرر
-  /// عبر نقطة التفتيش المركزية — لا حفظ صامت.
+  /// فتح ورقة المطابقة الذكية، وفتح المستند المختار في محرره الأم:
+  /// فاتورة عبر نقطة التفتيش المركزية `openEditor`، ومشتريات عبر
+  /// شاشة تحرير المشتريات نفسها التي تفتحها شاشة المخزون — لا حفظ صامت.
   Future<void> _openSmartMatching() async {
-    final picked = await showModalBottomSheet<InvoiceDoc>(
+    final picked = await showModalBottomSheet<SmartMatchTarget>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -107,7 +125,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       builder: (_) => const _SmartMatchingSheet(),
     );
     if (picked == null || !mounted) return;
-    await openEditor(context, existing: picked);
+    final shell = picked.invoiceShell;
+    final purchase = picked.purchase;
+    if (shell != null) {
+      await openEditor(context, existing: shell);
+    } else if (purchase != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => PurchaseEditScreen(existing: purchase)),
+      );
+    }
   }
 
   @override
@@ -250,10 +276,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'وصلتك دفعة (تحويل بنكي مثلاً) ولا تعرف أي فاتورة '
-                    'مفتوحة تقابلها؟ أدخل المبلغ والملاحظة، ويرتّب لك '
-                    'المحرك المستندات المفتوحة حسب قوة المطابقة — '
-                    'والفتح للمحرر لتسجيل الدفعة بنفسك، لا حفظ تلقائي.',
+                    'وصلتك دفعة ولا تعرف أي مستند مفتوح تقابلها؟ سواء دفعة '
+                    'واردة من عميل أو مبلغ دفعته لمورد — أدخل المبلغ والملاحظة '
+                    'واختر الجهة، ويرتّب لك المحرك المستندات المفتوحة (الفواتير '
+                    'أو المشتريات) حسب قوة المطابقة — والفتح للمحرر لتسجيل '
+                    'الدفعة بنفسك، لا حفظ تلقائي.',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: scheme.onSurfaceVariant,
@@ -265,7 +292,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: FilledButton.tonalIcon(
                       onPressed: _openSmartMatching,
                       icon: const Icon(Icons.manage_search_rounded, size: 18),
-                      label: const Text('مطابقة ذكية لدفعة واردة'),
+                      label: const Text('مطابقة ذكية (مبيعات ومشتريات)'),
                     ),
                   ),
                 ],
@@ -1392,6 +1419,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   late String _currency;
+  MatchSide _side = MatchSide.sales;
   DateTime _date = DateTime.now();
   PaymentMatchingReport? _report;
   String? _inputError;
@@ -1409,19 +1437,48 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
     super.dispose();
   }
 
+  /// العملات المتاحة من المستندات المفتوحة بجهة المطابقة الحالية
+  /// + العملة الافتراضية دائماً.
   List<String> _currencyOptions() {
-    final docs = context.read<InvoicesProvider>().allInvoices;
     final set = <String>{_currency};
-    for (final d in docs) {
-      final c = d.currency.trim();
-      if (c.isNotEmpty) set.add(c);
+    if (_side == MatchSide.purchases) {
+      for (final p in context.read<InventoryProvider>().purchases) {
+        final c = p.currency.trim();
+        if (c.isNotEmpty) set.add(c);
+      }
+    } else {
+      for (final d in context.read<InvoicesProvider>().allInvoices) {
+        final c = d.currency.trim();
+        if (c.isNotEmpty) set.add(c);
+      }
     }
     return set.toList();
   }
 
-  /// المرشحون: الفواتير وإشعارات المدين غير المسددة فقط — الجرد
-  /// وعروض الأسعار لا تحمل دفعات، ولا تُمس بيانات أخرى.
+  /// المرشحون حسب جهة المطابقة:
+  /// - مبيعات: الفواتير وإشعارات المدين غير المسددة — الجرد وعروض
+  ///   الأسعار لا تحمل دفعات.
+  /// - مشتريات: مستندات المشتريات غير المسددة (المتبقي = الإجمالي
+  ///   − المدفوع، محسوباً في النموذج الأم نفسه) — اسم المورد هو
+  ///   الطرف، ورقم المستند PUR-XXXX.
   List<OpenDocCandidate> _candidates() {
+    if (_side == MatchSide.purchases) {
+      final purchases = context.read<InventoryProvider>().purchases;
+      return [
+        for (final p in purchases)
+          if (p.remaining > 0)
+            OpenDocCandidate(
+              id: p.id,
+              docNumber: p.docNumber.isEmpty ? 'مشتريات #${p.id}' : p.docNumber,
+              docTypeLabel: 'فاتورة مشتريات',
+              clientName: p.supplierName,
+              currency: p.currency,
+              remaining: p.remaining,
+              dateIso: p.dateIso,
+              refNumber: p.refNumber,
+            ),
+      ];
+    }
     final docs = context.read<InvoicesProvider>().allInvoices;
     return [
       for (final d in docs)
@@ -1458,7 +1515,13 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
       dateIso: _date.toIso8601String(),
       note: _noteCtrl.text.trim(),
     );
-    setState(() => _report = PaymentMatchingEngine.match(probe, _candidates()));
+    setState(
+      () => _report = PaymentMatchingEngine.match(
+        probe,
+        _candidates(),
+        side: _side,
+      ),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -1481,10 +1544,24 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
     return c.isEmpty ? '' : ' $c';
   }
 
-  /// فتح المستند المختار في المحرر: يُعاد غلاف خفيف بالمعرف فقط
-  /// وopenEditor يجلب المستند الكامل من قاعدة البيانات نفسها —
-  /// نفس نقطة التفتيش المركزية، بلا مسار حفظ ثانٍ.
+  /// فتح المستند المختار في محرره الأم: فاتورة بإعادة غلاف خفيف
+  /// بالمعرف فقط وopenEditor يجلبها من قاعدة البيانات نفسها،
+  /// ومشتريات بمستند المشتريات الكامل من المزود نفسه — المسار الأم
+  /// الوحيد في الحالتين، بلا مسار حفظ ثانٍ.
   void _openSuggestion(PaymentMatchSuggestion s) {
+    if (_side == MatchSide.purchases) {
+      final purchases = context.read<InventoryProvider>().purchases;
+      PurchaseDoc? target;
+      for (final p in purchases) {
+        if (p.id == s.doc.id) {
+          target = p;
+          break;
+        }
+      }
+      if (target == null) return; // غياب مفاجئ — لا فتح بلا مستند أم.
+      Navigator.of(context).pop(SmartMatchTarget.purchase(target));
+      return;
+    }
     final shell = InvoiceDoc(
       id: s.doc.id,
       docNumber: s.doc.docNumber,
@@ -1493,7 +1570,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
       clientName: s.doc.clientName,
       currency: s.doc.currency,
     );
-    Navigator.of(context).pop(shell);
+    Navigator.of(context).pop(SmartMatchTarget.invoice(shell));
   }
 
   @override
@@ -1513,14 +1590,41 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'مطابقة ذكية لدفعة واردة',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              Text(
+                _side == MatchSide.purchases
+                    ? 'مطابقة ذكية لدفعة دُفعت لمورد'
+                    : 'مطابقة ذكية لدفعة واردة من عميل',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
               const SizedBox(height: 4),
               Text(
                 'الاقتراح عرض فقط — التسجيل الفعلي من محرر المستند نفسه.',
                 style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 10),
+              SegmentedButton<MatchSide>(
+                segments: const [
+                  ButtonSegment(
+                    value: MatchSide.sales,
+                    icon: Icon(Icons.receipt_long_rounded, size: 16),
+                    label: Text('مبيعات'),
+                  ),
+                  ButtonSegment(
+                    value: MatchSide.purchases,
+                    icon: Icon(Icons.local_shipping_rounded, size: 16),
+                    label: Text('مشتريات'),
+                  ),
+                ],
+                selected: {_side},
+                onSelectionChanged: (sel) {
+                  if (sel.isNotEmpty && sel.first != _side) {
+                    setState(() {
+                      _side = sel.first;
+                      _report = null;
+                      _inputError = null;
+                    });
+                  }
+                },
               ),
               const SizedBox(height: 12),
               Row(
@@ -1578,9 +1682,11 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
               ),
               TextField(
                 controller: _noteCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'الملاحظة (اختياري — اسم العميل أو رقم الفاتورة)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: _side == MatchSide.purchases
+                      ? 'الملاحظة (اختياري — اسم المورد أو رقم مستند المشتريات)'
+                      : 'الملاحظة (اختياري — اسم العميل أو رقم الفاتورة)',
+                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
               ),
@@ -1658,7 +1764,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${s.doc.clientName} • المتبقي: '
+                              '${_side.partyLabel}: ${s.doc.clientName} • المتبقي: '
                                   '${fmtMoney(s.doc.remaining)}'
                                   '${_curSuffix(s.doc.currency)} • '
                                   'تاريخ: ${_fmtDate(s.doc.dateIso)}',

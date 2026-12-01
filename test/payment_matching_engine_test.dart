@@ -293,4 +293,77 @@ void main() {
       expect(r.suggestions.first.confidence, greaterThanOrEqualTo(0.80));
     });
   });
+
+  group('جهة المشتريات (v0.3.9)', () {
+    test('اسم المورد في الملاحظة يُذكر بصياغة المورد لا العميل', () {
+      final r = PaymentMatchingEngine.match(
+        probe(4000, note: 'حوالة لمؤسسة الصفوة'),
+        [doc(40, 'PUR-0001', 'مؤسسة الصفوة', 4000)],
+        side: MatchSide.purchases,
+      );
+      expect(r.suggestions, hasLength(1));
+      expect(
+        r.suggestions.first.reasons
+            .any((x) => x.contains('اسم المورد (مؤسسة الصفوة)')),
+        isTrue,
+      );
+      expect(
+        r.suggestions.first.reasons.any((x) => x.contains('اسم العميل')),
+        isFalse,
+      );
+    });
+
+    test('الدرجات نفسها حرفياً بين الجهتين — لا معادلة موازية', () {
+      const p = IncomingPaymentProbe(
+        amount: 1150,
+        currency: 'ر.س',
+        dateIso: '2026-11-20T00:00:00.000',
+        note: 'تحويل عن FTR-0001 شركة النور',
+      );
+      final sales = PaymentMatchingEngine.match(
+        p,
+        [doc(41, 'FTR-0001', 'شركة النور', 1150)],
+        side: MatchSide.sales,
+      );
+      final purch = PaymentMatchingEngine.match(
+        p,
+        [doc(41, 'FTR-0001', 'شركة النور', 1150)],
+        side: MatchSide.purchases,
+      );
+      expect(purch.suggestions, hasLength(sales.suggestions.length));
+      expect(
+        purch.suggestions.first.confidence,
+        sales.suggestions.first.confidence,
+      );
+      expect(purch.suggestions.first.doc.docNumber,
+          sales.suggestions.first.doc.docNumber);
+    });
+
+    test('الافتراضي مبيعات — الصياغة القديمة بلا انحدار', () {
+      final r = PaymentMatchingEngine.match(
+        probe(500, note: 'دفعة شركة النور'),
+        [doc(42, 'FTR-0005', 'شركة النور', 500)],
+      );
+      expect(r.suggestions, hasLength(1));
+      expect(
+        r.suggestions.first.reasons
+            .any((x) => x.contains('اسم العميل (شركة النور)')),
+        isTrue,
+      );
+    });
+
+    test('جهة المشتريات مع رقم مستند مشتريات في الملاحظة', () {
+      final r = PaymentMatchingEngine.match(
+        probe(2300, note: 'سداد PUR-0009'),
+        [doc(43, 'PUR-0009', 'شركة الخليج', 2300)],
+        side: MatchSide.purchases,
+      );
+      expect(r.suggestions, hasLength(1));
+      expect(
+        r.suggestions.first.reasons.any((x) => x.contains('PUR-0009')),
+        isTrue,
+      );
+      expect(r.suggestions.first.confidence, greaterThanOrEqualTo(0.80));
+    });
+  });
 }
