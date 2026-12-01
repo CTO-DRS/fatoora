@@ -158,6 +158,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyHidePreview = 'hideAppPreview';
   static const String _keyVoiceEnabled = 'voiceCommandsEnabled';
   static const String _keyVoiceContinuous = 'voiceContinuousEnabled';
+  static const String _keyVoiceWakeWord = 'voiceWakeWordEnabled';
   static const String _keyOnboardingStep = 'onboardingStep';
   static const String _keyOnboardingStarted = 'onboardingStarted';
   static const String _keyOnboardingDeferred = 'onboardingDeferred';
@@ -248,6 +249,9 @@ class SettingsProvider extends ChangeNotifier {
   bool _hideAppPreview = false;
   bool _voiceCommandsEnabled = true;
   bool _voiceContinuous = false;
+  /// بوابة كلمة السحرية للأوامر الصوتية — افتراضياً معطلة لأنها
+  /// تغيّر سلوك من يعتمد على الأمر المباشر.
+  bool _voiceWakeWord = false;
   /// إعدادات ختم الفاتورة الإلكترونية (ZATCA المرحلة الثانية):
   /// العنوان الضريبي للبائع وبيئة الإبلاغ.
   String _zatcaStreet = '';
@@ -295,6 +299,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get hideAppPreview => _hideAppPreview;
   bool get voiceCommandsEnabled => _voiceCommandsEnabled;
   bool get voiceContinuous => _voiceContinuous;
+  bool get voiceWakeWord => _voiceWakeWord;
   bool get settingsLoaded => _settingsLoaded;
   bool get hasExistingPreferences => _hasExistingPreferences;
   bool get onboardingStarted => _onboardingStarted;
@@ -419,6 +424,7 @@ class SettingsProvider extends ChangeNotifier {
       _hideAppPreview = prefs.getBool(_keyHidePreview) ?? false;
       _voiceCommandsEnabled = prefs.getBool(_keyVoiceEnabled) ?? true;
       _voiceContinuous = prefs.getBool(_keyVoiceContinuous) ?? false;
+      _voiceWakeWord = prefs.getBool(_keyVoiceWakeWord) ?? false;
       _zatcaStreet = prefs.getString(_keyZatcaStreet) ?? '';
       _zatcaBuildingNumber = prefs.getString(_keyZatcaBuilding) ?? '';
       _zatcaPlotIdentification = prefs.getString(_keyZatcaPlot) ?? '';
@@ -668,7 +674,11 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   /// تفضيلات الأوامر الصوتية (تُحفظ محلياً وتُطبّق في مركز الأوامر).
-  Future<void> updateVoiceOptions({bool? enabled, bool? continuous}) async {
+  Future<void> updateVoiceOptions({
+    bool? enabled,
+    bool? continuous,
+    bool? wakeWord,
+  }) async {
     var changed = false;
     if (enabled != null && enabled != _voiceCommandsEnabled) {
       _voiceCommandsEnabled = enabled;
@@ -678,12 +688,17 @@ class SettingsProvider extends ChangeNotifier {
       _voiceContinuous = continuous;
       changed = true;
     }
+    if (wakeWord != null && wakeWord != _voiceWakeWord) {
+      _voiceWakeWord = wakeWord;
+      changed = true;
+    }
     if (!changed) return;
     notifyListeners();
     if (enabled != null) await _set(_keyVoiceEnabled, _voiceCommandsEnabled);
     if (continuous != null) {
       await _set(_keyVoiceContinuous, _voiceContinuous);
     }
+    if (wakeWord != null) await _set(_keyVoiceWakeWord, _voiceWakeWord);
   }
 
   /// إعدادات قفل التطبيق.

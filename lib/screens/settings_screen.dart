@@ -1313,6 +1313,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               settings.updateVoiceOptions(continuous: value)
                         : null,
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.record_voice_over_rounded,
+                      color: scheme.primary,
+                    ),
+                    title: const Text(
+                      'بوابة كلمة السحرية «يا فاتورة»',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
+                    subtitle: const Text(
+                      'لا يمرّ أمر صوتي إلا إذا تضمن العبارة — يمنع ملء مركز '
+                      'الأوامر بكلام المحيط في الاستماع المستمر',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                    value: settings.voiceWakeWord,
+                    onChanged: settings.voiceCommandsEnabled
+                        ? (value) =>
+                              settings.updateVoiceOptions(wakeWord: value)
+                        : null,
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(

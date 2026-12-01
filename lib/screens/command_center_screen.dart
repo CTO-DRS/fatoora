@@ -9,6 +9,7 @@ import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../screens/open_editor.dart';
 import '../voice/voice_service.dart';
+import '../voice/wake_word_engine.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
 
@@ -38,6 +39,15 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
   bool _continuousVoice = false;
   bool _voiceEnabled = true;
 
+  // ---------- بوابة كلمة السحرية (v0.3.15) ----------
+  /// محرك البوابة النقي — العبارة الافتراضية «يا فاتورة».
+  final WakeWordEngine _wake = WakeWordEngine();
+  bool _wakeWordEnabled = false;
+
+  /// حالة موجهة للمستخدم بعد أمر صوتي رفضته البوابة أو مرّ منها
+  /// بأمر فارغ — تظهر تحت حقل البحث لحظة واحدة بدل الصمت التام.
+  String _wakeHint = '';
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +55,7 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
     final settings = context.read<SettingsProvider>();
     _voiceEnabled = settings.voiceCommandsEnabled;
     _continuousVoice = settings.voiceContinuous;
+    _wakeWordEnabled = settings.voiceWakeWord;
   }
 
   @override
@@ -56,17 +67,43 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
   }
 
   /// نص الأمر الصوتي المنجز يُعامل ككتابة حرفية: نفس المحلل ونفس البحث.
+  ///
+  /// بوابة كلمة السحرية (v0.3.15): عند تفعيلها لا يمرّ إلا النص الذي
+  /// يحوي العبارة (مثل «يا فاتورة أنشئ فاتورة لمحمد») — والأمر المسلّم
+  /// هو ما بعد العبارة؛ وما لا يحويها يُتجاهل مع توجيه عربي واضح.
   void _onVoiceCommand(String text) {
     if (!mounted) return;
-    // وضع الأمر الواحد: انتهت الجلسة — نطفئ مؤشر الاستماع.
-    // الوضع المستمر: سيستدعي onStateChange(listening) بعد إعادة البدء.
+    var commandText = text;
+    if (_wakeWordEnabled) {
+      final m = _wake.evaluate(text);
+      if (!m.matched) {
+        setState(() {
+          _partial = '';
+          _voiceState = VoiceState.idle;
+          _wakeHint =
+              'تجاهل: قل «${WakeWordEngine.defaultWakePhrase}» ثم أمرك — '
+              'لم أعثر على الكلمة في ما قلته.';
+        });
+        return;
+      }
+      commandText = m.commandText;
+      if (commandText.isEmpty) {
+        setState(() {
+          _partial = '';
+          _voiceState = VoiceState.idle;
+          _wakeHint = 'سمعت كلمة السحرية — قل أمرك الآن.';
+        });
+        return;
+      }
+    }
     setState(() {
       _partial = '';
       _voiceState = VoiceState.idle;
+      _wakeHint = '';
     });
-    _query.text = text;
+    _query.text = commandText;
     _query.selection = TextSelection.fromPosition(
-      TextPosition(offset: text.length),
+      TextPosition(offset: commandText.length),
     );
   }
 
@@ -82,6 +119,7 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
       return;
     }
     _partial = '';
+    _wakeHint = '';
     if (_continuousVoice) {
       final ok = await _voice.startContinuous(
         onCommand: _onVoiceCommand,
@@ -327,6 +365,68 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
                 ],
               ),
             ),
+            // بوابة كلمة السحرية: لا يمرّ أمر إلا إن بدأ بالعبارة —
+            // حماية من ملء الحقل بكلام المحيط في الوضع المستمر.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+              child: Row(
+                children: [
+                  Switch(
+                    value: _wakeWordEnabled,
+                    onChanged: _voiceEnabled
+                        ? (v) {
+                            setState(() {
+                              _wakeWordEnabled = v;
+                              if (!v) _wakeHint = '';
+                            });
+                            context.read<SettingsProvider>().updateVoiceOptions(
+                              wakeWord: v,
+                            );
+                          }
+                        : null,
+                  ),
+                  const Text(
+                    'كلمة السحرية «يا فاتورة»',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'لا يمرّ أمر إلا إذا بدأ بالعبارة — يحمي الوضع المستمر',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // توجيه البوابة: يظهر عند رفض أمر أو انتظار الأمر بعد العبارة.
+            if (_wakeHint.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.record_voice_over_rounded,
+                      size: 14,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _wakeHint,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
