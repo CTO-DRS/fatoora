@@ -2207,7 +2207,7 @@ class _SmartReportSheet extends StatelessWidget {
                 // تصدير PDF (v0.3.14): نفس التقرير المعروض إلى ملف
                 // بخط Amiri وهوية التطبيق — مسار المشاركة الأم نفسه
                 // المستخدم في تقرير الذكاء، لا حفظ صامت أبداً.
-                FilledButton.tonal.icon(
+                FilledButton.tonalIcon(
                   onPressed: () async {
                     final settings = context.read<SettingsProvider>();
                     final messenger = ScaffoldMessenger.of(context);
