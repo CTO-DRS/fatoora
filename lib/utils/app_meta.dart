@@ -6,7 +6,7 @@ class AppMeta {
   static const String appName = 'فاتورة';
 
   /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — التقرير الذكي الشامل.
-  static const String version = '0.3.17';
+  static const String version = '0.3.18';
 
   /// نص وصف قصير.
   static const String tagline =

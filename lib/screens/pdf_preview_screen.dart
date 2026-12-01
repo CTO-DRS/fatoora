@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/invoice.dart';
 import '../services/file_service.dart';
 import '../services/pdf_service.dart';
+import '../utils/share_message.dart';
 import '../services/settings_provider.dart';
 
 /// شاشة معاينة PDF داخل التطبيق — إصدار 2.2.
@@ -234,6 +235,11 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       await Printing.sharePdf(
         bytes: bytes,
         filename: PdfService.fileName(widget.doc),
+        subject: '${widget.doc.docType.label} ${widget.doc.docNumber}',
+        body: invoiceShareMessage(
+          widget.doc,
+          orgName: (widget.org ?? context.read<SettingsProvider>().org).name,
+        ),
       );
     } catch (_) {
       if (!mounted) return;
