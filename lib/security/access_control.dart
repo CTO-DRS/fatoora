@@ -351,6 +351,20 @@ class AccessSession extends ChangeNotifier {
     if (u.hasPin && pin.isNotEmpty) {
       final ok = await verifyUserPin(pin, u.pinHash);
       if (!ok) return 'رمز المستخدم غير صحيح';
+      // ترحيل كسول: إن كانت التجزئة قديمة (SHA-256) أعِد تجزئتها بـ PBKDF2.
+      if (AppLockService.isLegacyPinHash(u.pinHash)) {
+        try {
+          final upgraded = await hashUserPin(pin);
+          final migrated = u.copyWith(pinHash: upgraded);
+          await _repo.update(migrated);
+          _users = [
+            for (final old in _users)
+              if (old.id == u.id) migrated.copyWith(id: u.id) else old,
+          ];
+        } catch (_) {
+          // الترقية اختيارية — لا توقف التبديل.
+        }
+      }
     }
     _current = u;
     await _repo.touch(userId, nowIso());

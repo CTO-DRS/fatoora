@@ -229,6 +229,16 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
       ),
     );
     if (entered != null && mounted) {
+      // ترحيل كسول لقفل التطبيق العام: إن كانت التجزئة قديمة (SHA-256)
+      // أعِد تجزئتها بـ PBKDF2 بعد التحقق الناجح.
+      if (AppLockService.isLegacyPinHash(settings.appLockPinHash)) {
+        try {
+          final upgraded = await AppLockService.hashPin(entered);
+          await settings.updateAppLock(pinHash: upgraded);
+        } catch (_) {
+          // الترقية اختيارية — لا توقف الفتح.
+        }
+      }
       setState(() => _locked = false);
     }
   }

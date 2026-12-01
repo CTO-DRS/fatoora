@@ -1,9 +1,19 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/security/app_lock.dart';
 import 'package:fatoora/security/crypto_service.dart';
 import 'package:fatoora/services/file_service.dart';
+
+/// يعيد بناء تجزئة SHA-256 القديمة `<saltHex>:<hashHex>` المطابقة للخوارزمية
+/// قبل الترحيل إلى PBKDF2 (للتحقق من التوافق الخلفي).
+Future<String> _legacySha256(String saltHex, String pin) async {
+  final digest = await Sha256().hash(utf8.encode('$saltHex:$pin'));
+  final hex = digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '$saltHex:$hex';
+}
 
 void main() {
   group('خدمة التشفير AES-256-GCM', () {
@@ -59,9 +69,11 @@ void main() {
   });
 
   group('قفل التطبيق', () {
-    test('تجزئة PIN مع ملح والتحقق', () async {
+    test('تجزئة PIN بـ PBKDF2 والتحقق', () async {
       final hash = await AppLockService.hashPin('1234');
-      expect(hash.contains(':'), true);
+      expect(hash.startsWith('pbkdf2\$210000\$'), true,
+          reason: 'صيغة PBKDF2 الحديثة');
+      expect(hash.contains('\$'), true);
       expect(await AppLockService.verifyPin('1234', hash), true);
       expect(await AppLockService.verifyPin('4321', hash), false);
       expect(await AppLockService.verifyPin('1234', 'malformed'), false);
@@ -71,6 +83,38 @@ void main() {
       final a = await AppLockService.hashPin('9999', saltHex: 'abcd1234abcd1234');
       final b = await AppLockService.hashPin('9999', saltHex: 'abcd1234abcd1234');
       expect(a, b);
+    });
+
+    test('كل تجزئة بملح عشوائي تعطي ناتجاً مختلفاً', () async {
+      final a = await AppLockService.hashPin('1234');
+      final b = await AppLockService.hashPin('1234');
+      expect(a, isNot(b));
+    });
+
+    test('توافق خلفي: التحقق من تجزئة SHA-256 قديمة', () async {
+      // نبني تجزئة قديمة فعلياً عبر خوارزمية SHA-256 القديمة المعادلة.
+      final real = await _legacySha256('0001020304050607', '1234');
+      expect(await AppLockService.verifyPin('1234', real), true);
+      expect(await AppLockService.verifyPin('4321', real), false);
+      expect(AppLockService.isLegacyPinHash(real), isTrue);
+    });
+
+    test('isLegacyPinHash يميّز القديم عن PBKDF2', () async {
+      final modern = await AppLockService.hashPin('1234');
+      expect(AppLockService.isLegacyPinHash(modern), isFalse);
+      const legacy = 'salt:hash';
+      expect(AppLockService.isLegacyPinHash(legacy), isTrue);
+      expect(AppLockService.isLegacyPinHash(''), isFalse);
+    });
+
+    test('الترحيل الكسول: تجزئة قديمة تُعاد بـ PBKDF2 بعد التحقق', () async {
+      final legacy = await _legacySha256('aabbccdd11223344', '4321');
+      expect(AppLockService.isLegacyPinHash(legacy), isTrue);
+      expect(await AppLockService.verifyPin('4321', legacy), true);
+      // إعادة التجزئة تنتج صيغة PBKDF2.
+      final upgraded = await AppLockService.hashPin('4321');
+      expect(AppLockService.isLegacyPinHash(upgraded), isFalse);
+      expect(await AppLockService.verifyPin('4321', upgraded), true);
     });
 
     test('قوة PIN', () {
