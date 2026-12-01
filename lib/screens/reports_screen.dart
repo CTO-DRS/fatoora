@@ -15,7 +15,9 @@ import '../intelligence/alert_center_engine.dart';
 import '../intelligence/intelligence_engine.dart';
 import '../intelligence/payment_allocation_engine.dart';
 import '../intelligence/payment_matching_engine.dart';
+import '../intelligence/profit_dashboard_engine.dart';
 import '../intelligence/smart_report_engine.dart';
+import '../intelligence/vat_report_engine.dart';
 import '../models/invoice.dart';
 import '../models/journal.dart';
 import '../models/payment.dart';
@@ -24,6 +26,7 @@ import '../inventory/inventory_models.dart';
 import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
+import '../services/vat_report_export_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/charts.dart';
@@ -60,6 +63,7 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   PeriodRange _range = PeriodRange.thisMonth;
+  PeriodRange _vatRange = PeriodRange.thisMonth;
   String? _statementCustomer;
 
   // ---------- ميزان المراجعة (جديد 2.1.1) ----------
@@ -189,6 +193,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
     final aging = AgingEngine.build(docs);
     final period = PeriodEngine.build(docs, range: _range);
+    final purchases = context.read<InventoryProvider>().purchases;
+    final vatReport = VatReportEngine.build(
+      invoices: docs,
+      purchases: purchases,
+      range: _vatRange,
+    );
+    final catalog = context.read<InvoicesProvider>().catalogRecords;
+    final profitDashboard = ProfitDashboardEngine.build(
+      invoices: docs,
+      costResolver: ProfitDashboardEngine.catalogResolver(catalog),
+    );
     final customers = _customerNames(docs);
     if (_statementCustomer == null && customers.isNotEmpty) {
       _statementCustomer = customers.first;
@@ -427,6 +442,52 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     cur,
                   ),
                 ),
+            const SizedBox(height: 8),
+
+            // ---------- تقرير ضريبة القيمة المضافة (تصدير للمحاسب) ----------
+            SectionHeader(
+              title: 'تقرير ضريبة القيمة المضافة',
+              icon: Icons.receipt_long_rounded,
+              actionLabel: 'تصدير CSV',
+              onAction: () => _exportVatCsv(),
+            ),
+            const SizedBox(height: 10),
+            FilterPills<PeriodRange>(
+              selected: _vatRange,
+              onSelect: (v) => setState(() => _vatRange = v),
+              items: const [
+                (
+                  PeriodRange.thisMonth,
+                  'هذا الشهر',
+                  Icons.calendar_view_month_rounded,
+                ),
+                (
+                  PeriodRange.lastMonth,
+                  'الشهر الماضي',
+                  Icons.calendar_today_rounded,
+                ),
+                (PeriodRange.last30, '30 يوم', Icons.date_range_rounded),
+                (
+                  PeriodRange.last90,
+                  'ربع سنوي',
+                  Icons.calendar_view_week_rounded,
+                ),
+                (
+                  PeriodRange.thisYear,
+                  'هذه السنة',
+                  Icons.calendar_view_day_rounded,
+                ),
+                (PeriodRange.all, 'الكل', Icons.all_inclusive_rounded),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _vatReportCard(context, vatReport),
+            const SizedBox(height: 20),
+
+            // ---------- لوحة الأرباح ----------
+            SectionHeader(title: 'لوحة الأرباح', icon: Icons.trending_up_rounded),
+            const SizedBox(height: 10),
+            _profitDashboardCard(context, profitDashboard),
             const SizedBox(height: 8),
 
             // ---------- ميزان المراجعة (جديد 2.1.1) ----------
@@ -1394,6 +1455,231 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ],
       ),
     );
+  }
+
+  /// بطاقة لوحة الأرباح: الإجماليات + أعلى الأصناف ربحاً + الخاسرة.
+  Widget _profitDashboardCard(BuildContext context, ProfitDashboard dashboard) {
+    final scheme = Theme.of(context).colorScheme;
+    const teal = Color(0xFF0F766E);
+    const accent = Color(0xFF12B886);
+    if (dashboard.isEmpty) {
+      return SoftCard(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Center(
+            child: Text(
+              'لا توجد مبيعات بالتكلفة المعروفة لعرض الأرباح',
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+      );
+    }
+    return SoftCard(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.trending_up_rounded, color: teal, size: 20),
+                const SizedBox(width: 8),
+                const Text('الربح الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'هامش ${(dashboard.totalMargin * 100).toStringAsFixed(1)}%',
+                    style: const TextStyle(color: teal, fontWeight: FontWeight.bold, fontSize: 12.5),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _vatRowLine('الإيراد', dashboard.totalRevenue, '', scheme.onSurface),
+            _vatRowLine('التكلفة', dashboard.totalCost, '', scheme.onSurfaceVariant),
+            _vatRowLine('صافي الربح', dashboard.totalProfit, '', dashboard.totalProfit >= 0 ? accent : scheme.error, bold: true),
+            if (dashboard.unknownCostRevenue > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'إيراد بلا تكلفة معروفة: ${fmtMoney(dashboard.unknownCostRevenue)}',
+                  style: TextStyle(fontSize: 11.5, color: scheme.tertiary),
+                ),
+              ),
+            const SizedBox(height: 12),
+            Text('الأصناف الأعلى ربحاً', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.onSurface)),
+            const SizedBox(height: 6),
+            for (final r in dashboard.rows.take(5))
+              _profitRowLine(r, accent),
+            if (dashboard.losses.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(Icons.trending_down_rounded, size: 16, color: scheme.error),
+                  const SizedBox(width: 6),
+                  Text('أصناف خاسرة (${dashboard.losses.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.error)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (final r in dashboard.losses.take(5))
+                _profitRowLine(r, scheme.error),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _profitRowLine(ProductProfitRow r, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(r.name, style: const TextStyle(fontSize: 12.5)),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'ربح ${fmtMoney(r.profit)}',
+              style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.end,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'هامش ${(r.margin * 100).toStringAsFixed(0)}%',
+              style: TextStyle(fontSize: 12, color: color),
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// بطاقة تقرير ضريبة القيمة المضافة: صف لكل عملة + الإجماليات.
+  Widget _vatReportCard(BuildContext context, VatReport report) {
+    final scheme = Theme.of(context).colorScheme;
+    const teal = Color(0xFF0F766E);
+    const accent = Color(0xFF12B886);
+    if (report.isEmpty) {
+      return SoftCard(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Center(
+            child: Text(
+              'لا توجد حركات خاضعة للضريبة في هذه الفترة',
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+      );
+    }
+    return SoftCard(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.receipt_long_rounded, color: teal, size: 20),
+                const SizedBox(width: 8),
+                const Text(
+                  'ضريبة المخرجات والمدخلات',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: teal.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'الصافي المستحق: ${fmtMoney(report.totalPayable)}',
+                    style: const TextStyle(color: teal, fontWeight: FontWeight.bold, fontSize: 12.5),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            for (final r in report.rows) ...[
+              _vatRowLine('صافي المبيعات', r.salesNet, r.currency, scheme.onSurface),
+              _vatRowLine('ضريبة المخرجات (+)', r.outputVat, r.currency, accent),
+              _vatRowLine('صافي المشتريات', r.purchasesNet, r.currency, scheme.onSurface),
+              _vatRowLine('ضريبة المدخلات (−)', r.inputVat, r.currency, scheme.onSurfaceVariant),
+              const Divider(height: 14),
+              _vatRowLine('المستحق ${r.currency}', r.payable, r.currency, teal, bold: true),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _vatRowLine(String label, double amount, String currency, Color color, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.bold : FontWeight.normal),
+            ),
+          ),
+          Text(
+            '${fmtMoney(amount)}${currency.isEmpty ? '' : ' $currency'}',
+            style: TextStyle(
+              fontSize: 13,
+              color: color,
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportVatCsv() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final docs = context.read<InvoicesProvider>().allInvoices;
+    final purchases = context.read<InventoryProvider>().purchases;
+    final report = VatReportEngine.build(
+      invoices: docs,
+      purchases: purchases,
+      range: _vatRange,
+    );
+    if (report.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('لا توجد بيانات ضريبية لتصديرها')),
+      );
+      return;
+    }
+    try {
+      final path = await exportVatReportCsv(report);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('تم حفظ تقرير الضريبة في: $path'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر تصدير تقرير الضريبة')),
+      );
+    }
   }
 
   Widget _periodCard(BuildContext context, PeriodStats s, String cur) {

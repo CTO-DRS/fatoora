@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../models/invoice.dart';
 import '../services/file_service.dart';
+import '../services/payment_qr_pdf_service.dart';
+import '../services/payment_qr_service.dart';
 import '../services/pdf_service.dart';
 import '../utils/share_message.dart';
 import '../services/settings_provider.dart';
@@ -248,6 +250,31 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     }
   }
 
+  /// مشاركة رمز دفع QR (PDF صفحة واحدة) يسهّل على العميل إتمام السداد.
+  Future<void> _sharePaymentQr() async {
+    final doc = widget.doc;
+    if (doc.docType != DocType.invoice && doc.docType != DocType.quotation) {
+      return;
+    }
+    final org = widget.org ?? context.read<SettingsProvider>().org;
+    try {
+      final bytes =
+          await PaymentQrPdfService.buildPaymentQrPdf(doc, org: org);
+      final data = Uint8List.fromList(bytes);
+      await Printing.sharePdf(
+        bytes: data,
+        filename: PaymentQrPdfService.fileName(doc),
+        subject: 'رمز دفع ${doc.docNumber}',
+        body: PaymentQrService.paymentShareMessage(doc, orgName: org.name),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر توليد رمز الدفع')),
+      );
+    }
+  }
+
   Future<void> _save() async {
     final bytes = _bytes;
     if (bytes == null) return;
@@ -396,6 +423,16 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                     _currentPage < _pageCount - 1,
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              // زر رمز الدفع (إضافة — لا تغيّر تصميم زرّي الحفظ والمشاركة).
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _bytes == null ? null : _sharePaymentQr,
+                  icon: const Icon(Icons.qr_code_2_rounded),
+                  label: const Text('مشاركة رمز دفع QR'),
+                ),
               ),
               const SizedBox(height: 8),
               // أزرار الحفظ والمشاركة.
