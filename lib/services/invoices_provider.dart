@@ -227,28 +227,28 @@ class InvoicesProvider extends ChangeNotifier {
 
   /// حفظ بيانات تواصل عميل ثم تحديث السجل.
   Future<bool> saveCustomer(CustomerRecord customer) async {
-    final ok = await _db.saveCustomer(customer);
+    final ok = await _db.guardWrite(() => _db.saveCustomer(customer));
     if (ok) await reloadRegistries();
     return ok;
   }
 
   /// حذف سجل عميل (لا يحذف مستنداته).
   Future<bool> deleteCustomerRecord(int id) async {
-    final ok = await _db.deleteCustomer(id);
+    final ok = await _db.guardWrite(() => _db.deleteCustomer(id));
     if (ok) await reloadRegistries();
     return ok;
   }
 
   /// حفظ صنف في الكتالوج ثم تحديث السجل.
   Future<bool> saveCatalogItem(CatalogItemRecord item) async {
-    final ok = await _db.saveCatalogItem(item);
+    final ok = await _db.guardWrite(() => _db.saveCatalogItem(item));
     if (ok) await reloadRegistries();
     return ok;
   }
 
   /// حذف صنف من الكتالوج.
   Future<bool> deleteCatalogItem(int id) async {
-    final ok = await _db.deleteCatalogItem(id);
+    final ok = await _db.guardWrite(() => _db.deleteCatalogItem(id));
     if (ok) await reloadRegistries();
     return ok;
   }
@@ -265,7 +265,7 @@ class InvoicesProvider extends ChangeNotifier {
   /// حذف مستند. يعيد true عند النجاح.
   Future<bool> deleteInvoice(int id) async {
     try {
-      await _db.deleteInvoice(id);
+      await _db.guardWrite(() => _db.deleteInvoice(id));
       _invoices.removeWhere((e) => e.id == id);
       notifyListeners();
       return true;
@@ -306,7 +306,7 @@ class InvoicesProvider extends ChangeNotifier {
         createdAtIso: nowIso(),
         updatedAtIso: nowIso(),
       );
-      final id = await _db.saveInvoice(note);
+      final id = await _db.guardWrite(() => _db.saveInvoice(note));
       note.id = id;
       await load();
       return note;
@@ -321,7 +321,7 @@ class InvoicesProvider extends ChangeNotifier {
       final full = await _db.getInvoice(src.id!);
       if (full == null) return false;
       full.isDraft = false;
-      await _db.saveInvoice(full);
+      await _db.guardWrite(() => _db.saveInvoice(full));
       await load();
       return true;
     } catch (_) {
@@ -368,7 +368,7 @@ class InvoicesProvider extends ChangeNotifier {
           continue;
         }
         for (final day in r.due) {
-          await _db.saveInvoice(
+          await _db.guardWrite(() => _db.saveInvoice(
             InvoiceDoc(
               docNumber: '',
               docType: DocType.invoice,
@@ -383,7 +383,7 @@ class InvoicesProvider extends ChangeNotifier {
               createdAtIso: nowIso(),
               updatedAtIso: nowIso(),
             ),
-          );
+          ));
           created++;
         }
         await _db.updateRecurringRun(
@@ -421,7 +421,7 @@ class InvoicesProvider extends ChangeNotifier {
         createdAtIso: nowIso(),
         updatedAtIso: nowIso(),
       );
-      await _db.saveInvoice(copy);
+      await _db.guardWrite(() => _db.saveInvoice(copy));
       await load();
       return copy;
     } catch (_) {

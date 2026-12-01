@@ -62,7 +62,25 @@ jobs:
         run: flutter test
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          # إعادة المحاولة حتى 3 مرات لمعالجة فشل تنزيل NDK/SDK العابر
+          # (Error reading Zip content) الذي يحدث أحياناً على runners العامة.
+          for attempt in 1 2 3; do
+            echo "::group::محاولة بناء APK #$attempt"
+            if flutter build apk --release; then
+              echo "::endgroup::"
+              echo "✓ نجح البناء في المحاولة #$attempt"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::فشل البناء في المحاولة #$attempt — إعادة المحاولة..."
+            # تنظيف مخرجات البناء الفاشلة قبل المحاولة التالية.
+            flutter clean || true
+            flutter pub get || true
+            sleep 5
+          done
+          echo "::error::فشل بناء APK بعد 3 محاولات."
+          exit 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

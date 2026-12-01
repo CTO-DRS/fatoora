@@ -327,3 +327,88 @@
 ### البنود التالية
 الدفعة 6: المخزون — أكثر المنتجات مبيعاً، تنبيه النقص، وتوقع إعادة الطلب
 بحسب رقم الموديل.
+
+---
+
+## إصلاحات ما بعد الدفعة 5 — متعدد المتاجر والدرزن وCI (2026-12-01)
+
+خمس إصلاحات مطلوبة بعد مراجعة الدفعات 1–5، كل واحدة مختبرة ومرفوعة.
+
+### الإصلاح 1: عزل إعدادات كل متجر في SharedPreferences
+- **المشكلة:** إعدادات المتجر (اسم المنشأة/الرقم الضريبي/الشعار/الألوان/
+  القوالب/عنوان ZATCA) كانت محفوظة في مفاتيح SharedPreferences مشتركة،
+  فتختلط بين المتاجر رغم عزل قواعد البيانات.
+- **الحل:** `SettingsProvider` يُسمّي المفاتيح الخاصة بالمتجر ببادئة
+  `<storeId>__` (مثل `branchA__orgName`). المفاتيح العامة (قفل التطبيق/
+  الأوامر الصوتية/النسخ التلقائي) تبقى مشتركة على مستوى الجهاز.
+- **توافق خلفي:** المتجر الافتراضي يقرأ المفاتيح القديمة غير المُسمّاة
+  عند غياب المُسمّاة (ترحيل كسلي آمن).
+- الملفات: `lib/services/settings_provider.dart` (activeStoreId + _ps/_psStr/
+  _psInt/_psBool/_psDbl + _perStoreBases + توجيه load()/_set/readAutoBackupStartupState).
+  `lib/services/store_profile_service.dart` (init/switchTo تضبط
+  SettingsProvider.activeStoreId).
+
+### الإصلاح 2: deleteProfile يحذف ملف قاعدة المتجر
+- **المشكلة:** حذف متجر يزيله من القائمة لكن يترك `fatoora_<id>.db`
+  (و WAL/SHM) على الجهاز — بيانات خاصة تبقى.
+- **الحل:** `StoreProfileService.deleteProfile` يستدعي `_deleteStoreDatabase`
+  التي تحذف `fatoora_<id>.db` وملفات `-wal`/`-shm` المرافقة (اجتهادي).
+- الملفات: `lib/services/store_profile_service.dart`.
+
+### الإصلاح 3: منع تبديل المتجر أثناء عملية كتابة جارية
+- **المشكلة:** التبديل أثناء كتابة غير مكتملة قد يغلق القاعدة وتُفقد
+  البيانات أو تُكتب على قاعدة مغلقة.
+- **الحل:** `DbHelper.guardWrite(op)` يرفع عدّاد `_activeWrites` أثناء
+  الكتابة. `switchStore` يرمي `StateError` إن `_activeWrites > 0`.
+  `StoreProfileService.switchTo` يرمي `StoreSwitchBusyException`.
+  الورقة `StoreSwitcherSheet` تلتقطه وتُظهر رسالة "انتظر ثم أعد المحاولة".
+- غُلّفت كل نقاط الكتابة الرئيسية في `InvoicesProvider` (saveInvoice/
+  deleteInvoice/saveCatalogItem/deleteCatalogItem/saveCustomer/
+  deleteCustomer/...) و`InventoryProvider` (savePurchase/deletePurchase/
+  adjustTo/addOpeningStock/saveStockSettings) بـ `guardWrite`.
+- الملفات: `lib/database/db_helper.dart`، `lib/services/invoices_provider.dart`،
+  `lib/services/inventory_provider.dart`، `lib/services/store_profile_service.dart`،
+  `lib/screens/store_switcher_sheet.dart`.
+
+### الإصلاح 4: النسخ الاحتياطي يحمل اسم قاعدة المتجر النشط
+- **المشكلة:** النسخة الاحتياطية لا توثّق مصدرها، فلا تُعرف أي متجر جاءت
+  منه عند الاستعادة — خطر خلط البيانات بين المتاجر.
+- **الحل:** `buildFullBackupJson` يضمّن `database_name` و `store_id`.
+  `BackupData` يحمل `sourceDatabaseName`/`sourceStoreId` و getter
+  `isFromDifferentStore` لتنبيه المستخدم عند الاستعادة في متجر مختلف.
+  النسخ القديمة بلا store_id: `isFromDifferentStore` خاطئ (لا نعرف المصدر).
+- الملفات: `lib/services/backup_service.dart`، `lib/database/db_helper.dart`
+  (getter عام `activeStoreDatabaseName`).
+
+### الإصلاح 5: خلل الدرزن fromTotalPieces بمجموع كسري
+- **المشكلة:** `fromTotalPieces(11.6)` كان يعطي 0 درزن + 12 حبة (round(11.6)=12
+  دون ترحيل) بدل درزن واحد.
+- **الحل:** تطبيع الترحيل: إذا بلغت الحبات الإضافية 12 (بسبب التقريب)
+  تُرحّل إلى درزن كامل. 11.6 → 1 درزن + 0. 23.6 → 2 درزن + 0.
+- الملفات: `lib/commerce/dozen_pricing_engine.dart`.
+
+### الإصلاح 6: CI Build release APK — إعادة المحاولة للفشل العابر
+- **المشكلة:** خطوة "Build release APK" في commit eb156c3 فشلت بـ
+  `Error reading Zip content` أثناء تنزيل NDK (فشل بنية تحتية عابر على
+  runner GitHub) — ليس خطأ في الكود.
+- **الحل:** خطوة البناء تُعيد المحاولة حتى 3 مرات مع `flutter clean`+
+  `pub get` بين المحاولات لمعالجة فساد تنزيل NDK/SDK.
+- الملفات: `.github/workflows/build_apk.yml`.
+
+### الاختبارات (25 جديدة، المجموع 821)
+- `test/store_settings_isolation_test.dart` (9): عزل المفاتيح المُسمّاة،
+  توافق خلفي للمتجر الافتراضي، المفاتيح العامة مشتركة، العملة/القالب/ZATCA
+  خاصة، activeStoreDatabaseName.
+- `test/store_write_lock_and_delete_test.dart` (8): guardWrite يرفع/ينقص
+  العدّاد، ينقص عند الفشل، switchStore يرفض أثناء كتابة، switchTo يرمي
+  StoreSwitchBusyException، deleteProfile يحذف fatoora_<id>.db وWAL/SHM،
+  يرفض حذف الافتراضي/النشط.
+- `test/backup_store_name_test.dart` (4): buildFullBackupJson يضمّن
+  database_name/store_id، parseBackup يستخرجهما، isFromDifferentStore،
+  نسخة قديمة بلا store_id.
+- `test/dozen_pricing_test.dart` (+4): 11.6→1درزن، 23.6→2درزن، 11.4→11حبة،
+  24.5→2درزن+1حبة.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 821 ناجح (796 الأساس + 25 جديدة).

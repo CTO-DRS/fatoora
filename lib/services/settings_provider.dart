@@ -180,6 +180,69 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyAutoBackupLastRunPath = 'autoBackupLastRunPath';
   static const String _keyAutoBackupLastRunMsg = 'autoBackupLastRunMsg';
 
+  // ---------- عزل إعدادات المتجر ----------
+  /// معرّف المتجر النشط — يحدد نطاق مفاتيح SharedPreferences للإعدادات
+  /// الخاصة بالمتجر (هوية المنشأة/الرقم الضريبي/الشعار/الألوان/القوالب/
+  /// عنوان ZATCA). 'default' يستخدم المفاتيح القديمة (توافق خلفي) مع
+  /// ترحيل كسول للمفاتيح المُسمّاة. تُضبط من StoreProfileService.init().
+  static String activeStoreId = 'default';
+
+  /// المفاتيح الخاصة بالمتجر (هوية العمل) — تُعزل لكل متجر في SharedPreferences.
+  static const Set<String> _perStoreBases = {
+    _keyName, _keyPhone, _keyAddress, _keyVat, _keyEmail, _keyWebsite,
+    _keyLogoPath, _keyCurrency, _keyTemplate, _keyPaperSize, _keyHeaderColor,
+    _keySecondaryColor, _keyA4Margin, _keyThermalMargin, _keyFontScale,
+    _keyShowUnit, _keyShowWholesale, _keyShowNotes, _keyShowPayments,
+    _keyDigitStyle, _keyZatcaStreet, _keyZatcaBuilding, _keyZatcaPlot,
+    _keyZatcaDistrict, _keyZatcaCity, _keyZatcaPostal, _keyZatcaRegion,
+    _keyZatcaEnvironment,
+  };
+
+  /// يبني مفتاح SharedPreferences مُسمّى باسم المتجر النشط.
+  static String _ps(String base) => '${activeStoreId}__$base';
+
+  /// قراءة نصية بمفتاح مُسمّى للمتجر، مع تراجع للمفتاح القديم للمتجر الافتراضي
+  /// (توافق خلفي: بيانات المتجر الافتراضي محفوظة بمفاتيح غير مُسمّاة قبل هذا التحديث).
+  static String? _psStr(SharedPreferences p, String base) {
+    final v = p.getString(_ps(base));
+    if (v != null) return v;
+    if (activeStoreId == 'default' && _perStoreBases.contains(base)) {
+      return p.getString(base);
+    }
+    return null;
+  }
+
+  static int? _psInt(SharedPreferences p, String base) {
+    final v = p.getInt(_ps(base));
+    if (v != null) return v;
+    if (activeStoreId == 'default' && _perStoreBases.contains(base)) {
+      return p.getInt(base);
+    }
+    return null;
+  }
+
+  static bool? _psBool(SharedPreferences p, String base) {
+    final v = p.getBool(_ps(base));
+    if (v != null) return v;
+    if (activeStoreId == 'default' && _perStoreBases.contains(base)) {
+      return p.getBool(base);
+    }
+    return null;
+  }
+
+  static double? _psDbl(SharedPreferences p, String base) {
+    final v = p.getDouble(_ps(base));
+    if (v != null) return v;
+    if (activeStoreId == 'default' && _perStoreBases.contains(base)) {
+      return p.getDouble(base);
+    }
+    return null;
+  }
+
+  /// جسر اختباري: قراءة نصية بمفتاح مُسمّى للمتجر النشط (للاختبارات فقط).
+  static String? testReadString(SharedPreferences p, String base) =>
+      _psStr(p, base);
+
   static const Set<String> _existingPreferenceKeys = {
     _keyName,
     _keyPhone,
@@ -370,7 +433,7 @@ class SettingsProvider extends ChangeNotifier {
         ),
         lastRunIso: prefs.getString(_keyAutoBackupLastRunIso),
         defaultCurrency:
-            prefs.getString(_keyCurrency) ??
+            _psStr(prefs, _keyCurrency) ??
             CurrencyCatalog.defaultCurrency.symbol,
       );
     } catch (_) {
@@ -388,9 +451,15 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _hasExistingPreferences = prefs.getKeys().any(
-        _existingPreferenceKeys.contains,
-      );
+      _hasExistingPreferences = prefs.getKeys().any((k) {
+        if (_existingPreferenceKeys.contains(k)) return true;
+        // مفاتيح مُسمّاة باسم المتجر (مثل default__orgName) — تُعد موجودة.
+        if (k.startsWith('${activeStoreId}__')) {
+          final base = k.substring(activeStoreId.length + 2);
+          return _perStoreBases.contains(base);
+        }
+        return false;
+      });
       _onboardingStep = (prefs.getInt(_keyOnboardingStep) ?? 0)
           .clamp(0, 3)
           .toInt();
@@ -398,35 +467,35 @@ class SettingsProvider extends ChangeNotifier {
       _onboardingDeferred = prefs.getBool(_keyOnboardingDeferred) ?? false;
       _onboardingCompleted = prefs.getBool(_keyOnboardingCompleted) ?? false;
       _org = OrgInfo(
-        name: prefs.getString(_keyName) ?? '',
-        phone: prefs.getString(_keyPhone) ?? '',
-        address: prefs.getString(_keyAddress) ?? '',
-        vatNumber: prefs.getString(_keyVat) ?? '',
-        email: prefs.getString(_keyEmail) ?? '',
-        website: prefs.getString(_keyWebsite) ?? '',
-        logoPath: prefs.getString(_keyLogoPath) ?? '',
+        name: _psStr(prefs, _keyName) ?? '',
+        phone: _psStr(prefs, _keyPhone) ?? '',
+        address: _psStr(prefs, _keyAddress) ?? '',
+        vatNumber: _psStr(prefs, _keyVat) ?? '',
+        email: _psStr(prefs, _keyEmail) ?? '',
+        website: _psStr(prefs, _keyWebsite) ?? '',
+        logoPath: _psStr(prefs, _keyLogoPath) ?? '',
       );
-      _defaultCurrency = prefs.getString(_keyCurrency) ?? _defaultCurrency;
-      _pdfTemplate = parsePdfTemplate(prefs.getString(_keyTemplate) ?? '');
-      _pdfPaperSize = parsePdfPaperSize(prefs.getString(_keyPaperSize) ?? '');
-      _headerColor = prefs.getInt(_keyHeaderColor) ?? _headerColor;
-      _secondaryColor = prefs.getInt(_keySecondaryColor) ?? _secondaryColor;
-      _a4MarginMm = (prefs.getDouble(_keyA4Margin) ?? _a4MarginMm)
+      _defaultCurrency = _psStr(prefs, _keyCurrency) ?? _defaultCurrency;
+      _pdfTemplate = parsePdfTemplate(_psStr(prefs, _keyTemplate) ?? '');
+      _pdfPaperSize = parsePdfPaperSize(_psStr(prefs, _keyPaperSize) ?? '');
+      _headerColor = _psInt(prefs, _keyHeaderColor) ?? _headerColor;
+      _secondaryColor = _psInt(prefs, _keySecondaryColor) ?? _secondaryColor;
+      _a4MarginMm = (_psDbl(prefs, _keyA4Margin) ?? _a4MarginMm)
           .clamp(3.0, 24.0)
           .toDouble();
       _thermalMarginMm =
-          (prefs.getDouble(_keyThermalMargin) ?? _thermalMarginMm)
+          (_psDbl(prefs, _keyThermalMargin) ?? _thermalMarginMm)
               .clamp(1.0, 8.0)
               .toDouble();
-      _fontScale = (prefs.getDouble(_keyFontScale) ?? _fontScale)
+      _fontScale = (_psDbl(prefs, _keyFontScale) ?? _fontScale)
           .clamp(0.8, 1.4)
           .toDouble();
       _logoBytes = await BrandIdentityService.readStoredLogo(_org.logoPath);
-      _showUnitColumn = prefs.getBool(_keyShowUnit) ?? true;
-      _showWholesaleColumns = prefs.getBool(_keyShowWholesale) ?? true;
-      _showNotesColumn = prefs.getBool(_keyShowNotes) ?? true;
-      _showPaymentsTable = prefs.getBool(_keyShowPayments) ?? true;
-      _digitStyle = parseDigitStyle(prefs.getString(_keyDigitStyle) ?? '');
+      _showUnitColumn = _psBool(prefs, _keyShowUnit) ?? true;
+      _showWholesaleColumns = _psBool(prefs, _keyShowWholesale) ?? true;
+      _showNotesColumn = _psBool(prefs, _keyShowNotes) ?? true;
+      _showPaymentsTable = _psBool(prefs, _keyShowPayments) ?? true;
+      _digitStyle = parseDigitStyle(_psStr(prefs, _keyDigitStyle) ?? '');
       _appLockPinHash = prefs.getString(_keyAppLockPin) ?? '';
       _appLockEnabled = prefs.getBool(_keyAppLockEnabled) ?? false;
       _autoLockSeconds = prefs.getInt(_keyAutoLockSeconds) ?? 60;
@@ -437,15 +506,15 @@ class SettingsProvider extends ChangeNotifier {
       _voiceWakePhrase = _sanitizeWakePhrase(
         prefs.getString(_keyVoiceWakePhrase),
       );
-      _zatcaStreet = prefs.getString(_keyZatcaStreet) ?? '';
-      _zatcaBuildingNumber = prefs.getString(_keyZatcaBuilding) ?? '';
-      _zatcaPlotIdentification = prefs.getString(_keyZatcaPlot) ?? '';
-      _zatcaDistrict = prefs.getString(_keyZatcaDistrict) ?? '';
-      _zatcaCity = prefs.getString(_keyZatcaCity) ?? '';
-      _zatcaPostalCode = prefs.getString(_keyZatcaPostal) ?? '';
-      _zatcaRegion = prefs.getString(_keyZatcaRegion) ?? '';
+      _zatcaStreet = _psStr(prefs, _keyZatcaStreet) ?? '';
+      _zatcaBuildingNumber = _psStr(prefs, _keyZatcaBuilding) ?? '';
+      _zatcaPlotIdentification = _psStr(prefs, _keyZatcaPlot) ?? '';
+      _zatcaDistrict = _psStr(prefs, _keyZatcaDistrict) ?? '';
+      _zatcaCity = _psStr(prefs, _keyZatcaCity) ?? '';
+      _zatcaPostalCode = _psStr(prefs, _keyZatcaPostal) ?? '';
+      _zatcaRegion = _psStr(prefs, _keyZatcaRegion) ?? '';
       _zatcaEnvironment = _sanitizeZatcaEnvironment(
-        prefs.getString(_keyZatcaEnvironment),
+        _psStr(prefs, _keyZatcaEnvironment),
       );
       _autoBackupEnabled = prefs.getBool(_keyAutoBackupEnabled) ?? false;
       _autoBackupFrequency = parseAutoBackupFrequency(
@@ -469,14 +538,17 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> _set(String key, Object value) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // المفاتيح الخاصة بالمتجر تُكتب في نطاق مُسمّى باسم المتجر النشط
+      // لعزل هوية كل متجر (اسم المنشأة/الرقم الضريبي/الشعار/الألوان/القوالب).
+      final storeKey = _perStoreBases.contains(key) ? _ps(key) : key;
       if (value is String) {
-        await prefs.setString(key, value);
+        await prefs.setString(storeKey, value);
       } else if (value is bool) {
-        await prefs.setBool(key, value);
+        await prefs.setBool(storeKey, value);
       } else if (value is int) {
-        await prefs.setInt(key, value);
+        await prefs.setInt(storeKey, value);
       } else if (value is double) {
-        await prefs.setDouble(key, value);
+        await prefs.setDouble(storeKey, value);
       }
     } catch (_) {
       // الحفظ غير متاح — القيمة تبقى للجلسة الحالية فقط.

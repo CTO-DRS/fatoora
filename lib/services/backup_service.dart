@@ -26,6 +26,8 @@ class BackupData {
     this.hasDefaultCurrency = false,
     this.businessTables = const {},
     this.hasFullSnapshot = false,
+    this.sourceDatabaseName = '',
+    this.sourceStoreId = '',
   });
 
   final List<InvoiceDoc> docs;
@@ -37,6 +39,20 @@ class BackupData {
   final bool hasDefaultCurrency;
   final Map<String, List<Map<String, Object?>>> businessTables;
   final bool hasFullSnapshot;
+
+  /// اسم قاعدة بيانات المتجر المصدر للنسخة (مثل fatoora.db أو fatoora_xxx.db).
+  /// فارغة للنسخ القديمة التي لم تسجّل هذا الحقل.
+  final String sourceDatabaseName;
+
+  /// معرّف المتجر المصدر للنسخة. فارغ للنسخ القديمة.
+  final String sourceStoreId;
+
+  /// هل النسخة من متجر مختلف عن المتجر النشط حالياً؟
+  /// يُستخدم لتنبيه المستخدم قبل الاستعادة لمنع خلط البيانات.
+  bool get isFromDifferentStore {
+    if (sourceStoreId.isEmpty) return false; // نسخة قديمة — لا نعرف المصدر.
+    return sourceStoreId != DbHelper.activeStoreId;
+  }
 }
 
 /// نتيجة استعادة قابلة للعرض في الواجهة دون إعادة تحليل الملف.
@@ -104,6 +120,10 @@ class BackupService {
       'app': 'fatoora',
       'schema_version': schemaVersion,
       'database_version': kDbVersion,
+      // اسم قاعدة بيانات المتجر النشط — يُستخدم عند الاستعادة للتأكد من
+      // استعادة النسخة في المتجر الصحيح ومنع خلط بيانات المتاجر.
+      'database_name': DbHelper.activeStoreDatabaseName,
+      'store_id': DbHelper.activeStoreId,
       'exported_at': nowIso(),
       'business_tables': {
         for (final table in DbHelper.backupTableNames)
@@ -487,6 +507,8 @@ class BackupService {
       hasDefaultCurrency: settings.containsKey('default_currency'),
       businessTables: tables,
       hasFullSnapshot: true,
+      sourceDatabaseName: '${root['database_name'] ?? ''}',
+      sourceStoreId: '${root['store_id'] ?? ''}',
     );
   }
 

@@ -101,8 +101,15 @@ class DozenPricingEngine {
     required double dozenPrice,
   }) {
     final total = totalPieces < 0 ? 0 : totalPieces;
-    final dozens = (total ~/ dozenSize);
-    final extraPieces = (total - dozens * dozenSize).round();
+    var dozens = total ~/ dozenSize;
+    // نقرّب الحبات المتبقية لأقرب عدد صحيح، ثم نطبّع الترحيل: إذا بلغت
+    // الحبات الإضافية 12 (بسبب التقريب) تُرحّل إلى درزن كامل. هذا يصلح
+    // خلل 11.6 → كان يعطي 0 درزن + 12 حبة، والصحيح 1 درزن + 0 حبات.
+    var extraPieces = (total - dozens * dozenSize).round();
+    if (extraPieces >= dozenSize) {
+      dozens += extraPieces ~/ dozenSize;
+      extraPieces = extraPieces % dozenSize;
+    }
     return compute(
       dozens: dozens,
       extraPieces: extraPieces,

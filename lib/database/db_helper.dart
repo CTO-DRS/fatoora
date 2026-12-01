@@ -57,11 +57,19 @@ class DbHelper {
   static String get _dbName =>
       activeStoreId == 'default' ? 'fatoora.db' : 'fatoora_$activeStoreId.db';
 
+  /// اسم ملف قاعدة البيانات للمتجر النشط (عام — يُستخدم في النسخ
+  /// الاحتياطي لتوثيق مصدر النسخة ومنع خلط المتاجر عند الاستعادة).
+  static String get activeStoreDatabaseName => _dbName;
+
   /// يبدّل المتجر النشط: يغلق قاعدة البيانات الحالية ويُفرّغ المخبأ
   /// بحيث يُعاد الفتح باسم الملف الجديد عند الوصول التالي. متجر
   /// 'default' يبقى على `fatoora.db`. لا ترحيل ولا فقدان بيانات.
+  /// يرفض التبديل (يرمي [StateError]) إن كانت هناك عملية كتابة جارية.
   Future<void> switchStore(String storeId) async {
     if (storeId == activeStoreId) return;
+    if (_activeWrites > 0) {
+      throw StateError('تعذر تبديل المتجر أثناء عملية كتابة جارية');
+    }
     activeStoreId = storeId;
     try {
       await _database?.close();
@@ -69,6 +77,25 @@ class DbHelper {
       // تجاهل — الإغلاق اجتهادي.
     }
     _database = null;
+  }
+
+  // ---------- قفل عمليات الكتابة ----------
+  /// عدّاد عمليات الكتابة الجارية على قاعدة البيانات. يُستخدم لمنع
+  /// تبديل المتجر (وإغلاق القاعدة) أثناء كتابة غير مكتملة.
+  static int _activeWrites = 0;
+
+  /// هل توجد عملية كتابة جارية على قاعدة البيانات الآن؟
+  static bool get isWriteInProgress => _activeWrites > 0;
+
+  /// يغلّف عملية كتابة بزيادة/إنقاص العدّاد لمنع تبديل المتجر أثناءها.
+  /// أي خطأ يُعيد تقليل العدّاد. يُستخدم في نقاط الكتابة الرئيسية.
+  Future<T> guardWrite<T>(Future<T> Function() op) async {
+    _activeWrites++;
+    try {
+      return await op();
+    } finally {
+      if (_activeWrites > 0) _activeWrites--;
+    }
   }
 
   /// Windows لا يملك تنفيذ sqflite الأصلي؛ يستخدم FFI لهذا الهدف فقط.

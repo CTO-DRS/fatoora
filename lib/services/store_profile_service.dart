@@ -8,11 +8,15 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
 import '../commerce/store_profile.dart';
 import '../database/db_helper.dart';
+import 'settings_provider.dart';
 
 class StoreProfileService {
   StoreProfileService._();
@@ -33,6 +37,7 @@ class StoreProfileService {
       activeStoreId = 'default';
     }
     DbHelper.activeStoreId = activeStoreId;
+    SettingsProvider.activeStoreId = activeStoreId;
   }
 
   /// يقرأ كل ملفات التعريف المحفوظة. يضمّن المتجر الافتراضي دائماً
@@ -151,21 +156,65 @@ class StoreProfileService {
     profiles.removeWhere((p) => p.id == id);
     if (profiles.length == before) return false;
     await saveProfiles(profiles);
+    // حذف ملف قاعدة بيانات المتجر نهائياً (بيانات خاصة تبقى على الجهاز
+    // بعد الحذف دون هذا التنظيف). المتجر الافتراضي محمي أعلاه.
+    await _deleteStoreDatabase(id);
     return true;
+  }
+
+  /// يحذف ملف قاعدة بيانات متجر محدد (`fatoora_<id>.db`) إن وُجد.
+  /// اجتهادي: الفشل لا يوقف الحذف من قائمة الملفات.
+  static Future<void> _deleteStoreDatabase(String storeId) async {
+    try {
+      final dbName = storeId == 'default'
+          ? 'fatoora.db'
+          : 'fatoora_$storeId.db';
+      final path = p.join(await _databasesRootPath(), dbName);
+      final f = File(path);
+      if (await f.exists()) {
+        await f.delete();
+      }
+      // حذف ملفات WAL/SHM المرافقة إن وُجدت.
+      for (final suffix in ['-wal', '-shm']) {
+        final aux = File('$path$suffix');
+        if (await aux.exists()) {
+          await aux.delete();
+        }
+      }
+    } catch (_) {
+      // تجاهل — الحذف اجتهادي.
+    }
+  }
+
+  /// مسار جذر قواعد بيانات sqflite على الجهاز.
+  static Future<String> _databasesRootPath() async {
+    try {
+      return await getDatabasesPath();
+    } catch (_) {
+      return '';
+    }
   }
 
   /// يبدّل المتجر النشط — يحدّث المعرّف المحفوظ ويوجه DbHelper لقاعدة
   /// البيانات الجديدة. يعود true إن تغير المتجر (احتاج إعادة تحميل).
+  /// يعود false إن لم يتغير، أو يرمي [StoreSwitchBusyException] إن كانت
+  /// هناك عملية كتابة جارية على قاعدة البيانات (لمنع فقدان البيانات).
   ///
   /// ملاحظة: إعادة تحميل المزودين (InvoicesProvider/InventoryProvider/
   /// SettingsProvider) مسؤولية الطالب بعد هذا الاستدعاء.
   static Future<bool> switchTo(String id) async {
     if (id == activeStoreId) return false;
+    // منع التبديل أثناء عملية كتابة جارية لتجنب فقدان البيانات أو
+    // الكتابة على قاعدة مُغلقة.
+    if (DbHelper.isWriteInProgress) {
+      throw StoreSwitchBusyException();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_activeKey, id);
       activeStoreId = id;
       DbHelper.activeStoreId = id;
+      SettingsProvider.activeStoreId = id;
       await DbHelper.instance.switchStore(id);
       return true;
     } catch (_) {
@@ -183,4 +232,12 @@ class StoreProfileService {
       // تجاهل.
     }
   }
+}
+
+/// يُرمى عند محاولة تبديل المتجر أثناء عملية كتابة جارية على قاعدة
+/// البيانات. يجب على الطالب الانتظار ثم إعادة المحاولة.
+class StoreSwitchBusyException implements Exception {
+  StoreSwitchBusyException();
+  @override
+  String toString() => 'StoreSwitchBusyException: عملية كتابة جارية';
 }

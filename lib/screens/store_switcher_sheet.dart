@@ -96,8 +96,21 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
       logoPath: target.logoPath,
     );
 
-    // 3) تبديل قاعدة البيانات.
-    final changed = await StoreProfileService.switchTo(target.id);
+    // 3) تبديل قاعدة البيانات — يُمنع أثناء عملية كتابة جارية.
+    bool changed;
+    try {
+      changed = await StoreProfileService.switchTo(target.id);
+    } on StoreSwitchBusyException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذر التبديل الآن — هناك عملية حفظ جارية. انتظر لحظة ثم أعد المحاولة.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+      return;
+    }
 
     // 4) إعادة تحميل كل المزودين إن تغير المتجر.
     if (changed) {

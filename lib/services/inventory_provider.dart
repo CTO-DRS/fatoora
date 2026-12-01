@@ -58,7 +58,7 @@ class InventoryProvider extends ChangeNotifier {
 
   Future<bool> savePurchase(PurchaseDoc p) async {
     try {
-      await _db.savePurchase(p);
+      await _db.guardWrite(() => _db.savePurchase(p));
       await load();
       return true;
     } catch (_) {
@@ -68,7 +68,7 @@ class InventoryProvider extends ChangeNotifier {
 
   Future<bool> deletePurchase(int id) async {
     try {
-      await _db.deletePurchase(id);
+      await _db.guardWrite(() => _db.deletePurchase(id));
       await load();
       return true;
     } catch (_) {
@@ -82,12 +82,12 @@ class InventoryProvider extends ChangeNotifier {
     String note = 'تسوية جرد',
   }) async {
     try {
-      await _db.addStockAdjustment(
+      await _db.guardWrite(() => _db.addStockAdjustment(
         itemKey: item.key,
         itemName: item.name,
         delta: actualCount - item.onHand,
         note: note,
-      );
+      ));
       await load();
       return true;
     } catch (_) {
@@ -100,12 +100,12 @@ class InventoryProvider extends ChangeNotifier {
     final key = stockKeyFor(name: name);
     if (key.isEmpty || qty <= 0) return false;
     try {
-      await _db.addStockAdjustment(
+      await _db.guardWrite(() => _db.addStockAdjustment(
         itemKey: key,
         itemName: name.trim(),
         delta: qty,
         note: 'رصيد افتتاحي',
-      );
+      ));
       await load();
       return true;
     } catch (_) {
@@ -120,12 +120,12 @@ class InventoryProvider extends ChangeNotifier {
     required double packSize,
   }) async {
     try {
-      await _db.updateStockSettings(
+      await _db.guardWrite(() => _db.updateStockSettings(
         key,
         minStock: minStock,
         leadDays: leadDays,
         packSize: packSize,
-      );
+      ));
       return true;
     } catch (_) {
       return false;

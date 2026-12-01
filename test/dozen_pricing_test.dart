@@ -96,6 +96,55 @@ void main() {
       expect(r.lineTotal, 60); // 55 + 5
     });
 
+    test('fromTotalPieces: 11.6 (كسري) → 1 درزن + 0 حبات (إصلاح الخلل)', () {
+      // خلل سابق: 11.6 كان يعطي 0 درزن + 12 حبة (round(11.6)=12 دون ترحيل).
+      // الإصلاح: ترحيل 12 حبة → 1 درزن.
+      final r = DozenPricingEngine.fromTotalPieces(
+        totalPieces: 11.6,
+        piecePrice: 10,
+        dozenPrice: 108,
+      );
+      expect(r.dozens, 1, reason: '11.6 تُقرّب إلى 12 = 1 درزن');
+      expect(r.extraPieces, 0);
+      expect(r.totalPieces, 12);
+      expect(r.lineTotal, 108);
+    });
+
+    test('fromTotalPieces: 23.6 → 2 درزن + 0 حبات', () {
+      // 23.6 ~/ 12 = 1، remainder = 11.6 → round = 12 → ترحيل → 2 درزن.
+      final r = DozenPricingEngine.fromTotalPieces(
+        totalPieces: 23.6,
+        piecePrice: 10,
+        dozenPrice: 108,
+      );
+      expect(r.dozens, 2);
+      expect(r.extraPieces, 0);
+      expect(r.totalPieces, 24);
+      expect(r.lineTotal, 216);
+    });
+
+    test('fromTotalPieces: 11.4 → 0 درزن + 11 حبات (لا ترحيل)', () {
+      // 11.4 تُقرّب إلى 11 (أقل من 12) → لا ترحيل.
+      final r = DozenPricingEngine.fromTotalPieces(
+        totalPieces: 11.4,
+        piecePrice: 10,
+        dozenPrice: 108,
+      );
+      expect(r.dozens, 0);
+      expect(r.extraPieces, 11);
+    });
+
+    test('fromTotalPieces: 24.5 → 2 درزن + 1 حبة (round(0.5)=1)', () {
+      // 24.5 ~/ 12 = 2، remainder = 0.5 → round(0.5) = 1 (يدور بعيداً عن الصفر).
+      final r = DozenPricingEngine.fromTotalPieces(
+        totalPieces: 24.5,
+        piecePrice: 10,
+        dozenPrice: 108,
+      );
+      expect(r.dozens, 2);
+      expect(r.extraPieces, 1);
+    });
+
     test('effectivePiecePrice: 108 درزن → 9 للحبة', () {
       expect(DozenPricingEngine.effectivePiecePrice(108), 9);
       expect(DozenPricingEngine.effectivePiecePrice(120), 10);
