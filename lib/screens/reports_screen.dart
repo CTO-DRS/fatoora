@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+import '../services/pdf_service.dart' show PdfTemplateOptions;
+import '../services/smart_report_pdf_service.dart';
 
 import '../accounting/financial_statements.dart';
 import '../accounting/trial_balance.dart';
@@ -2198,6 +2202,57 @@ class _SmartReportSheet extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                // تصدير PDF (v0.3.14): نفس التقرير المعروض إلى ملف
+                // بخط Amiri وهوية التطبيق — مسار المشاركة الأم نفسه
+                // المستخدم في تقرير الذكاء، لا حفظ صامت أبداً.
+                FilledButton.tonal.icon(
+                  onPressed: () async {
+                    final settings = context.read<SettingsProvider>();
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      final bytes = await SmartReportPdfService.buildReport(
+                        report,
+                        org: settings.org,
+                        options: PdfTemplateOptions(
+                          headerColorInt: settings.headerColor,
+                          secondaryColorInt: settings.secondaryColor,
+                          a4MarginMm: settings.a4MarginMm,
+                          fontScale: settings.fontScale,
+                          logoBytes: settings.logoBytes,
+                        ),
+                      );
+                      try {
+                        await Printing.sharePdf(
+                          bytes: bytes,
+                          filename: SmartReportPdfService.fileName(
+                            report.generatedAt,
+                          ),
+                        );
+                      } catch (_) {
+                        try {
+                          await Printing.layoutPdf(
+                            onLayout: (_) async => bytes,
+                          );
+                        } catch (_) {
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('تعذر فتح ملف التقرير'),
+                            ),
+                          );
+                        }
+                      }
+                    } catch (_) {
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر توليد ملف التقرير'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                  label: const Text('تصدير PDF'),
                 ),
               ],
             ),

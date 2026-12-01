@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fatoora/intelligence/alert_center_engine.dart';
 import 'package:fatoora/intelligence/intelligence_engine.dart';
+import 'package:fatoora/intelligence/smart_report_engine.dart';
 import 'package:fatoora/models/invoice.dart';
 import 'package:fatoora/models/invoice_item.dart';
 import 'package:fatoora/services/pdf_service.dart';
 import 'package:fatoora/services/report_pdf_service.dart';
 import 'package:fatoora/services/settings_provider.dart';
+import 'package:fatoora/services/smart_report_pdf_service.dart';
 
 /// اختبار توليد PDF: يتحقق من تحميل الخطوط العربية وتوليد ملف صالح
 /// (متعدد الصفحات) مع ترويسة المؤسسة وصف السداد، ويكتب نسخة تجريبية
@@ -90,5 +93,97 @@ void main() {
     await out.writeAsBytes(bytes, flush: true);
     // ignore: avoid_print
     print('intelligence report pdf written to: ${out.path}');
+  });
+
+  /// بيانات تجريبية مشتركة لاختبارات التقرير الذكي الشامل (v0.3.14) —
+  /// نفس نمط بيانات تقرير الذكاء الأسبوعي أعلاه.
+  List<InvoiceDoc> smartReportSampleDocs() {
+    InvoiceItem item(String type, double qty, double price) => InvoiceItem(
+      id: InvoiceItem.newId(),
+      type: type,
+      quantity: qty,
+      unitPrice: price,
+    );
+    return [
+      for (var i = 1; i <= 8; i++)
+        InvoiceDoc(
+          docNumber: 'FTR-100$i',
+          docType: DocType.invoice,
+          dateIso: '2026-11-${10 + i}T12:00:00.000',
+          clientName: i.isEven ? 'شركة الأمل' : 'مؤسسة النور',
+          paidAmount: i.isEven ? 800 : 0,
+          items: [item('سكر 50كجم', 2 + (i % 3), 480 + i * 10)],
+        ),
+      InvoiceDoc(
+        docNumber: 'INV-2001',
+        docType: DocType.debitNote,
+        dateIso: '2026-11-25T12:00:00.000',
+        clientName: 'شركة الأمل',
+        items: [item('أكياس تالفة مرتجعة', 3, 450)],
+      ),
+    ];
+  }
+
+  test('توليد التقرير الذكي الشامل PDF من بيانات تجريبية (v0.3.14)', () async {
+    final now = DateTime(2026, 11, 28);
+    final docs = smartReportSampleDocs();
+    final intel = IntelligenceEngine.analyze(docs, now: now);
+    final alerts = AlertCenterEngine.build(docs: docs, now: now);
+    final smart = SmartReportEngine.build(
+      docs: docs,
+      kpis: intel.kpis,
+      alerts: alerts,
+      aging: intel.aging,
+      forecast: intel.forecast,
+      proactive: intel.proactive,
+      topClients: intel.topClients,
+      topItems: intel.topItems,
+      now: now,
+    );
+    expect(smart.noData, isFalse);
+    expect(smart.sections.length, greaterThan(0));
+    // قسم واحد على الأقل بأسطر فعلية — لا تقرير فارغاً مصمتاً.
+    expect(
+      smart.sections.any((s) => !s.isEmpty),
+      isTrue,
+    );
+    const org = OrgInfo(
+      name: 'مؤسسة الريادة للتجارة',
+      phone: '0501234567',
+      address: 'الرياض - طريق الملك عبدالله',
+    );
+    final bytes = await SmartReportPdfService.buildReport(smart, org: org);
+    expect(bytes.lengthInBytes, greaterThan(5000));
+    // ختم PDF صالح (%PDF- في البداية).
+    final head = String.fromCharCodes(bytes.sublist(0, 5));
+    expect(head, '%PDF-');
+    final out = File(
+      '${Directory.systemTemp.path}/fatoora_smart_report.pdf',
+    );
+    await out.writeAsBytes(bytes, flush: true);
+    // ignore: avoid_print
+    print('smart report pdf written to: ${out.path}');
+  });
+
+  test('التقرير الذكي الشامل PDF بلا بيانات — حارس صريح لا انهيار', () async {
+    final now = DateTime(2026, 11, 28);
+    final intel = IntelligenceEngine.analyze(const [], now: now);
+    final alerts = AlertCenterEngine.build(docs: const [], now: now);
+    final smart = SmartReportEngine.build(
+      docs: const [],
+      kpis: intel.kpis,
+      alerts: alerts,
+      aging: intel.aging,
+      forecast: intel.forecast,
+      proactive: intel.proactive,
+      now: now,
+    );
+    expect(smart.noData, isTrue);
+    final bytes = await SmartReportPdfService.buildReport(smart);
+    // حارس «لا بيانات» يبني صفحة واحدة صالحة — أقل من التقرير الكامل
+    // لكنها ملف PDF سليم من غير انهيار ولا إيجابية زائفة.
+    expect(bytes.lengthInBytes, greaterThan(1000));
+    final head = String.fromCharCodes(bytes.sublist(0, 5));
+    expect(head, '%PDF-');
   });
 }
