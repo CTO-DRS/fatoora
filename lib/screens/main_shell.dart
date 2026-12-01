@@ -14,6 +14,7 @@ import 'command_center_screen.dart';
 import 'expenses_screen.dart';
 import 'import_center_screen.dart';
 import 'pos_screen.dart';
+import 'business_templates_screen.dart';
 import 'intelligence_screen.dart';
 import 'reports_screen.dart';
 import 'scan_screen.dart';
@@ -93,6 +94,14 @@ class _MainShellState extends State<MainShell> {
           icon: Icons.point_of_sale_rounded,
           color: const Color(0xFF059669),
           onTap: () => _push(const PosScreen()),
+        ),
+      if (can(AppPermission.manageCatalog))
+        _QuickAction(
+          label: 'قوالب الأنشطة',
+          subtitle: 'أصناف جاهزة لنشاطك',
+          icon: Icons.dashboard_customize_rounded,
+          color: const Color(0xFF0EA5E9),
+          onTap: () => _push(const BusinessTemplatesScreen()),
         ),
       if (can(AppPermission.recordExpenses))
         _QuickAction(

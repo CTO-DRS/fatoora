@@ -1,0 +1,89 @@
+/// قوالب أنشطة جاهزة: أصناف نموذجية بوحداتها تُضاف للكتالوج دفعة واحدة
+/// (بلا أسعار؛ يضبطها المستخدم). نقي دون Flutter وقابل للاختبار.
+library;
+
+class TemplateItem {
+  const TemplateItem(this.name, this.unit);
+  final String name;
+  final String unit;
+}
+
+class BusinessTemplate {
+  const BusinessTemplate({
+    required this.id,
+    required this.title,
+    required this.items,
+  });
+  final String id;
+  final String title;
+  final List<TemplateItem> items;
+}
+
+const List<BusinessTemplate> kBusinessTemplates = <BusinessTemplate>[
+  BusinessTemplate(
+    id: 'grocery',
+    title: 'بقالة وتموينات',
+    items: [
+      TemplateItem('أرز', 'كيس'),
+      TemplateItem('سكر', 'كيس'),
+      TemplateItem('زيت طبخ', 'عبوة'),
+      TemplateItem('شاي', 'علبة'),
+      TemplateItem('مياه شرب', 'كرتون'),
+      TemplateItem('حليب', 'علبة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'accessories',
+    title: 'هدايا وإكسسوارات',
+    items: [
+      TemplateItem('أساور', 'حبة'),
+      TemplateItem('خواتم', 'حبة'),
+      TemplateItem('مرايا', 'درزن'),
+      TemplateItem('مباخر', 'حبة'),
+      TemplateItem('ترامس', 'حبة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'services',
+    title: 'خدمات وصيانة',
+    items: [
+      TemplateItem('أجرة يد', 'ساعة'),
+      TemplateItem('زيارة فنية', 'زيارة'),
+      TemplateItem('فحص وتشخيص', 'مرة'),
+      TemplateItem('قطع غيار', 'قطعة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'restaurant',
+    title: 'مطعم وكافيه',
+    items: [
+      TemplateItem('قهوة', 'كوب'),
+      TemplateItem('شاي', 'كوب'),
+      TemplateItem('وجبة رئيسية', 'وجبة'),
+      TemplateItem('عصير', 'كوب'),
+      TemplateItem('حلى', 'حبة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'construction',
+    title: 'مقاولات ومواد بناء',
+    items: [
+      TemplateItem('أسمنت', 'كيس'),
+      TemplateItem('حديد تسليح', 'طن'),
+      TemplateItem('رمل', 'متر مكعب'),
+      TemplateItem('بلاط', 'متر مربع'),
+      TemplateItem('دهان', 'جالون'),
+    ],
+  ),
+];
+
+/// أسماء القالب غير الموجودة في الكتالوج (مقارنة بلا حساسية للحالة).
+List<TemplateItem> missingFromCatalog(
+  BusinessTemplate t,
+  Iterable<String> existingNames,
+) {
+  final have = existingNames.map((e) => e.trim().toLowerCase()).toSet();
+  return t.items
+      .where((i) => !have.contains(i.name.trim().toLowerCase()))
+      .toList();
+}
