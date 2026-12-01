@@ -10,6 +10,7 @@ import 'onboarding_screen.dart';
 import 'scan_screen.dart';
 import 'command_center_screen.dart';
 import 'ai_provider_settings_section.dart';
+import 'store_switcher_sheet.dart';
 import '../voice/wake_word_engine.dart';
 
 import '../models/currency.dart';
@@ -867,6 +868,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'تظهر هذه البيانات في ترويسة كل ملف PDF بدل النص العام.',
             child: Column(
               children: [
+                // مبدّل المتاجر المتعددة — كل متجر بهويته وبياناته المنفصلة.
+                Card(
+                  elevation: 0,
+                  color: const Color(0x140F766E),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: Color(0x3312B886)),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(Icons.storefront_rounded,
+                        color: Color(0xFF0F766E)),
+                    title: const Text('المتاجر المتعددة',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text(
+                        'كل متجر بهويته وبياناته المنفصلة — بدّل بين متاجرك',
+                        style: TextStyle(fontSize: 11)),
+                    trailing: const Icon(Icons.chevron_right_rounded,
+                        color: Color(0xFF0F766E)),
+                    onTap: () => showStoreSwitcherSheet(context),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: _name,
                   onChanged: (v) =>

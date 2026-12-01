@@ -16,12 +16,16 @@ import 'services/inventory_provider.dart';
 import 'services/invoices_provider.dart';
 import 'services/backup_service.dart';
 import 'services/settings_provider.dart';
+import 'services/store_profile_service.dart';
 import 'services/theme_provider.dart';
 import 'utils/app_theme.dart';
 import 'widgets/common.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // تهيئة المتجر النشط قبل إنشاء المزودين لضمان فتح قاعدة البيانات
+  // الصحيحة (fatoora.db للمتجر الافتراضي، fatoora_<id>.db للمتاجر الإضافية).
+  await StoreProfileService.init();
   runApp(const FatooraAppRoot());
 }
 

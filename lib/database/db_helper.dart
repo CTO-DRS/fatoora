@@ -44,9 +44,32 @@ class DbHelper {
     return helper;
   }
 
-  static const String _dbName = 'fatoora.db';
   static const int _dbVersion = kDbVersion;
   static bool _windowsDatabaseFactoryInitialized = false;
+
+  /// معرّف المتجر النشط — يحدد اسم ملف قاعدة البيانات.
+  /// 'default' يستخدم `fatoora.db` الموجودة (توافق خلفي كامل).
+  /// أي معرّف آخر يستخدم `fatoora_<id>.db` لعزل بيانات المتجر.
+  /// يُضبط من StoreProfileService.init() عند بدء التطبيق.
+  static String activeStoreId = 'default';
+
+  /// اسم ملف قاعدة البيانات للمتجر النشط.
+  static String get _dbName =>
+      activeStoreId == 'default' ? 'fatoora.db' : 'fatoora_$activeStoreId.db';
+
+  /// يبدّل المتجر النشط: يغلق قاعدة البيانات الحالية ويُفرّغ المخبأ
+  /// بحيث يُعاد الفتح باسم الملف الجديد عند الوصول التالي. متجر
+  /// 'default' يبقى على `fatoora.db`. لا ترحيل ولا فقدان بيانات.
+  Future<void> switchStore(String storeId) async {
+    if (storeId == activeStoreId) return;
+    activeStoreId = storeId;
+    try {
+      await _database?.close();
+    } catch (_) {
+      // تجاهل — الإغلاق اجتهادي.
+    }
+    _database = null;
+  }
 
   /// Windows لا يملك تنفيذ sqflite الأصلي؛ يستخدم FFI لهذا الهدف فقط.
   /// لا يتغير مسار Android ولا مصنع قاعدة البيانات الخاص بإضافته.
