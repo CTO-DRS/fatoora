@@ -5,6 +5,7 @@ import '../accounting/financial_statements.dart';
 import '../accounting/trial_balance.dart';
 import '../database/db_helper.dart';
 import '../intelligence/aging_engine.dart' hide StatementLine;
+import '../intelligence/payment_allocation_engine.dart';
 import '../intelligence/payment_matching_engine.dart';
 import '../models/invoice.dart';
 import '../models/journal.dart';
@@ -1422,6 +1423,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
   MatchSide _side = MatchSide.sales;
   DateTime _date = DateTime.now();
   PaymentMatchingReport? _report;
+  PaymentAllocationPlan? _allocation;
   String? _inputError;
 
   @override
@@ -1504,6 +1506,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
     setState(() {
       _inputError = null;
       _report = null;
+      _allocation = null;
     });
     if (amount == null || amount <= 0) {
       setState(() => _inputError = 'أدخل مبلغ الدفعة بأرقام صحيحة موجبة.');
@@ -1515,13 +1518,13 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
       dateIso: _date.toIso8601String(),
       note: _noteCtrl.text.trim(),
     );
-    setState(
-      () => _report = PaymentMatchingEngine.match(
-        probe,
-        _candidates(),
-        side: _side,
-      ),
-    );
+    final candidates = _candidates();
+    setState(() {
+      _report = PaymentMatchingEngine.match(probe, candidates, side: _side);
+      // خطة التوزيع للمبلغ الذي يتجاوز أكبر متبقي — نفس المرشحين
+      // ونفس مدخل الدفعة، لا مسار إدخال ثانٍ.
+      _allocation = PaymentAllocationEngine.allocate(probe, candidates);
+    });
   }
 
   Future<void> _pickDate() async {
@@ -1577,6 +1580,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final report = _report;
+    final allocation = _allocation;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -1621,6 +1625,7 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
                     setState(() {
                       _side = sel.first;
                       _report = null;
+                      _allocation = null;
                       _inputError = null;
                     });
                   }
@@ -1809,6 +1814,68 @@ class _SmartMatchingSheetState extends State<_SmartMatchingSheet> {
                       ),
                     ),
                   ),
+                if (allocation != null && allocation.entries.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: scheme.tertiary.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: scheme.tertiary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.call_split_rounded,
+                              size: 15,
+                              color: scheme.tertiary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                allocation.isMultiDoc
+                                    ? 'خطة توزيع الدفعة على '
+                                        '${allocation.entries.length} مستندات '
+                                        '(الأقدم أولاً):'
+                                    : 'الدفعة تتجاوز متبقي المستند المفتوح '
+                                        'الوحيد:',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        for (final entry in allocation.entries)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              entry.summaryLine,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'الخطة عرض فقط — سجّل كل جزء يدوياً من محرر كل '
+                          'مستند، بترتيب الأقدم أولاً وفق اصطلاح توزيع '
+                          'الدفعات.',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: scheme.onSurfaceVariant,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (report.warnings.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   for (final w in report.warnings)
