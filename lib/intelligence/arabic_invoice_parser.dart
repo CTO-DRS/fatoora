@@ -96,19 +96,66 @@ class ArabicInvoiceParser {
   ArabicInvoiceParser._();
 
   // ---------- الأرقام المكتوبة بالحروف ----------
+  //
+  // تغطي صيغتي الرفع والنصب/الجر معاً (عشرون/عشرين، مئتان/مئتين...)،
+  // والمئات المركبة ككلمة واحدة (ثلاثمئة، خمسمئة...). يُجرّد الباحث
+  // واو العطف المسبقة (وخمسين → خمسين) قبل المطابقة.
   static const Map<String, int> _numberWords = {
     'صفر': 0, 'واحد': 1, 'واحدة': 1, 'اثنين': 2, 'اثنان': 2, 'إثنان': 2,
     'ثلاث': 3, 'ثلاثة': 3, 'أربع': 4, 'اربع': 4, 'أربعة': 4, 'اربعة': 4,
     'خمس': 5, 'خمسة': 5, 'ست': 6, 'ستة': 6, 'سبع': 7, 'سبعة': 7,
     'ثمان': 8, 'ثمانية': 8, 'تسع': 9, 'تسعة': 9, 'عشر': 10, 'عشرة': 10,
+    // صيغة النصب/الجر (مضافة) — خمسين، عشرين...
     'عشرين': 20, 'ثلاثين': 30, 'أربعين': 40, 'اربعين': 40, 'خمسين': 50,
     'ستين': 60, 'سبعين': 70, 'ثمانين': 80, 'تسعين': 90,
-    'مئة': 100, 'مائة': 100, 'ميتين': 200, 'مئتين': 200,
-    'ألف': 1000, 'الف': 1000, 'ألفين': 2000, 'الفين': 2000,
+    // صيغة الرفع (مضافة) — عشرون، خمسون...
+    'عشرون': 20, 'ثلاثون': 30, 'أربعون': 40, 'اربعون': 40, 'خمسون': 50,
+    'ستون': 60, 'سبعون': 70, 'ثمانون': 80, 'تسعون': 90,
+    // المئات — المفرد والمعتل (مئة/مائة)، المثنى رفعاً ونصباً.
+    'مئة': 100, 'مائة': 100, 'ميه': 100, 'مئتان': 200, 'مئتين': 200,
+    'ميتين': 200,
+    // المئات المركبة ككلمة واحدة (ثلاثمئة = 300، خمسمئة = 500...).
+    'ثلاثمئة': 300, 'ثلثمئة': 300, 'ثلاثمائه': 300, 'اربعمئة': 400,
+    'اربعمائه': 400, 'خمسمئة': 500, 'خمسمائه': 500, 'ستمئة': 600,
+    'ستماه': 600, 'سبعمئة': 700, 'سبعماة': 700, 'سبعمائه': 700,
+    'ثمانمئة': 800, 'ثمانمائه': 800, 'تسعمئة': 900, 'تسعماة': 900,
+    'تسعمائه': 900,
+    // الآلاف — المفرد والمثنى والجمع، رفعاً ونصباً.
+    'ألف': 1000, 'الف': 1000, 'ألفان': 2000, 'الفين': 2000, 'ألفين': 2000,
+    'آلاف': 1000, 'الاف': 1000, 'تسعين ألف': 90000,
     'عشرين ألف': 20000,
   };
 
-  /// تحويل نص رقمي مختلط إلى قيمة: «١٢», '12', 'عشرة', 'خمسة عشر'...
+  /// قيمة كلمة رقمية مع تجريد واو العطف المسبقة (وخمسين → خمسين).
+  /// يعيد null إن لم تكن الكلمة رقمية.
+  static int? _wordValue(String word) {
+    final clean = normalizeArabic(word);
+    final v = _numberWords[clean] ?? _numberWords[word];
+    if (v != null) return v;
+    // تجريب الصيغة الخام والمطبّعة بعد تجريد واو العطف المسبقة:
+    // «وخمسة» → «خمسة»، «وأربعين» → «أربعين».
+    if (word.length > 2 && word.startsWith('و')) {
+      final rawStripped = word.substring(1);
+      final v2 = _numberWords[rawStripped];
+      if (v2 != null) return v2;
+    }
+    if (clean.length > 2 && clean.startsWith('و')) {
+      final cleanStripped = clean.substring(1);
+      final v3 = _numberWords[cleanStripped];
+      if (v3 != null) return v3;
+    }
+    return null;
+  }
+
+  /// هل الكلمة رقمية (مع واو العطف)؟ — لتمييز تسلسل الأرقام في firstNumber.
+  static bool _isNumberWord(String word) => _wordValue(word) != null;
+
+  /// تطبيع اسم العميل للمقارنة (تجريد تشكيل وألف وتاء مربوطة + تقليم).
+  /// عمومي ليُستخدم في تطابق «نفس فاتورة العميل» خارج المحلل.
+  static String normalizeClient(String name) => normalizeArabic(name).trim();
+
+  /// تحويل نص رقمي مختلط إلى قيمة: «١٢», '12', 'عشرة', 'خمسة عشر',
+  /// 'مئة وخمسين' (150), 'خمسة وعشرون' (25), 'ثلاثة آلاف' (3000)...
   static double? parseNumber(String token) {
     final t = token.trim();
     if (t.isEmpty) return null;
@@ -116,19 +163,36 @@ class ArabicInvoiceParser {
     final normalized = normalizeDigits(t).replaceAll(',', '');
     final direct = double.tryParse(normalized);
     if (direct != null) return direct;
-    // بالحروف: مجموع الكلمات الرقمية المتتالية.
+    // بالحروف: خوارزمية تجمع الوحدات وتضرب المئات/الآلاف بالوحدة السابقة.
     final words = t.split(RegExp(r'\s+'));
-    var sum = 0.0;
+    var result = 0.0;
+    var pending = 0.0; // وحدة 1-9 تنتظر المضاعف (مئة/ألف).
     var found = false;
     for (final w in words) {
-      final clean = normalizeArabic(w);
-      final v = _numberWords[clean] ?? _numberWords[w];
-      if (v != null) {
-        sum += v;
-        found = true;
+      final v = _wordValue(w);
+      if (v == null) continue;
+      found = true;
+      final d = v.toDouble();
+      if (d >= 1000) {
+        // آلاف: تُضرب بالوحدة المعلّقة (ثلاثة آلاف = 3000)، أو 1.
+        result += (pending > 0 ? pending : 1) * d;
+        pending = 0;
+      } else if (d >= 100) {
+        // مئات: تُضرب بالوحدة المعلّقة (خمس مئة = 500)، أو 1.
+        result += (pending > 0 ? pending : 1) * d;
+        pending = 0;
+      } else if (d >= 10) {
+        // العشرات والـ10: تجمع الوحدة المعلّقة وتُضاف (خمسة وعشرون = 25).
+        result += pending + d;
+        pending = 0;
+      } else {
+        // وحدة 1-9: تُعلّق كمضاعف محتمل، وتُفرّغ السابقة إن وُجدت.
+        if (pending > 0) result += pending;
+        pending = d;
       }
     }
-    return found ? sum : null;
+    result += pending;
+    return found ? result : null;
   }
 
   /// استخراج أول رقم في نص (رقمي أو حروف).
@@ -138,13 +202,12 @@ class ArabicInvoiceParser {
       r'[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,][0-9\u0660-\u0669]+)?',
     ).firstMatch(text);
     if (m != null) return parseNumber(m.group(0)!);
-    // بالحروف: أكبر تسلسل كلمات رقمية متتالية.
+    // بالحروف: أكبر تسلسل كلمات رقمية متتالية (مع واو العطف بينها).
     final words = text.split(RegExp(r'\s+'));
     var best = <String>[];
     var current = <String>[];
     for (final w in words) {
-      final clean = normalizeArabic(w);
-      if (_numberWords.containsKey(clean) || _numberWords.containsKey(w)) {
+      if (_isNumberWord(w)) {
         current.add(w);
       } else {
         if (current.length > best.length) best = List.of(current);
@@ -213,13 +276,15 @@ class ArabicInvoiceParser {
     final issues = <String>[];
 
     // 1. كرر آخر فاتورة — لعميل محدد أولاً ثم العام.
-    final repeatFor = RegExp(r'كرر آخر فاتورة (?:لـ|ل)?\s*(.+)');
+    final repeatFor = RegExp(
+      r'(?:كرر|اعيد|أعد|نفس)\s+(?:ال)?(?:آخر\s*)?فاتورة\s+(?:لـ|ل)?\s*(.+)',
+    );
     final rf = repeatFor.firstMatch(raw);
     if (rf != null) {
       final name = _cleanName(rf.group(1)!);
       if (name.isNotEmpty &&
           firstNumber(name) == null &&
-          !_hasAny(name, ['فاتورة', 'عرض'])) {
+          !_hasAny(name, ['فاتورة', 'عرض', 'السابقة', 'السابق'])) {
         return ParsedIntent(
           kind: IntentKind.repeatLastForClient,
           clientName: name,
@@ -227,7 +292,15 @@ class ArabicInvoiceParser {
         );
       }
     }
-    if (_hasAny(raw, ['كرر آخر فاتورة', 'اعيد آخر فاتورة', 'أعد آخر فاتورة'])) {
+    if (_hasAny(raw, [
+      'كرر آخر فاتورة',
+      'اعيد آخر فاتورة',
+      'أعد آخر فاتورة',
+      'نفس الفاتورة السابقة',
+      'نفس فاتورة سابقة',
+      'نفس آخر فاتورة',
+      'كرر الفاتورة السابقة',
+    ])) {
       return ParsedIntent(kind: IntentKind.repeatLast, raw: raw);
     }
 

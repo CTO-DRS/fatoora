@@ -7,8 +7,10 @@ import '../models/invoice.dart';
 import '../models/invoice_item.dart';
 import '../scanning/catalog_match_helper.dart';
 import '../scanning/handwriting_parser.dart';
+import '../scanning/image_crop_service.dart';
 import '../scanning/local_ocr_provider.dart';
 import '../scanning/ocr_parser.dart';
+import 'image_crop_screen.dart';
 import 'open_editor.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
@@ -70,8 +72,28 @@ class _ScanScreenState extends State<ScanScreen> {
         setState(() => _busy = false);
         return;
       }
-      setState(() => _imagePath = x.path);
-      final result = await _ocr.recognizePath(x.path, language: 'ar');
+      // خطوة القص: يختار المستخدم منطقة الفاتورة قبل القراءة لتحسين الدقة.
+      // يمكنه تخطّي القص فنستخدم الصورة الأصلية كما هي.
+      if (!mounted) {
+        setState(() => _busy = false);
+        return;
+      }
+      final rect = await Navigator.of(context).push<CropRect>(
+        MaterialPageRoute(
+          builder: (_) => ImageCropScreen(imagePath: x.path),
+          fullscreenDialog: true,
+        ),
+      );
+      String ocrPath = x.path;
+      if (rect != null) {
+        try {
+          ocrPath = await cropImageFile(x.path, rect);
+        } catch (_) {
+          ocrPath = x.path;
+        }
+      }
+      setState(() => _imagePath = ocrPath);
+      final result = await _ocr.recognizePath(ocrPath, language: 'ar');
       if (!mounted) return;
       if (!result.ok) {
         setState(() {

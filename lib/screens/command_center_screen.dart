@@ -203,10 +203,14 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
     final provider = context.read<InvoicesProvider>();
     final docs = provider.allInvoices;
 
-    // المحلل العربي: هل هي أمر إنشاء فاتورة؟
+    // المحلل العربي: هل هي أمر إنشاء فاتورة أو تكرار فاتورة سابقة؟
     final intent = ArabicInvoiceParser.parse(q);
+    final isRepeat = intent.kind == IntentKind.repeatLast ||
+        intent.kind == IntentKind.repeatLastForClient;
     final isCommand =
-        intent.kind == IntentKind.createInvoice && intent.lines.isNotEmpty;
+        isRepeat ||
+        (intent.kind == IntentKind.createInvoice &&
+            intent.lines.isNotEmpty);
     setState(() {
       _intent = isCommand ? intent : null;
       _showCommandHint = isCommand;
@@ -217,7 +221,13 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
   /// تنفيذ أمر إنشاء الفاتورة المحلل: فتح المحرر معبأً بلا حفظ.
   Future<void> _executeIntent() async {
     final intent = _intent;
-    if (intent == null || intent.lines.isEmpty) return;
+    if (intent == null) return;
+    if (intent.kind == IntentKind.repeatLast ||
+        intent.kind == IntentKind.repeatLastForClient) {
+      await _executeRepeat(intent);
+      return;
+    }
+    if (intent.lines.isEmpty) return;
     final items = [
       for (final l in intent.lines)
         InvoiceItem(
@@ -238,6 +248,68 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
       clientName: intent.clientName.isEmpty ? null : intent.clientName,
       presetItems: items,
       presetVatRate: intent.vatRate,
+      startAsDraft: true,
+    );
+  }
+
+  /// تنفيذ أمر «نفس الفاتورة السابقة»: يفتح محرراً بفاتورة جديدة معبّأة
+  /// بأسطر آخر فاتورة (أو آخر فاتورة للعميل المذكور) كمسودة بلا حفظ.
+  Future<void> _executeRepeat(ParsedIntent intent) async {
+    final provider = context.read<InvoicesProvider>();
+    final docs = provider.allInvoices;
+    if (docs.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا توجد فاتورة سابقة لتكرارها')),
+      );
+      return;
+    }
+    InvoiceDoc source;
+    if (intent.kind == IntentKind.repeatLastForClient &&
+        intent.clientName.isNotEmpty) {
+      final target = ArabicInvoiceParser.normalizeClient(intent.clientName);
+      final forClient = docs.where((d) {
+        return d.docType == DocType.invoice &&
+            ArabicInvoiceParser.normalizeClient(d.clientName) == target;
+      }).toList();
+      if (forClient.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('لا توجد فاتورة سابقة للعميل «${intent.clientName}»'),
+          ),
+        );
+        return;
+      }
+      source = forClient.first;
+    } else {
+      source = docs.firstWhere(
+        (d) => d.docType == DocType.invoice,
+        orElse: () => docs.first,
+      );
+    }
+    // بناء أسطر جديدة من الفاتورة المصدر (معرّفات جديدة، بلا حفظ).
+    final items = [
+      for (final it in source.items)
+        InvoiceItem(
+          id: InvoiceItem.newId(),
+          type: it.type,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          unit: it.unit,
+          code: it.code,
+          reference: it.reference,
+        ),
+    ];
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    await openEditor(
+      context,
+      type: DocType.invoice,
+      clientName: source.clientName,
+      presetItems: items,
+      presetVatRate: source.vatRate,
+      presetDiscount: source.discountAmount,
       startAsDraft: true,
     );
   }
@@ -480,30 +552,48 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
                                   color: scheme.primary,
                                 ),
                                 const SizedBox(width: 8),
-                                const Text(
-                                  'فهمت أمر إنشاء فاتورة',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                Text(
+                                  _intent!.kind == IntentKind.repeatLast
+                                      ? 'فهمت أمر تكرار آخر فاتورة'
+                                      : _intent!.kind ==
+                                            IntentKind.repeatLastForClient
+                                      ? 'فهمت أمر تكرار فاتورة العميل'
+                                      : 'فهمت أمر إنشاء فاتورة',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
-                            if (_intent!.clientName.isNotEmpty)
-                              Text('العميل: ${_intent!.clientName}'),
-                            for (final l in _intent!.lines)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  '• ${l.quantity} ${l.unit.isEmpty ? '' : '${l.unit} من '}${l.itemName}'
-                                  '${l.price != null ? ' بسعر ${l.price}' : ''}',
-                                ),
+                            if (_intent!.kind == IntentKind.repeatLast ||
+                                _intent!.kind == IntentKind.repeatLastForClient) ...[
+                              if (_intent!.clientName.isNotEmpty)
+                                Text('العميل: ${_intent!.clientName}'),
+                              const Text(
+                                'سأفتح المحرر بأسطر آخر فاتورة كمسودة بلا حفظ.',
+                                style: TextStyle(fontSize: 12),
                               ),
-                            if (_intent!.vatRate == 0)
-                              const Text('• بدون ضريبة'),
-                            if (_intent!.discount != null)
-                              Text('• خصم ${_intent!.discount}'),
-                            if (_intent!.hasUncertain)
+                            ] else ...[
+                              if (_intent!.clientName.isNotEmpty)
+                                Text('العميل: ${_intent!.clientName}'),
+                              for (final l in _intent!.lines)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    '• ${l.quantity} ${l.unit.isEmpty ? '' : '${l.unit} من '}${l.itemName}'
+                                    '${l.price != null ? ' بسعر ${l.price}' : ''}',
+                                  ),
+                                ),
+                              if (_intent!.vatRate == 0)
+                                const Text('• بدون ضريبة'),
+                              if (_intent!.discount != null)
+                                Text('• خصم ${_intent!.discount}'),
+                            ],
+                            if (_intent!.hasUncertain &&
+                                _intent!.kind == IntentKind.createInvoice)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
@@ -518,7 +608,13 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
                             FilledButton.icon(
                               onPressed: _executeIntent,
                               icon: const Icon(Icons.arrow_back_rounded),
-                              label: const Text('فتح الفاتورة معبأة في المحرر'),
+                              label: Text(
+                                _intent!.kind == IntentKind.repeatLast ||
+                                        _intent!.kind ==
+                                            IntentKind.repeatLastForClient
+                                    ? 'فتح آخر فاتورة معبأة في المحرر'
+                                    : 'فتح الفاتورة معبأة في المحرر',
+                              ),
                             ),
                           ],
                         ),

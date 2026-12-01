@@ -594,6 +594,27 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
+  // ---------- تذكيرات الإشعارات المحلية: آخر عرض للملخص الأسبوعي ----------
+
+  static const String _keyWeeklySummaryLastShownIso =
+      'weeklySummaryLastShownIso';
+
+  /// آخر مرة عُرض فيها ملخص الأسبوع (ISO) — لقراءة جدولة التذكيرات.
+  static Future<String?> readWeeklySummaryLastShown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_keyWeeklySummaryLastShownIso);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// تسجيل أنّ الملخص الأسبوعي عُرض الآن (لإعادة ضبط مؤقت التذكير).
+  Future<void> recordWeeklySummaryShown() async {
+    final iso = DateTime.now().toIso8601String();
+    await _set(_keyWeeklySummaryLastShownIso, iso);
+  }
+
   /// تحديث بيانات المؤسسة (null يعني إبقاء القيمة كما هي).
   Future<void> updateOrg({
     String? name,

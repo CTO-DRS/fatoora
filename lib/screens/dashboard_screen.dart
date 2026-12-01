@@ -534,14 +534,18 @@ class DashboardScreen extends StatelessWidget {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton.icon(
-              onPressed: () => SharePlus.instance.share(
-                ShareParams(
-                  text: WeeklySummary.of(docs).toText(
-                    orgName: context.read<SettingsProvider>().org.name,
+              onPressed: () {
+                // تسجيل عرض الملخص الأسبوعي لإعادة ضبط مؤقت التذكير المحلي.
+                context.read<SettingsProvider>().recordWeeklySummaryShown();
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: WeeklySummary.of(docs).toText(
+                      orgName: context.read<SettingsProvider>().org.name,
+                    ),
+                    title: 'ملخص الأسبوع',
                   ),
-                  title: 'ملخص الأسبوع',
-                ),
-              ),
+                );
+              },
               icon: const Icon(Icons.ios_share_rounded, size: 16),
               label: const Text('مشاركة ملخص الأسبوع'),
             ),

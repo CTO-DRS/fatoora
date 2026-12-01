@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'database/db_helper.dart';
 import 'intelligence/models.dart';
+import 'intelligence/notification_schedule_engine.dart';
 import 'models/invoice.dart';
 import 'screens/customer_details_screen.dart';
 import 'screens/main_shell.dart';
@@ -15,6 +16,7 @@ import 'services/intelligence_provider.dart';
 import 'services/inventory_provider.dart';
 import 'services/invoices_provider.dart';
 import 'services/backup_service.dart';
+import 'services/local_notifications_service.dart';
 import 'services/settings_provider.dart';
 import 'services/store_profile_service.dart';
 import 'services/theme_provider.dart';
@@ -128,6 +130,8 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
       AppLockService.instance.hidePreview(settings.hideAppPreview);
       // النسخ الاحتياطي التلقائي (v0.3.5) — صامت ولا يؤخر ولا يوقف بدء التطبيق.
       _maybeRunAutoBackup();
+      // إشعارات محلية فورية للتذكيرات المستحقة (ملخص أسبوعي، نسخة احتياطية، فاتورة متأخرة).
+      _maybeShowReminders();
     });
   }
 
@@ -148,6 +152,34 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
       await context.read<SettingsProvider>().recordAutoBackupRun(result);
     } catch (_) {
       // النسخ التلقائي لا يوقف بدء التطبيق أبداً.
+    }
+  }
+
+  /// تذكيرات الإشعارات المحلية: يحسب التذكيرات المستحقة الآن ويعرضها.
+  /// كل الفشل يُبتلع بصمت — الإشعارات اختيارية ولا توقف التطبيق.
+  Future<void> _maybeShowReminders() async {
+    try {
+      await LocalNotificationsService.instance.init();
+      final provider = context.read<InvoicesProvider>();
+      final backupState = await SettingsProvider.readAutoBackupStartupState();
+      final lastWeekly = await SettingsProvider.readWeeklySummaryLastShown();
+      final now = DateTime.now();
+      final overdue = provider.allInvoices
+          .where((d) => d.docType == DocType.invoice && d.remaining > 0)
+          .toList();
+      final reminders = NotificationScheduleEngine.computeDueReminders(
+        ReminderInputs(
+          now: now,
+          lastWeeklySummaryIso: lastWeekly,
+          lastBackupIso: backupState.lastRunIso,
+          backupFrequency: backupState.frequency,
+          overdueInvoices: overdue,
+        ),
+      );
+      if (reminders.isEmpty) return;
+      await LocalNotificationsService.instance.showAll(reminders);
+    } catch (_) {
+      // تجاهل بأمان.
     }
   }
 
