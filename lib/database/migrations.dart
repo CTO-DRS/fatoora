@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 17;
+const int kDbVersion = 18;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1165,6 +1165,81 @@ Future<void> migrateToV17(DatabaseExecutor db, {required String nowIso}) async {
   if (!await _columnExists(db, 'catalog_items', 'model_number')) {
     await db.execute(
       "ALTER TABLE catalog_items ADD COLUMN model_number TEXT NOT NULL DEFAULT ''",
+    );
+  }
+  assert(nowIso.isNotEmpty);
+}
+
+/// ترحيل v18: برامج الولاء والكوبونات والتقسيط — جداول جديدة فقط لا
+/// تُمسّ أي بيانات قائمة. كل جدول بقيم افتراضية آمنة والإضافة محمية
+/// بفحص الوجود (idempotent).
+///
+/// - `loyalty_accounts`: رصيد نقاط لكل عميل (اسم فريد) — يُكتسب من
+///   الفواتير ويُسترد كخصم.
+/// - `loyalty_transactions`: سجل حركات النقاط (كسب/استرداد) بالسبب
+///   والمستند المرجعي.
+/// - `coupons`: كوبونات خصم (نسبة أو مبلغ) مدفأة الصلاحية والاستخدام.
+/// - `installments`: جدولة دفعات آجلة لكل فاتورة على عدة دفعات مؤجلة.
+Future<void> migrateToV18(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _tableExists(db, 'loyalty_accounts')) {
+    await db.execute('''
+      CREATE TABLE loyalty_accounts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_name TEXT NOT NULL UNIQUE,
+        points REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+  }
+  if (!await _tableExists(db, 'loyalty_transactions')) {
+    await db.execute('''
+      CREATE TABLE loyalty_transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_name TEXT NOT NULL,
+        delta REAL NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        invoice_id INTEGER,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_customer ON loyalty_transactions (customer_name)',
+    );
+  }
+  if (!await _tableExists(db, 'coupons')) {
+    await db.execute('''
+      CREATE TABLE coupons (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        discount_percent REAL NOT NULL DEFAULT 0,
+        discount_amount REAL NOT NULL DEFAULT 0,
+        valid_from TEXT NOT NULL DEFAULT '',
+        valid_until TEXT NOT NULL DEFAULT '',
+        max_uses INTEGER NOT NULL DEFAULT 0,
+        used_count INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+  }
+  if (!await _tableExists(db, 'installments')) {
+    await db.execute('''
+      CREATE TABLE installments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        invoice_id INTEGER NOT NULL,
+        sequence INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        due_date_iso TEXT,
+        paid INTEGER NOT NULL DEFAULT 0,
+        paid_date_iso TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_installments_invoice ON installments (invoice_id)',
     );
   }
   assert(nowIso.isNotEmpty);

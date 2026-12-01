@@ -34,6 +34,7 @@ import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
 import 'deferred_customers_screen.dart';
+import 'loyalty_screen.dart';
 import 'open_editor.dart';
 import 'purchase_edit_screen.dart';
 import '../security/access_control.dart';
@@ -489,6 +490,55 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const SizedBox(height: 10),
             _profitDashboardCard(context, profitDashboard),
             const SizedBox(height: 8),
+
+            // ---------- الولاء والكوبونات والتقسيط ----------
+            SectionHeader(
+              title: 'الولاء والكوبونات والتقسيط',
+              icon: Icons.card_giftcard_rounded,
+            ),
+            const SizedBox(height: 10),
+            SoftCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LoyaltyScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF12B886).withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.card_giftcard_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'برامج الولاء والكوبونات والتقسيط',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'نقاط العملاء وكوبونات الخصم وجداول التقسيط.',
+                            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
 
             // ---------- ميزان المراجعة (جديد 2.1.1) ----------
             SectionHeader(title: 'ميزان المراجعة', icon: Icons.balance_rounded),

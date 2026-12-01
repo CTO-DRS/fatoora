@@ -507,15 +507,19 @@ class BackupService {
     if (rawTables is! Map || rawTables.keys.any((key) => key is! String)) {
       throw const FormatException('جداول الأعمال غير موجودة أو غير صالحة.');
     }
-    final tableMap = Map<String, Object?>.from(rawTables);
-    if (tableMap.length != DbHelper.backupTableNames.length ||
-        DbHelper.backupTableNames.any(
-          (table) => !tableMap.containsKey(table),
-        )) {
+    final rawTableMap = Map<String, Object?>.from(rawTables);
+    // نتسامح مع الجداول المفقودة في النسخ الأقدم (مثل جداول v18 في نسخة
+    // v17) فنُعبّئها بقوائم فارغة — لا بيانات قديمة لها أصلاً. الجداول
+    // الزانية (غير المعروفة) تُرفض فتبقى صحة الملف صارمة.
+    if (rawTableMap.keys.any((key) => !DbHelper.backupTableNames.contains(key))) {
       throw const FormatException(
-        'النسخة لا تحتوي جميع جداول الأعمال المطلوبة.',
+        'النسخة تحتوي جداول أعمال غير معروفة.',
       );
     }
+    final tableMap = <String, Object?>{
+      for (final t in DbHelper.backupTableNames)
+        t: rawTableMap[t] ?? const <Object?>[],
+    };
     final tables = <String, List<Map<String, Object?>>>{};
     for (final table in DbHelper.backupTableNames) {
       final rawRows = tableMap[table];

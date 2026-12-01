@@ -149,6 +149,12 @@ class DbHelper {
     'stock_movements',
     'journal',
     'audit_log',
+    // جداول v18: برامج الولاء والكوبونات والتقسيط. الجداول الأقدم من v18
+    // لا تحتويها فتُعبّأ بقوائم فارغة عند الاستعادة (انظر _parseFullBackup).
+    'loyalty_accounts',
+    'loyalty_transactions',
+    'coupons',
+    'installments',
   ];
 
   static const List<String> _backupDeleteOrder = [
@@ -161,6 +167,10 @@ class DbHelper {
     'expenses',
     'expense_learn',
     'audit_log',
+    'loyalty_transactions',
+    'installments',
+    'coupons',
+    'loyalty_accounts',
     'purchases',
     'invoices',
     'suppliers',
@@ -187,6 +197,10 @@ class DbHelper {
     'stock_movements',
     'journal',
     'audit_log',
+    'loyalty_accounts',
+    'coupons',
+    'loyalty_transactions',
+    'installments',
   ];
 
   Database? _database;
@@ -295,6 +309,7 @@ class DbHelper {
         await migrateToV15(db, nowIso: nowIso());
         await migrateToV16(db, nowIso: nowIso());
         await migrateToV17(db, nowIso: nowIso());
+        await migrateToV18(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -376,6 +391,9 @@ class DbHelper {
         }
         if (oldVersion < 17) {
           await migrateToV17(db, nowIso: nowIso());
+        }
+        if (oldVersion < 18) {
+          await migrateToV18(db, nowIso: nowIso());
         }
       },
     );
@@ -3082,6 +3100,172 @@ class DbHelper {
     } catch (_) {
       return false;
     }
+  }
+
+  // ---------- الولاء والكوبونات والتقسيط (v18) ----------
+
+  /// قراءة جميع حسابات الولاء.
+  Future<List<Map<String, Object?>>> getLoyaltyAccounts() async {
+    final db = await database;
+    return db.query('loyalty_accounts', orderBy: 'customer_name');
+  }
+
+  /// قراءة أو إنشاء حساب ولاء لعميل (يعيد الصف).
+  Future<Map<String, Object?>> upsertLoyaltyAccount(String customerName) async {
+    final db = await database;
+    final now = nowIso();
+    final existing = await db.query(
+      'loyalty_accounts',
+      where: 'customer_name = ?',
+      whereArgs: [customerName.trim()],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) return existing.first;
+    await db.insert('loyalty_accounts', {
+      'customer_name': customerName.trim(),
+      'points': 0.0,
+      'created_at': now,
+      'updated_at': now,
+    });
+    return (await db.query(
+      'loyalty_accounts',
+      where: 'customer_name = ?',
+      whereArgs: [customerName.trim()],
+      limit: 1,
+    )).first;
+  }
+
+  /// إضافة نقاط إلى حساب عميل وتسجيل الحركة (داخل معاملة).
+  Future<void> addLoyaltyPoints(
+    String customerName,
+    double delta,
+    String reason, {
+    int? invoiceId,
+  }) async {
+    final db = await database;
+    final now = nowIso();
+    await db.transaction((txn) async {
+      final acc = await txn.query(
+        'loyalty_accounts',
+        where: 'customer_name = ?',
+        whereArgs: [customerName.trim()],
+        limit: 1,
+      );
+      double current = 0;
+      int? accId;
+      if (acc.isNotEmpty) {
+        current = (acc.first['points'] as num?)?.toDouble() ?? 0;
+        accId = acc.first['id'] as int?;
+      } else {
+        accId = await txn.insert('loyalty_accounts', {
+          'customer_name': customerName.trim(),
+          'points': 0.0,
+          'created_at': now,
+          'updated_at': now,
+        });
+      }
+      await txn.update(
+        'loyalty_accounts',
+        {'points': current + delta, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [accId],
+      );
+      await txn.insert('loyalty_transactions', {
+        'customer_name': customerName.trim(),
+        'delta': delta,
+        'reason': reason,
+        'invoice_id': invoiceId,
+        'created_at': now,
+      });
+    });
+  }
+
+  /// قراءة سجل حركات النقاط لعميل.
+  Future<List<Map<String, Object?>>> getLoyaltyTransactions(String customerName) async {
+    final db = await database;
+    return db.query(
+      'loyalty_transactions',
+      where: 'customer_name = ?',
+      whereArgs: [customerName.trim()],
+      orderBy: 'created_at DESC',
+    );
+  }
+
+  /// قراءة جميع الكوبونات.
+  Future<List<Map<String, Object?>>> getCoupons() async {
+    final db = await database;
+    return db.query('coupons', orderBy: 'code');
+  }
+
+  /// حفظ كوبون (إدراج أو تحديث بالكود).
+  Future<int> saveCouponRow(Map<String, Object?> row) async {
+    final db = await database;
+    final now = nowIso();
+    if (row['id'] == null) {
+      final existing = await db.query(
+        'coupons',
+        where: 'code = ?',
+        whereArgs: ['${row['code'] ?? ''}'],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        row['id'] = existing.first['id'];
+      }
+    }
+    final data = Map<String, Object?>.from(row)
+      ..['updated_at'] = now
+      ..['created_at'] = row['created_at'] ?? now;
+    if (row['id'] == null) {
+      return db.insert('coupons', data);
+    }
+    await db.update('coupons', data, where: 'id = ?', whereArgs: [row['id']]);
+    return row['id'] as int;
+  }
+
+  /// حذف كوبون.
+  Future<bool> deleteCoupon(int id) async {
+    final db = await database;
+    await db.delete('coupons', where: 'id = ?', whereArgs: [id]);
+    return true;
+  }
+
+  /// قراءة دفعات فاتورة.
+  Future<List<Map<String, Object?>>> getInstallments(int invoiceId) async {
+    final db = await database;
+    return db.query(
+      'installments',
+      where: 'invoice_id = ?',
+      whereArgs: [invoiceId],
+      orderBy: 'sequence ASC',
+    );
+  }
+
+  /// حفظ جدول دفعات لفاتورة (يحذف القديم ثم يدرج الجديد).
+  Future<void> saveInstallments(int invoiceId, List<Map<String, Object?>> rows) async {
+    final db = await database;
+    final now = nowIso();
+    await db.transaction((txn) async {
+      await txn.delete('installments', where: 'invoice_id = ?', whereArgs: [invoiceId]);
+      for (final r in rows) {
+        await txn.insert('installments', {
+          ...r,
+          'invoice_id': invoiceId,
+          'created_at': r['created_at'] ?? now,
+          'updated_at': now,
+        });
+      }
+    });
+  }
+
+  /// تعليم دفعة كمدفوعة.
+  Future<void> markInstallmentPaid(int installmentId, String paidDateIso) async {
+    final db = await database;
+    await db.update(
+      'installments',
+      {'paid': 1, 'paid_date_iso': paidDateIso, 'updated_at': nowIso()},
+      where: 'id = ?',
+      whereArgs: [installmentId],
+    );
   }
 
   /// دمج عميل مكرر في سجل مرجعي — داخل معاملة واحدة مع سجل تدقيق

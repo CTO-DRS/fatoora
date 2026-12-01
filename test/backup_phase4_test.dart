@@ -134,7 +134,24 @@ void main() {
       await _seedBusinessData(helper);
       final before = await helper.readBackupSnapshot();
       expect(before.keys.toSet(), DbHelper.backupTableNames.toSet());
-      expect(before.values.every((rows) => rows.isNotEmpty), isTrue);
+      // الجداول التي يبذرها الاختبار يجب أن تكون مأهولة؛ جداول v18
+      // (الولاء والكوبونات والتقسيط) فارغة افتراضياً فلا يبذرها الاختبار.
+      const seededTables = [
+        'invoices',
+        'invoice_items',
+        'payments',
+        'purchases',
+        'purchase_items',
+        'stock_movements',
+        'expenses',
+        'expense_learn',
+        'accounts',
+        'cost_centers',
+        'recurring_templates',
+      ];
+      for (final t in seededTables) {
+        expect(before[t], isNotEmpty, reason: 'الجدول $t يجب أن يكون مأهولاً');
+      }
 
       final raw = jsonEncode(
         BackupService.buildFullBackupJson(before, defaultCurrency: 'ر.س'),
