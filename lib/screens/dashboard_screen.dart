@@ -15,6 +15,7 @@ import '../widgets/ui_kit.dart';
 import 'main_shell.dart' show mainTabIndex;
 import 'open_editor.dart';
 import 'command_center_screen.dart';
+import 'alerts_center_screen.dart';
 import 'data_health_screen.dart';
 import 'expenses_screen.dart';
 import 'reports_screen.dart';
@@ -168,6 +169,11 @@ class DashboardScreen extends StatelessWidget {
                   // بطاقة صحة البيانات: محرك الفحص الشامل الجديد —
                   // الدرجة والملخص هنا، والتفاصيل في الشاشة المخصصة.
                   const DataHealthCard(),
+                  const SizedBox(height: 14),
+                  // بطاقة مركز التنبيهات الذكية: تجميع كل التنبيهات
+                  // التشغيلية من المحركات القائمة — العدّادات وأشد
+                  // تنبيه هنا، والتفاصيل وأزرار المتابعة في الشاشة.
+                  const AlertsCenterCard(),
                   const SizedBox(height: 16),
                   // الإجراءات السريعة.
                   SectionHeader(
