@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../intelligence/models.dart';
 import '../models/invoice.dart';
@@ -10,6 +11,7 @@ import '../services/theme_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
 import '../utils/today_summary.dart';
+import '../utils/weekly_summary.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
@@ -528,6 +530,21 @@ class DashboardScreen extends StatelessWidget {
               cell('محصّل', fmtMoney(t.collected), const Color(0xFF059669)),
               cell('آجل', fmtMoney(t.remaining), const Color(0xFFDC2626)),
             ],
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: () => SharePlus.instance.share(
+                ShareParams(
+                  text: WeeklySummary.of(docs).toText(
+                    orgName: context.read<SettingsProvider>().org.name,
+                  ),
+                  title: 'ملخص الأسبوع',
+                ),
+              ),
+              icon: const Icon(Icons.ios_share_rounded, size: 16),
+              label: const Text('مشاركة ملخص الأسبوع'),
+            ),
           ),
           if (t.mixedCurrencies)
             const Padding(
