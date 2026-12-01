@@ -40,8 +40,9 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
   bool _voiceEnabled = true;
 
   // ---------- بوابة كلمة السحرية (v0.3.15) ----------
-  /// محرك البوابة النقي — العبارة الافتراضية «يا فاتورة».
-  final WakeWordEngine _wake = WakeWordEngine();
+  /// محرك البوابة النقي — يُبنى بالعبارة المحفوظة (v0.3.16: تخصيص
+  /// العبارة من الإعدادات)، ويُعاد بناؤه فور تغيّر العبارة أو المفتاح.
+  WakeWordEngine _wake = WakeWordEngine();
   bool _wakeWordEnabled = false;
 
   /// حالة موجهة للمستخدم بعد أمر صوتي رفضته البوابة أو مرّ منها
@@ -56,14 +57,43 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
     _voiceEnabled = settings.voiceCommandsEnabled;
     _continuousVoice = settings.voiceContinuous;
     _wakeWordEnabled = settings.voiceWakeWord;
+    _wake = WakeWordEngine(wakePhrase: settings.voiceWakePhrase);
+    // مركز الأوامر يبقى مفتوحاً أثناء تعديل الإعدادات في نفس الشجرة:
+    // أي تغيير للعبارة أو المفتاح يعيد بناء البوابة فوراً.
+    settings.addListener(_onSettingsChanged);
   }
 
   @override
   void dispose() {
+    context.read<SettingsProvider>().removeListener(_onSettingsChanged);
     _query.removeListener(_onQuery);
     _query.dispose();
     _voice.stop();
     super.dispose();
+  }
+
+  /// إعادة بناء البوابة عند تغيّر التفضيلات بينما الشاشة مفتوحة.
+  void _onSettingsChanged() {
+    if (!mounted) return;
+    final s = context.read<SettingsProvider>();
+    if (s.voiceWakePhrase != _wake.wakePhrase) {
+      setState(() {
+        _wake = WakeWordEngine(wakePhrase: s.voiceWakePhrase);
+        _wakeHint = '';
+      });
+    }
+    if (s.voiceWakeWord != _wakeWordEnabled) {
+      setState(() {
+        _wakeWordEnabled = s.voiceWakeWord;
+        if (!_wakeWordEnabled) _wakeHint = '';
+      });
+    }
+    if (s.voiceCommandsEnabled != _voiceEnabled) {
+      setState(() => _voiceEnabled = s.voiceCommandsEnabled);
+    }
+    if (s.voiceContinuous != _continuousVoice) {
+      setState(() => _continuousVoice = s.voiceContinuous);
+    }
   }
 
   /// نص الأمر الصوتي المنجز يُعامل ككتابة حرفية: نفس المحلل ونفس البحث.
@@ -81,8 +111,8 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
           _partial = '';
           _voiceState = VoiceState.idle;
           _wakeHint =
-              'تجاهل: قل «${WakeWordEngine.defaultWakePhrase}» ثم أمرك — '
-              'لم أعثر على الكلمة في ما قلته.';
+              'تجاهل: قل «${_wake.wakePhrase}» ثم أمرك — '
+              'لم أعثر على كلمة السحرية في ما قلته.';
         });
         return;
       }
@@ -385,9 +415,10 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
                           }
                         : null,
                   ),
-                  const Text(
-                    'كلمة السحرية «يا فاتورة»',
-                    style: TextStyle(fontSize: 12),
+                  // v0.3.16: العبارة المعروضة هي المخصصة الحالية لا الثابتة.
+                  Text(
+                    'كلمة السحرية «${_wake.wakePhrase}»',
+                    style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fatoora/services/settings_provider.dart';
+import 'package:fatoora/voice/wake_word_engine.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,5 +114,60 @@ void main() {
     expect(settings.hasExistingPreferences, isTrue);
     expect(settings.org.name, 'متجر قائم');
     expect(settings.onboardingCompleted, isFalse);
+  });
+
+  group('عبارة كلمة السحرية المخصصة (v0.3.16)', () {
+    test('الافتراضية «يا فاتورة» تُستخدم عند غياب الإعداد', () async {
+      final settings = SettingsProvider();
+      await settings.load();
+      expect(settings.voiceWakePhrase, 'يا فاتورة');
+    });
+
+    test('عبارة مخصصة صالحة تُحفظ وتُستعاد', () async {
+      final settings = SettingsProvider();
+      await settings.load();
+      await settings.updateVoiceOptions(wakePhrase: 'يا مساعد');
+      expect(settings.voiceWakePhrase, 'يا مساعد');
+
+      final restored = SettingsProvider();
+      await restored.load();
+      expect(restored.voiceWakePhrase, 'يا مساعد');
+    });
+
+    test('عبارة غير صالحة تُرفض فلا تتغير القيمة ولا تُحفظ', () async {
+      final settings = SettingsProvider();
+      await settings.load();
+      await settings.updateVoiceOptions(wakePhrase: 'يا مساعد');
+      // فارغة وأطول من الحد وأكثر من الكلمات — كلها تُرفض.
+      await settings.updateVoiceOptions(wakePhrase: '   ');
+      await settings.updateVoiceOptions(wakePhrase: 'أ' * 41);
+      await settings.updateVoiceOptions(
+        wakePhrase: List.filled(7, 'كلمة').join(' '),
+      );
+      expect(settings.voiceWakePhrase, 'يا مساعد');
+
+      final restored = SettingsProvider();
+      await restored.load();
+      expect(restored.voiceWakePhrase, 'يا مساعد');
+    });
+
+    test('قيمة تالفة من التخزين تعود للافتراضية عند التحميل', () async {
+      SharedPreferences.setMockInitialValues({
+        'voiceWakeWordPhrase': '«» ؟؟',
+      });
+      final settings = SettingsProvider();
+      await settings.load();
+      expect(settings.voiceWakePhrase, 'يا فاتورة');
+    });
+
+    test('الفراغات الزائدة تُجتز قبل الحفظ', () async {
+      final settings = SettingsProvider();
+      await settings.load();
+      await settings.updateVoiceOptions(wakePhrase: '  يا  مساعد  ');
+      expect(settings.voiceWakePhrase, 'يا  مساعد');
+      // المطابقة الفعلية تعمل بالعبارة المحفوظة رغم الفراغ المضاعف.
+      final engine = WakeWordEngine(wakePhrase: settings.voiceWakePhrase);
+      expect(engine.evaluate('يا مساعد افتح المخزون').matched, isTrue);
+    });
   });
 }

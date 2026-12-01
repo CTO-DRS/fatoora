@@ -10,6 +10,7 @@ import 'onboarding_screen.dart';
 import 'scan_screen.dart';
 import 'command_center_screen.dart';
 import 'ai_provider_settings_section.dart';
+import '../voice/wake_word_engine.dart';
 
 import '../models/currency.dart';
 import '../intelligence/backup_schedule_engine.dart';
@@ -646,6 +647,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const ScanScreen(mode: 'invoice')),
     );
+  }
+
+  /// لوحة تخصيص كلمة السحرية (v0.3.16): حوار تعديل بتحقق فوري
+  /// عبر [WakeWordEngine.validateCustomPhrase] — العبارة غير الصالحة
+  /// لا تُحفظ أبداً، والصالحة تُنقى الفراغات ثم تُمرر للمزود.
+  Future<void> _editWakePhrase(SettingsProvider settings) async {
+    final controller = TextEditingController(
+      text: settings.voiceWakePhrase,
+    );
+    String? error;
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('تخصيص كلمة السحرية'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLength: WakeWordEngine.maxPhraseLength,
+                decoration: InputDecoration(
+                  labelText: 'العبارة المخصصة',
+                  hintText: 'مثال: ${WakeWordEngine.defaultWakePhrase}',
+                  errorText: error,
+                  counterText: '',
+                ),
+                onChanged: (_) => setDialogState(() => error = null),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'كلمتان أو ثلاث تكفي («يا فاتورة»). يُطبَّع النطق العربي '
+                'تلقائياً — التشكيل والألف والتاء المربوطة لا تمنع المطابقة.',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            TextButton(
+              onPressed: () {
+                final saved = controller.text.trim();
+                final err = WakeWordEngine.validateCustomPhrase(saved);
+                if (err != null) {
+                  setDialogState(() => error = err);
+                  return;
+                }
+                Navigator.pop(ctx, saved);
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != null && saved.isNotEmpty) {
+      await settings.updateVoiceOptions(wakePhrase: saved);
+      if (mounted) _toast('أصبحت كلمة السحرية: «$saved»');
+    }
+    controller.dispose();
   }
 
   Future<void> _openOnboarding() async {
@@ -1319,9 +1388,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Icons.record_voice_over_rounded,
                       color: scheme.primary,
                     ),
-                    title: const Text(
-                      'بوابة كلمة السحرية «يا فاتورة»',
-                      style: TextStyle(fontSize: 12.5),
+                    // v0.3.16: العبارة المعروضة هي المخصصة الحالية لا الثابتة.
+                    title: Text(
+                      'بوابة كلمة السحرية «${settings.voiceWakePhrase}»',
+                      style: const TextStyle(fontSize: 12.5),
                     ),
                     subtitle: const Text(
                       'لا يمرّ أمر صوتي إلا إذا تضمن العبارة — يمنع ملء مركز '
@@ -1333,6 +1403,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ? (value) =>
                               settings.updateVoiceOptions(wakeWord: value)
                         : null,
+                  ),
+                  // لوحة تخصيص العبارة (v0.3.16): زر تغيير + إرجاع
+                  // الافتراضية عندما تكون العبارة مخصصة فعلاً.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 18,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'العبارة الحالية: «${settings.voiceWakePhrase}»',
+                            style: const TextStyle(fontSize: 11.5),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: settings.voiceCommandsEnabled
+                              ? () => _editWakePhrase(settings)
+                              : null,
+                          child: const Text('تغيير'),
+                        ),
+                        if (settings.voiceWakePhrase !=
+                            WakeWordEngine.defaultWakePhrase)
+                          TextButton(
+                            onPressed: settings.voiceCommandsEnabled
+                                ? () => settings.updateVoiceOptions(
+                                      wakePhrase:
+                                          WakeWordEngine.defaultWakePhrase,
+                                    )
+                                : null,
+                            child: const Text('الافتراضية'),
+                          ),
+                      ],
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 6),

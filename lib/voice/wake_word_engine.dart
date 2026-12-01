@@ -60,6 +60,44 @@ class WakeWordEngine {
   /// في الكلام المحيط، وحرف «يا» في بدايتها يجعلها نداءً لا وصفاً.
   static const String defaultWakePhrase = 'يا فاتورة';
 
+  /// أقصى طول مسموح لعبارة مخصصة (بعد إجتزاء الفراغات) — يمنع نصاً
+  /// هائلاً لن يُنطق أصلاً ويحمي حقول الواجهة من التشوه.
+  static const int maxPhraseLength = 40;
+
+  /// أقصى عدد كلمات في عبارة مخصصة — عبارة أطول من ذلك لن تُنطق
+  /// كاملةً غالباً فتبقى البوابة صامتة بلا خطأ يذكر.
+  static const int maxPhraseWords = 6;
+
+  /// تحقق نقدي من عبارة كلمة السحرية المخصصة (v0.3.16).
+  ///
+  /// يعيد `null` إذا صحت العبارة، أو رسالة خطأ عربية صريحة تُعرض
+  /// في الواجهة عند رفضها:
+  /// - فارغة أو فراغات فقط.
+  /// - أطول من [maxPhraseLength] حرفًا.
+  /// - أكثر من [maxPhraseWords] كلمة.
+  /// - لا تنتج أي كلمة قابلة للمطابقة بعد التطبيع (رموز فقط مثل ««»»).
+  /// لا تلمس هذه الدالة التفضيلات ولا أي حالة — نقية للاختبار.
+  static String? validateCustomPhrase(String phrase) {
+    final t = phrase.trim();
+    if (t.isEmpty) {
+      return 'أدخل عبارة كلمة السحرية — لا يمكن أن تكون فارغة.';
+    }
+    if (t.length > maxPhraseLength) {
+      return 'العبارة أطول من الحد ($maxPhraseLength حرفًا) — '
+          'اختر عبارة قصيرة سهلة النطق.';
+    }
+    final words = t.split(RegExp(r'\s+'));
+    if (words.length > maxPhraseWords) {
+      return 'العبارة أكثر من $maxPhraseWords كلمات — '
+          'اختر عبارة أقصر كي تُنطق كاملة.';
+    }
+    if (_tokenize(t).isEmpty) {
+      return 'العبارة لا تحتوي أي كلمة قابلة للمطابقة — '
+          'استخدم حروفًا أو أرقامًا لا رموزًا فقط.';
+    }
+    return null;
+  }
+
   /// المهلة الافتراضية للتهدئة بعد تفعيل ناجح.
   static const Duration defaultCooldown = Duration(seconds: 10);
 

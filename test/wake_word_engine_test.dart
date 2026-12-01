@@ -187,6 +187,72 @@ void main() {
     });
   });
 
+  group('تحقق العبارة المخصصة (v0.3.16)', () {
+    test('العبارة الافتراضية والعبارات الصحية تُقبل (null)', () {
+      expect(WakeWordEngine.validateCustomPhrase('يا فاتورة'), isNull);
+      expect(WakeWordEngine.validateCustomPhrase('يا مساعد'), isNull);
+      // فراغات زائدة لا تفسد.
+      expect(WakeWordEngine.validateCustomPhrase('  يا  مساعد  '), isNull);
+      // عبارة بحرف واحد مقبولة — قصيرة وتمر التطبيع.
+      expect(WakeWordEngine.validateCustomPhrase('زَين'), isNull);
+    });
+
+    test('الفارغة أو الفراغات فقط تُرفض برسالة عربية', () {
+      expect(WakeWordEngine.validateCustomPhrase(''), isNotNull);
+      expect(WakeWordEngine.validateCustomPhrase('   '), isNotNull);
+      expect(
+        WakeWordEngine.validateCustomPhrase(''),
+        contains('فارغة'),
+      );
+    });
+
+    test('العبارة الأطول من الحد تُرفض برسالة الطول', () {
+      final long = 'أ' * (WakeWordEngine.maxPhraseLength + 1);
+      final err = WakeWordEngine.validateCustomPhrase(long);
+      expect(err, isNotNull);
+      expect(err, contains('${WakeWordEngine.maxPhraseLength}'));
+      // نفس الطول على الحد يُقبل.
+      expect(
+        WakeWordEngine.validateCustomPhrase(
+          'أ' * WakeWordEngine.maxPhraseLength,
+        ),
+        isNull,
+      );
+    });
+
+    test('العبارة الأكثر من عدد الكلمات تُرفض برسالة الكلمات', () {
+      final words =
+          List.filled(WakeWordEngine.maxPhraseWords + 1, 'كلمة').join(' ');
+      final err = WakeWordEngine.validateCustomPhrase(words);
+      expect(err, isNotNull);
+      expect(err, contains('${WakeWordEngine.maxPhraseWords}'));
+      // نفس العدد على الحد يُقبل.
+      expect(
+        WakeWordEngine.validateCustomPhrase(
+          List.filled(WakeWordEngine.maxPhraseWords, 'كلمة').join(' '),
+        ),
+        isNull,
+      );
+    });
+
+    test('عبارة رموز فقط بلا كلمات قابلة للمطابقة تُرفض', () {
+      final err = WakeWordEngine.validateCustomPhrase('«» !! ؟؟');
+      expect(err, isNotNull);
+      expect(err, contains('قابلة للمطابقة'));
+    });
+
+    test('عبارة مخصصة صالحة تُبني بها بوابة تعمل فعلاً', () {
+      const custom = 'يا أعمال';
+      expect(WakeWordEngine.validateCustomPhrase(custom), isNull);
+      final engine = WakeWordEngine(wakePhrase: custom);
+      final m = engine.evaluate('يا أعمال افتح المخزون');
+      expect(m.matched, isTrue);
+      expect(m.commandText, 'افتح المخزون');
+      // الكلمة القديمة لا تشعل البوابة الجديدة.
+      expect(engine.evaluate('يا فاتورة افتح المخزون').matched, isFalse);
+    });
+  });
+
   group('دمج الواجهة المفترض (نفس منطق مركز الأوامر)', () {
     test('بوابة مفعّلة: أمر مسموع من محادثة عادية يُتجاهل، أمر بالعبارة يمرّ', () {
       final engine = WakeWordEngine();

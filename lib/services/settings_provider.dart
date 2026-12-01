@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/currency.dart';
 import '../intelligence/backup_schedule_engine.dart';
+import '../voice/wake_word_engine.dart';
 import 'brand_identity_service.dart';
 
 /// بيانات المؤسسة التي تظهر في ترويسة ملفات PDF.
@@ -159,6 +160,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyVoiceEnabled = 'voiceCommandsEnabled';
   static const String _keyVoiceContinuous = 'voiceContinuousEnabled';
   static const String _keyVoiceWakeWord = 'voiceWakeWordEnabled';
+  static const String _keyVoiceWakePhrase = 'voiceWakeWordPhrase';
   static const String _keyOnboardingStep = 'onboardingStep';
   static const String _keyOnboardingStarted = 'onboardingStarted';
   static const String _keyOnboardingDeferred = 'onboardingDeferred';
@@ -252,6 +254,10 @@ class SettingsProvider extends ChangeNotifier {
   /// بوابة كلمة السحرية للأوامر الصوتية — افتراضياً معطلة لأنها
   /// تغيّر سلوك من يعتمد على الأمر المباشر.
   bool _voiceWakeWord = false;
+
+  /// عبارة كلمة السحرية المخصصة (v0.3.16) — تُبدل من لوحة التخصيص
+  /// في الإعدادات، وتُرفض أي عبارة لا تجتاز التحقق فتبقى السابقة.
+  String _voiceWakePhrase = WakeWordEngine.defaultWakePhrase;
   /// إعدادات ختم الفاتورة الإلكترونية (ZATCA المرحلة الثانية):
   /// العنوان الضريبي للبائع وبيئة الإبلاغ.
   String _zatcaStreet = '';
@@ -300,6 +306,9 @@ class SettingsProvider extends ChangeNotifier {
   bool get voiceCommandsEnabled => _voiceCommandsEnabled;
   bool get voiceContinuous => _voiceContinuous;
   bool get voiceWakeWord => _voiceWakeWord;
+
+  /// العبارة المخصصة الحالية — تُعرض في مركز الأوامر والإعدادات.
+  String get voiceWakePhrase => _voiceWakePhrase;
   bool get settingsLoaded => _settingsLoaded;
   bool get hasExistingPreferences => _hasExistingPreferences;
   bool get onboardingStarted => _onboardingStarted;
@@ -425,6 +434,9 @@ class SettingsProvider extends ChangeNotifier {
       _voiceCommandsEnabled = prefs.getBool(_keyVoiceEnabled) ?? true;
       _voiceContinuous = prefs.getBool(_keyVoiceContinuous) ?? false;
       _voiceWakeWord = prefs.getBool(_keyVoiceWakeWord) ?? false;
+      _voiceWakePhrase = _sanitizeWakePhrase(
+        prefs.getString(_keyVoiceWakePhrase),
+      );
       _zatcaStreet = prefs.getString(_keyZatcaStreet) ?? '';
       _zatcaBuildingNumber = prefs.getString(_keyZatcaBuilding) ?? '';
       _zatcaPlotIdentification = prefs.getString(_keyZatcaPlot) ?? '';
@@ -674,10 +686,16 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   /// تفضيلات الأوامر الصوتية (تُحفظ محلياً وتُطبّق في مركز الأوامر).
+  ///
+  /// [wakePhrase] (v0.3.16): عبارة كلمة السحرية المخصصة — تُرفض أي
+  /// عبارة لا تجتاز [WakeWordEngine.validateCustomPhrase] فلا تتغير
+  /// القيمة ولا تُحفظ شيئاً (المستدعي يتحقق أولاً في الواجهة ليعرض
+  /// الخطأ، والمصحِّح هنا شبكة أمان للقيم التالفة من التخزين).
   Future<void> updateVoiceOptions({
     bool? enabled,
     bool? continuous,
     bool? wakeWord,
+    String? wakePhrase,
   }) async {
     var changed = false;
     if (enabled != null && enabled != _voiceCommandsEnabled) {
@@ -692,6 +710,12 @@ class SettingsProvider extends ChangeNotifier {
       _voiceWakeWord = wakeWord;
       changed = true;
     }
+    if (wakePhrase != null && wakePhrase.trim() != _voiceWakePhrase) {
+      if (WakeWordEngine.validateCustomPhrase(wakePhrase) == null) {
+        _voiceWakePhrase = wakePhrase.trim();
+        changed = true;
+      }
+    }
     if (!changed) return;
     notifyListeners();
     if (enabled != null) await _set(_keyVoiceEnabled, _voiceCommandsEnabled);
@@ -699,6 +723,19 @@ class SettingsProvider extends ChangeNotifier {
       await _set(_keyVoiceContinuous, _voiceContinuous);
     }
     if (wakeWord != null) await _set(_keyVoiceWakeWord, _voiceWakeWord);
+    if (wakePhrase != null &&
+        WakeWordEngine.validateCustomPhrase(wakePhrase) == null) {
+      await _set(_keyVoiceWakePhrase, _voiceWakePhrase);
+    }
+  }
+
+  /// تنقية العبارة المقروءة من التخزين: فارغة أو غير صالحة → الافتراضية.
+  static String _sanitizeWakePhrase(String? stored) {
+    final t = (stored ?? '').trim();
+    if (t.isEmpty) return WakeWordEngine.defaultWakePhrase;
+    return WakeWordEngine.validateCustomPhrase(t) == null
+        ? t
+        : WakeWordEngine.defaultWakePhrase;
   }
 
   /// إعدادات قفل التطبيق.
