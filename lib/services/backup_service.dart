@@ -397,10 +397,110 @@ class BackupService {
     );
   }
 
+  /// أعمدة الجداول التي أُضيفت عبر ترحيلات قاعدة البيانات (v2→v17) مع
+  /// قيمها الافتراضية. تُستخدم لتعبئة أي عمود مفقود في النسخ القديمة عند
+  /// استعادتها على إصدار أحدث، فيبقى فحص صحة الأعمدة صارماً (يكشف الملفات
+  /// الفاسدة) بينما تُقبل النسخ من إصدارات أقدم بسلاسة.
+  ///
+  /// القيم تطابق تماماً ما تستخدمه جمل `ALTER TABLE … ADD COLUMN` في
+  /// [migrations.dart] و [db_helper.dart]، بما فيها الأعمدة الاختيارية
+  /// (NULL). لا تُضاف أعمدة الجداول المنشأة حديثاً هنا لأنها تكون فارغة
+  /// أصلاً في النسخ القديمة أو غير موجودة (ويُرفض ملف ناقص الجداول).
+  static const Map<String, Map<String, Object?>> _legacyColumnDefaults = {
+    // invoices — أعمدة أُضيفت في v2 و v3 و v8 و v13.
+    'invoices': {
+      'paid_amount': 0.0,
+      'vat_rate': 0.0,
+      'discount': 0.0,
+      'doc_status': '',
+      'source_doc_id': null,
+      'due_date_iso': null,
+      'zatca_uuid': '',
+      'zatca_qr': '',
+      'zatca_hash': '',
+      'zatca_signature': '',
+      'zatca_public_key': '',
+      'zatca_stamp': '',
+      'zatca_xml': '',
+      'zatca_stamped_at': '',
+      'zatca_report_status': '',
+      'zatca_report_at': '',
+    },
+    // invoice_items — أعمدة أُضيفت في v8.
+    'invoice_items': {
+      'unit': '',
+      'page_no': 0,
+      'wholesale_qty': null,
+      'wholesale_unit': '',
+      'wholesale_price': null,
+      'pieces_per_pack': 0.0,
+      'retail_price': null,
+      'converted_qty': 0.0,
+      'cost': null,
+    },
+    // purchases — أعمدة أُضيفت في v8.
+    'purchases': {
+      'doc_number': '',
+    },
+    // catalog_items — أعمدة أُضيفت في v7 و v8 و v15 و v16 و v17.
+    'catalog_items': {
+      'min_stock': 0.0,
+      'lead_days': 0,
+      'pack_size': 0.0,
+      'last_cost': null,
+      'barcode': '',
+      'avg_cost': null,
+      'sale_unit': '',
+      'purchase_unit': '',
+      'wholesale_price': null,
+      'image_path': '',
+      'category': '',
+      'dozen_price': null,
+      'model_number': '',
+    },
+    // customers — أعمدة أُضيفت في v8.
+    'customers': {
+      'tax_number': '',
+      'preferred_currency': '',
+      'credit_days': 0,
+      'default_vat': 0.0,
+    },
+    // expenses — عمود أُضيف في v14.
+    'expenses': {
+      'cost_center_id': null,
+    },
+    // journal — أعمدة أُضيفت في v9.
+    'journal': {
+      'entry_group': '',
+      'cost_center_id': null,
+    },
+  };
+
+  /// تعبئة الأعمدة المفقودة في صفوف جدول ما بقيمها الافتراضية التراثية.
+  /// لا تُمسّ أي عمود موجود؛ تضيف فقط ما ينقص ليتطابق الصف مع مخطط v17.
+  static Map<String, Object?> _backfillRow(
+    String table,
+    Map<String, Object?> row,
+  ) {
+    final defaults = _legacyColumnDefaults[table];
+    if (defaults == null || defaults.isEmpty) return row;
+    final copy = Map<String, Object?>.from(row);
+    for (final entry in defaults.entries) {
+      if (!copy.containsKey(entry.key)) {
+        copy[entry.key] = entry.value;
+      }
+    }
+    return copy;
+  }
+
   static BackupData _parseFullBackup(Map<String, Object?> root) {
-    if (root['database_version'] != kDbVersion) {
+    // نقبل النسخ من أي إصدار قاعدة بيانات أقدم أو مساوٍ للإصدار الحالي،
+    // ونعبّئ الأعمدة الأحدث بقيم افتراضية. يُرفض الإصدار الأحدث فقط لأن
+    // التطبيق الحالي لا يعرف أعمدته وقيوده.
+    final dbVersion = root['database_version'];
+    if (dbVersion is int && dbVersion > kDbVersion) {
       throw const FormatException(
-        'إصدار قاعدة البيانات في النسخة لا يطابق هذا الإصدار من التطبيق.',
+        'نسخة احتياطية من إصدار أحدث من التطبيق — لا يمكن استعادتها هنا.',
       );
     }
     final rawTables = root['business_tables'];
@@ -424,7 +524,10 @@ class BackupService {
       }
       tables[table] = [
         for (var i = 0; i < rawRows.length; i++)
-          _objectMap(rawRows[i], 'السجل رقم ${i + 1} في $table'),
+          _backfillRow(
+            table,
+            _objectMap(rawRows[i], 'السجل رقم ${i + 1} في $table'),
+          ),
       ];
     }
 
