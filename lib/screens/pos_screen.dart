@@ -116,6 +116,7 @@ class _PosScreenState extends State<PosScreen> {
   final PosCart _cart = PosCart();
   final TextEditingController _search = TextEditingController();
   final TextEditingController _client = TextEditingController();
+  final FocusNode _clientFocus = FocusNode();
   String _q = '';
   bool _busy = false;
 
@@ -123,6 +124,7 @@ class _PosScreenState extends State<PosScreen> {
   void dispose() {
     _search.dispose();
     _client.dispose();
+    _clientFocus.dispose();
     super.dispose();
   }
 
@@ -436,11 +438,48 @@ class _PosScreenState extends State<PosScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _client,
-                            decoration: const InputDecoration(
-                              hintText: 'اسم العميل (اختياري)',
-                              isDense: true,
+                          child: RawAutocomplete<String>(
+                            textEditingController: _client,
+                            focusNode: _clientFocus,
+                            optionsBuilder: (v) {
+                              final q = v.text.trim().toLowerCase();
+                              if (q.isEmpty) return const Iterable<String>.empty();
+                              return context
+                                  .read<InvoicesProvider>()
+                                  .clientSuggestions
+                                  .where((c) => c.toLowerCase().contains(q))
+                                  .take(5);
+                            },
+                            fieldViewBuilder: (ctx, c, f, _) => TextField(
+                              controller: c,
+                              focusNode: f,
+                              decoration: const InputDecoration(
+                                hintText: 'اسم العميل (اختياري)',
+                                isDense: true,
+                              ),
+                            ),
+                            optionsViewBuilder: (ctx, onSel, opts) => Align(
+                              alignment: AlignmentDirectional.bottomStart,
+                              child: Material(
+                                elevation: 4,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxHeight: 200,
+                                    maxWidth: 260,
+                                  ),
+                                  child: ListView(
+                                    shrinkWrap: true,
+                                    children: [
+                                      for (final o in opts)
+                                        ListTile(
+                                          dense: true,
+                                          title: Text(o),
+                                          onTap: () => onSel(o),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
