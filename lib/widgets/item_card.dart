@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 
 import '../intelligence/models.dart';
 import '../intelligence/registry_engine.dart';
+import '../commerce/quick_item_search.dart';
 import '../models/invoice_item.dart';
+import '../screens/barcode_scan_page.dart';
 import '../screens/dozen_pricing_sheet.dart';
 import '../services/editor_provider.dart';
 import '../services/intelligence_provider.dart';
@@ -286,6 +288,56 @@ class _ItemCardState extends State<ItemCard> {
       widget.item.id,
       piecePrice: widget.item.unitPrice,
       dozenPrice: catalogDozenPrice,
+    );
+  }
+
+  /// يفتح ماسح الباركود، ثم يبحث في الكتالوج ويملأ السطر تلقائياً.
+  Future<void> _scanBarcode() async {
+    final scanned = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
+    );
+    if (scanned == null || scanned.trim().isEmpty) return;
+    if (!mounted) return;
+    final provider = context.read<InvoicesProvider>();
+    final catalog = provider.catalogRecords;
+    final match = QuickItemSearch.findByCodeOrBarcode(catalog, scanned);
+    if (match == null) {
+      // لم نجد تطابق — نملأ الكود فقط ليبحث المستخدم.
+      widget.editor.updateItem(widget.item.id, code: scanned.trim());
+      _code.text = scanned.trim();
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('لم يُعثر على صنف بالباركود $scanned — أُدخل الكود فقط'),
+        ),
+      );
+      return;
+    }
+    // تطابق — نملأ الاسم والكود والسعر.
+    final price = match.defaultPrice;
+    widget.editor.updateItem(
+      widget.item.id,
+      type: match.name,
+      code: match.code.isNotEmpty ? match.code : scanned.trim(),
+      unitPrice: price,
+      unitPriceEmpty: price == null,
+    );
+    final item = widget.item;
+    _type.text = item.type;
+    _code.text = item.code;
+    if (price != null) {
+      _price.text = plainNum(price);
+    }
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          price != null
+              ? 'وُجد «${match.name}» وسعره ${fmtMoney(price)}'
+              : 'وُجد «${match.name}» (بلا سعر)',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 
@@ -630,6 +682,12 @@ class _ItemCardState extends State<ItemCard> {
                   tooltip: 'تسعير الدرزن (12 حبة)',
                   color: const Color(0xFF12B886),
                   onPressed: _openDozenPricing,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                  tooltip: 'مسح باركود وملء السطر',
+                  color: const Color(0xFF0F766E),
+                  onPressed: _scanBarcode,
                 ),
                 IconButton(
                   icon: Icon(

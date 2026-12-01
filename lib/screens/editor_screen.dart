@@ -11,6 +11,7 @@ import '../widgets/item_card.dart';
 import '../widgets/items_toolbar.dart';
 import '../widgets/totals_bar.dart';
 import 'pdf_preview_screen.dart';
+import 'whatsapp_invoice_sheet.dart';
 import 'zatca_stamp_actions.dart';
 
 /// شاشة إنشاء/تعديل فاتورة أو جدول جرد.
@@ -332,6 +333,13 @@ class _EditorScaffold extends StatelessWidget {
                   icon: const Icon(Icons.picture_as_pdf_rounded),
                   tooltip: 'معاينة وتصدير PDF',
                   onPressed: () => _openPdf(context, editor),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chat_rounded),
+                  tooltip: 'مشاركة فاتورة واتساب بصور المنتجات',
+                  color: const Color(0xFF12B886),
+                  onPressed: () =>
+                      showWhatsAppInvoiceSheet(context, editor.doc),
                 ),
               ],
             ),
