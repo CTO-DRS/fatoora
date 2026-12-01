@@ -9,6 +9,7 @@ import '../services/settings_provider.dart';
 import '../services/theme_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
+import '../utils/today_summary.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
@@ -59,6 +60,8 @@ class DashboardScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _todayCard(context, invoices.allInvoices),
+                  const SizedBox(height: 14),
                   // بطاقة الإيراد الكبرى + خط مصغر.
                   _revenueHero(context, kpis, monthly),
                   const SizedBox(height: 14),
@@ -489,6 +492,52 @@ class DashboardScreen extends StatelessWidget {
             child: Icon(icon, size: 20, color: Colors.white),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _todayCard(BuildContext context, List<InvoiceDoc> docs) {
+    final t = TodaySummary.of(docs);
+    final scheme = Theme.of(context).colorScheme;
+    Widget cell(String label, String value, Color c) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: c,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 11)),
+        ],
+      ),
+    );
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader(title: 'اليوم'),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              cell('فواتير', fmtInt(t.count), scheme.primary),
+              cell('مبيعات ${t.currency}'.trim(), fmtMoney(t.total), scheme.primary),
+              cell('محصّل', fmtMoney(t.collected), const Color(0xFF059669)),
+              cell('آجل', fmtMoney(t.remaining), const Color(0xFFDC2626)),
+            ],
+          ),
+          if (t.mixedCurrencies)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'عملات متعددة اليوم: الأرقام لعملة الأكثر استخداماً فقط',
+                style: TextStyle(fontSize: 10.5),
+              ),
+            ),
+        ],
       ),
     );
   }
