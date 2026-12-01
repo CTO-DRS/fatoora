@@ -100,6 +100,78 @@ void main() {
     });
   });
 
+  group('الأسماء القصيرة — حرفان مطبَّعان (v0.3.11)', () {
+    test('الاسم بحرفين ككلمة مستقلة يُطابق بدرجة منخفضة', () {
+      final r = PaymentMatchingEngine.match(
+        probe(800, note: 'حوالة من عم — دفعة عن توريد'),
+        [
+          doc(10, 'FTR-0011', 'شركة البحر', 800,
+              date: '2026-11-02T00:00:00.000'),
+          doc(11, 'FTR-0010', 'عم', 800,
+              date: '2026-11-02T00:00:00.000'),
+        ],
+      );
+      expect(r.suggestions.first.doc.clientName, 'عم');
+      // الفارق عن الطرف الآخر هو درجة الاسم القصير 0.10 وحدها.
+      final top = r.suggestions.first.confidence;
+      final other = r.suggestions.last.confidence;
+      expect(top - other, closeTo(0.10, 0.001));
+      expect(
+        r.suggestions.first.reasons.any(
+          (x) => x.contains('اسم العميل (عم) ككلمة مستقلة'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('الاسم القصير داخل كلمة أطول لا يُطابق — بلا إيجابيات زائفة', () {
+      final r = PaymentMatchingEngine.match(
+        probe(900, note: 'عمر حوالة بنكي يوم الخميس'),
+        [
+          doc(12, 'FTR-0012', 'عم', 900,
+              date: '2026-11-01T00:00:00.000'),
+          doc(13, 'FTR-0013', 'شركة النور', 900,
+              date: '2026-11-02T00:00:00.000'),
+        ],
+      );
+      // «عم» داخل «عمر» ليست كلمة مستقلة — لا تُطابق أبداً.
+      for (final s in r.suggestions) {
+        expect(
+          s.reasons.any((x) => x.contains('اسم العميل (عم)')),
+          isFalse,
+        );
+      }
+    });
+
+    test('اسم بحرف واحد لا يُطابق حتى ككلمة مستقلة', () {
+      final r = PaymentMatchingEngine.match(
+        probe(700, note: 'دفع ف اللي علينا — تحويل'),
+        [doc(14, 'FTR-0014', 'ف', 700)],
+      );
+      for (final s in r.suggestions) {
+        expect(
+          s.reasons.any((x) => x.contains('اسم العميل')),
+          isFalse,
+          reason: 'الحرف الواحد لا يُطابق أبداً مهما كان موضعه',
+        );
+      }
+    });
+
+    test('صياغة المورد تُستخدم مع الاسم القصير بجهة المشتريات', () {
+      final r = PaymentMatchingEngine.match(
+        probe(600, note: 'سدّد بل علي الحساب'),
+        [doc(15, 'PUR-0007', 'بل', 600)],
+        side: MatchSide.purchases,
+      );
+      expect(
+        r.suggestions.first.reasons.any(
+          (x) => x.contains('اسم المورد (بل) ككلمة مستقلة'),
+        ),
+        isTrue,
+      );
+    });
+  });
+
   group('فلتر العملة', () {
     test('لا اقتراحات بعملة مختلفة وتحذير بعددها', () {
       final r = PaymentMatchingEngine.match(

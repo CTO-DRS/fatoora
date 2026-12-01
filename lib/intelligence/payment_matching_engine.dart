@@ -300,11 +300,23 @@ class PaymentMatchingEngine {
         reasons.add('الملاحظة تذكر الفاتورة الأصلية (${c.refNumber}).');
       }
 
-      // ذكر اسم الطرف (عميل/مورد) في الملاحظة (اسم ≥ 3 أحرف مطبَّعة).
+      // ذكر اسم الطرف (عميل/مورد) في الملاحظة:
+      // - اسم ≥ 3 أحرف مطبَّعة: احتواء مباشر كما كان — بلا انحدار.
+      // - اسم بحرفين مطبّعَين: كلمة مستقلة كاملة فقط بدرجة منخفضة
+      //   (0.10) — الاحتواء في الاسم القصير يصطاد كلمات شائعة
+      //   مثل «في/من/عن» فيجب حدّه بحدود الكلمة وتخفيف الدرجات.
+      // - اسم بحرف واحد: لا مطابقة أبداً.
       final nameNorm = normalizeArabic(c.clientName);
       if (nameNorm.length >= 3 && noteNorm.contains(nameNorm)) {
         score += 0.20;
         reasons.add('الملاحظة تذكر اسم $party (${c.clientName}).');
+      } else if (nameNorm.length == 2 &&
+          _isStandaloneWord(noteNorm, nameNorm)) {
+        score += 0.10;
+        reasons.add(
+          'الملاحظة تذكر اسم $party (${c.clientName}) ككلمة مستقلة '
+          '— اسم قصير فدرجة مطابقته منخفضة.',
+        );
       }
 
       // الأقدم أولاً عند تساوي الباقي.
@@ -352,10 +364,20 @@ class PaymentMatchingEngine {
 
   /// هل يذكر النص المطبَّع المقطع المطلوب ككلمة شبه مستقلة؟
   /// أرقام المستندات (FTR-0001) تُقارن احتواءً مباشراً لأنها مميزة
-  /// بطبيعتها، والأسماء تُقارن احتواءً بشرط طول ≥ 3 في المستدعي.
+  /// بطبيعتها، والأسماء بطول ≥ 3 تُقارن احتواءً في المستدعي —
+  /// الأسماء بحرفين تُقارن كلمة مستقلة عبر `_isStandaloneWord`.
   static bool _mentionsWord(String haystack, String needle) {
     if (haystack.isEmpty || needle.isEmpty) return false;
     return haystack.contains(needle);
+  }
+
+  /// هل يظهر المقطع كلمة مستقلة كاملة في النص (محاطاً بفواصل
+  /// ومسافات لا بحروف أخرى)؟ للمطابقة المحافظة للأسماء القصيرة
+  /// (حرفان مطبَّعان) — كلمة داخل كلمة أطول لا تُطابق أبداً.
+  static bool _isStandaloneWord(String note, String word) {
+    if (note.isEmpty || word.isEmpty) return false;
+    final tokens = note.split(RegExp(r'[^0-9a-z\u0621-\u0673]+'));
+    return tokens.contains(word);
   }
 
   /// صحة صيغة ISO للتاريخ (سنة-شهر-يوم على الأقل) قبل المقارنة النصية.
