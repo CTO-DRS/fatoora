@@ -82,6 +82,12 @@ class CatalogSummary {
 
   /// هل للصنف صورة محفوظة؟
   bool get hasImage => imagePath.isNotEmpty;
+
+  /// سعر الدرزن (12 حبة) إن وُجد في سجل الكتالوج.
+  double? get dozenPrice => record?.dozenPrice;
+
+  /// هل للصنف سعر درزن؟
+  bool get hasDozenPrice => dozenPrice != null && dozenPrice! > 0;
 }
 
 /// المحرك (دوال ثابتة بلا حالة).

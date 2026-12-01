@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 15;
+const int kDbVersion = 16;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1140,5 +1140,16 @@ Future<void> migrateToV15(DatabaseExecutor db, {required String nowIso}) async {
     );
   }
   // الآنIso يُحفظ للاستخدام المستقبلي في توثيق الترحيل.
+  assert(nowIso.isNotEmpty);
+}
+
+/// ترحيل v16: عروض الدرزن — عمود `dozen_price REAL` على جدول
+/// `catalog_items` (اختياري، NULL = لا سعر درزن). يتيح تسعير المنتج
+/// بسعرين: للحبة وللدرزن (12 حبة). القيم القديمة لا تُمس، والإضافة
+/// محمية بفحص الوجود (idempotent).
+Future<void> migrateToV16(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _columnExists(db, 'catalog_items', 'dozen_price')) {
+    await db.execute('ALTER TABLE catalog_items ADD COLUMN dozen_price REAL');
+  }
   assert(nowIso.isNotEmpty);
 }

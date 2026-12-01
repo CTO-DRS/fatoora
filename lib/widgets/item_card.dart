@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../intelligence/models.dart';
 import '../intelligence/registry_engine.dart';
 import '../models/invoice_item.dart';
+import '../screens/dozen_pricing_sheet.dart';
 import '../services/editor_provider.dart';
 import '../services/intelligence_provider.dart';
 import '../services/invoices_provider.dart';
@@ -264,6 +265,28 @@ class _ItemCardState extends State<ItemCard> {
         ),
       );
     }
+  }
+
+  /// يفتح ورقة تسعير الدرزن — يبحث عن سعر الدرزن في الكتالوج إن وُجد.
+  Future<void> _openDozenPricing() async {
+    final provider = context.read<InvoicesProvider>();
+    final itemName = widget.item.type.trim();
+    double? catalogDozenPrice;
+    // نبحث عن سعر الدرزن في الكتالوج إن كان السطر مرتبطاً بصنف محفوظ.
+    if (itemName.isNotEmpty) {
+      for (final s in provider.catalogSummaries) {
+        if (s.name == itemName && s.hasDozenPrice) {
+          catalogDozenPrice = s.dozenPrice;
+          break;
+        }
+      }
+    }
+    await showDozenPricingSheet(
+      context,
+      widget.item.id,
+      piecePrice: widget.item.unitPrice,
+      dozenPrice: catalogDozenPrice,
+    );
   }
 
   /// تحديث السعر مع فحص ذكي للانحراف عن السعر المعتاد.
@@ -601,6 +624,12 @@ class _ItemCardState extends State<ItemCard> {
                   tooltip: 'اختيار من الكتالوج (يجلب السعر تلقائياً)',
                   color: const Color(0xFF0F766E),
                   onPressed: _pickFromCatalog,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.inventory_rounded, size: 20),
+                  tooltip: 'تسعير الدرزن (12 حبة)',
+                  color: const Color(0xFF12B886),
+                  onPressed: _openDozenPricing,
                 ),
                 IconButton(
                   icon: Icon(

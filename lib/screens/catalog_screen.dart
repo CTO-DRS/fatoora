@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../intelligence/registry_engine.dart';
 import '../inventory/stock_engine.dart';
+import '../commerce/dozen_pricing_engine.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
 import '../services/inventory_provider.dart';
@@ -57,6 +58,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
     final categoryCtrl = TextEditingController(
       text: existing?.record?.category ?? '',
+    );
+    final dozenPriceCtrl = TextEditingController(
+      text: existing?.record?.dozenPrice == null
+          ? ''
+          : plainNum(existing!.record!.dozenPrice!),
     );
     // نسخة محلية من مسار الصورة حتى الحفظ — لا نكتب في القاعدة إلا عند التأكيد.
     String imagePath = existing?.record?.imagePath ?? '';
@@ -191,6 +197,83 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    // سعر الدرزن (12 حبة) + اقتراح ذكي ونسبة التوفير.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: dozenPriceCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onChanged: (_) => setSheetState(() {}),
+                            decoration: AppTheme.fieldOf(
+                              sheetCtx,
+                              'سعر الدرزن (12 حبة)',
+                              hint: 'اختياري',
+                              icon: Icons.inventory_rounded,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Builder(
+                            builder: (bCtx) {
+                              final piecePrice = parseFlexible(priceCtrl.text);
+                              final dozenPrice = parseFlexible(dozenPriceCtrl.text);
+                              final suggested = piecePrice != null && piecePrice > 0
+                                  ? DozenPricingEngine.suggestDozenPrice(piecePrice)
+                                  : null;
+                              final savings = (piecePrice != null &&
+                                      piecePrice > 0 &&
+                                      dozenPrice != null &&
+                                      dozenPrice > 0)
+                                  ? DozenPricingEngine.savingsPercent(
+                                      piecePrice, dozenPrice)
+                                  : null;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (suggested != null)
+                                    InkWell(
+                                      onTap: () {
+                                        dozenPriceCtrl.text = plainNum(suggested);
+                                        setSheetState(() {});
+                                      },
+                                      child: Text(
+                                        'اقتراح: ${plainNum(suggested)}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Color(0xFF0F766E),
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                      ),
+                                    ),
+                                  if (savings != null && savings > 0)
+                                    Text(
+                                      'توفير ${savings.toStringAsFixed(0)}%',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.green.shade700,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  if (savings != null && savings < 0)
+                                    Text(
+                                      'أغلى ${(-savings).toStringAsFixed(0)}%',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.red.shade700,
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
@@ -217,6 +300,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               leadDays: existing?.record?.leadDays ?? 0,
                               packSize: existing?.record?.packSize ?? 0,
                               lastCost: existing?.record?.lastCost,
+                              dozenPrice: parseFlexible(dozenPriceCtrl.text),
                               imagePath: imagePath,
                               category: categoryCtrl.text.trim(),
                               createdAtIso: existing?.record?.createdAtIso,

@@ -224,3 +224,59 @@
 
 ### البنود التالية
 الدفعة 4: عروض الدرزن (سعر للحبة وللدرزن وحساب الفاتورة تلقائياً).
+
+---
+
+## الدفعة 4 — عروض الدرزن (سعر للحبة وللدرزن) (2026-12-01)
+
+### الملخص
+تسعير المنتج بسعرين: للحبة وللدرزن (12 حبة)، مع حاسبة فاتورة تلقائية
+تقبل عدد الدرازن + الحبات الإضافية أو إجمالي الحبات (تقسيم تلقائي)،
+وتعرض الإجمالي ونسبة التوفير، وتطبّق النتيجة على سطر الفاتورة بضغطة.
+
+### التغييرات
+**ملفات جديدة (لا تعارض):**
+- `lib/commerce/dozen_pricing_engine.dart` (نقي، قابل للاختبار): محرّك
+  تسعير الدرزن — `compute(dozens, extraPieces, piecePrice, dozenPrice)`،
+  `fromTotalPieces` (تقسيم تلقائي)، `suggestDozenPrice` (12×سعرالحبة×
+  (1−خصم))، `effectivePiecePrice` (dozenPrice/12)، `savingsPercent`،
+  `parseMixed` (تحليل "2 درزن و 5" / "3د+4").
+- `lib/screens/dozen_pricing_sheet.dart`: ورقة حاسبة كاملة — إدخال سعر
+  الحبة وسعر الدرزن (مع اقتراح تلقائي)، عدد الدرازن + حبات إضافية،
+  إجمالي الحبات (مزامنة ثنائية)، عرض تفصيلي للإجمالي ونسبة التوفير،
+  زر "تطبيق كدرزن" (الكمية=درازن، السعر=سعرالدرزن)، زر "تطبيق كحبات".
+- `test/dozen_pricing_test.dart` (21 اختبار).
+
+**ملفات مشتركة عُدّلت:**
+- `lib/database/migrations.dart`: رفع `kDbVersion` إلى 16، إضافة
+  `migrateToV16` (عمود `dozen_price REAL` على `catalog_items`، idempotent).
+- `lib/database/db_helper.dart`: ربط `migrateToV16` في onCreate وonUpgrade.
+- `lib/models/catalog_item.dart`: إضافة `dozenPrice` (double?) لـ
+  `CatalogItemRecord` + toMap/fromMap (متسامح مع الغياب).
+- `lib/intelligence/registry_engine.dart`: إضافة `dozenPrice`/`hasDozenPrice`
+  لـ `CatalogSummary`.
+- `lib/screens/catalog_screen.dart`: حقل "سعر الدرزن (12 حبة)" في ورقة
+  التعديل + اقتراح ذكي قابل للنقر + نسبة توفير/زيادة حية.
+- `lib/widgets/item_card.dart`: زر "تسعير الدرزن" (أيقونة inventory)
+  بجانب زر الكتالوج، يفتح ورقة الحاسبة ويبحث عن سعر الدرزن في الكتالوج.
+- `test/db_migration_v15_test.dart`: إضافة `migrateToV16` بعد `migrateToV15`
+  (لأن toMap يضمّن الآن dozen_price).
+- `lib/commerce/store_profile.dart`: تقوية `generateId` (ميكروثانية + 8
+  أحرف عشوائية بدل ميلي ثانية + 4) لمنع التصادم.
+- `CHANGELOG_BATCHES.md`.
+
+### الاختبارات (21 جديدة + إصلاح، المجموع 777)
+- DozenPricingEngine.compute: درزن واحد، درزنان+إضافية، قيم سالبة.
+- fromTotalPieces: 29→2د+5، 12→1د+0، 13→1د+1.
+- effectivePiecePrice، suggestDozenPrice (بلا/بخصم/صفر)، savingsPercent
+  (توفير/تساوٍ/أغلى).
+- parseMixed: "2 درزن و 5"، "3 درزن"، "2د + 4"، نص بلا أرقام.
+- CatalogItemRecord.dozenPrice: افتراضي null، دورة toMap/fromMap، تسامح.
+- ترحيل v16: إنشاء العمود وحفظ السعر.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 777 ناجح (756 الأساس + 21 جديدة).
+
+### البنود التالية
+الدفعة 5: فاتورة واتساب بصور المنتجات + بحث سريع برقم الصنف أو الباركود.

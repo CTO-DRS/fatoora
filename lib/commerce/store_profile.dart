@@ -170,12 +170,12 @@ class StoreProfile {
         createdAtIso: createdAtIso,
       );
 
-  /// يولّد معرّفاً فريداً لمتجر جديد (8 أحرف Hex زمنية + عشوائية).
+  /// يولّد معرّفاً فريداً لمتجر جديد (طابع زمني بالميكروثانية + 8 أحرف عشوائية).
   static String generateId() {
     final r = Random();
-    final ts = DateTime.now().millisecondsSinceEpoch.toRadixString(16);
-    final suffix = List.generate(4, (_) => r.nextInt(16).toRadixString(16)).join();
-    return '${ts.substring(ts.length > 8 ? ts.length - 8 : 0)}$suffix';
+    final ts = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
+    final suffix = List.generate(8, (_) => r.nextInt(16).toRadixString(16)).join();
+    return '${ts.substring(ts.length > 10 ? ts.length - 10 : 0)}$suffix';
   }
 
   static int? _toInt(Object? v) {

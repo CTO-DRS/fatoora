@@ -24,6 +24,7 @@ class CatalogItemRecord {
     this.saleUnit = '',
     this.purchaseUnit = '',
     this.wholesalePrice,
+    this.dozenPrice,
     this.imagePath = '',
     this.category = '',
     this.createdAtIso,
@@ -77,6 +78,10 @@ class CatalogItemRecord {
   /// سعر الجملة الافتراضي للعبوة الكبيرة.
   double? wholesalePrice;
 
+  /// سعر الدرزن (12 حبة) — يتيح تسعير المنتج بسعرين: للحبة وللدرزن.
+  /// NULL = لا سعر درزن. يُستخدم في عروض الدرزن وحساب الفاتورة التلقائي.
+  double? dozenPrice;
+
   /// مسار صورة المنتج نسبياً لمجلد صور التطبيق (فارغ = بلا صورة).
   /// المسار النسبي يحفظ الصلاحية عند نقل قاعدة البيانات أو استعادتها.
   String imagePath;
@@ -103,6 +108,7 @@ class CatalogItemRecord {
     'sale_unit': saleUnit,
     'purchase_unit': purchaseUnit,
     'wholesale_price': wholesalePrice,
+    'dozen_price': dozenPrice,
     'image_path': imagePath,
     'category': category,
     'created_at': createdAtIso ?? nowIso,
@@ -127,6 +133,7 @@ class CatalogItemRecord {
         saleUnit: '${map['sale_unit'] ?? ''}',
         purchaseUnit: '${map['purchase_unit'] ?? ''}',
         wholesalePrice: (map['wholesale_price'] as num?)?.toDouble(),
+        dozenPrice: (map['dozen_price'] as num?)?.toDouble(),
         imagePath: '${map['image_path'] ?? ''}',
         category: '${map['category'] ?? ''}',
         createdAtIso: map['created_at'] as String?,

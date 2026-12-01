@@ -78,6 +78,7 @@ void main() {
       expect(cols, isNot(contains('category')));
 
       await migrateToV15(db, nowIso: _now);
+      await migrateToV16(db, nowIso: _now);
 
       // بعد الترحيل: العمودان موجودان والصفوف القديمة سليمة.
       cols = [
@@ -105,6 +106,7 @@ void main() {
         () async {
       final db = await openV14('v15_test_2.db');
       await migrateToV15(db, nowIso: _now);
+      await migrateToV16(db, nowIso: _now);
 
       final rec = CatalogItemRecord(
         key: 't:ساعة',
@@ -136,7 +138,9 @@ void main() {
       final db = await openV14('v15_test_3.db');
 
       await migrateToV15(db, nowIso: _now);
+      await migrateToV16(db, nowIso: _now);
       await migrateToV15(db, nowIso: _now);
+      await migrateToV16(db, nowIso: _now);
 
       final rows = await db.rawQuery('PRAGMA table_info(catalog_items)');
       final imgCols = rows.where((r) => '${r['name']}' == 'image_path').toList();
@@ -167,6 +171,7 @@ void main() {
       });
 
       await migrateToV15(db, nowIso: _now);
+      await migrateToV16(db, nowIso: _now);
 
       // تحديث الصف القديم بالصورة والتصنيف.
       await db.update(
