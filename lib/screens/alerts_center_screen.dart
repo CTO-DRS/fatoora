@@ -17,7 +17,8 @@ import 'package:provider/provider.dart';
 
 import '../intelligence/alert_center_engine.dart';
 import '../intelligence/backup_schedule_engine.dart';
-import '../models/invoice.dart';
+import '../intelligence/health_engine.dart';
+import '../inventory/stock_engine.dart';
 import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
@@ -28,31 +29,10 @@ import 'inventory_screen.dart';
 import 'reports_screen.dart';
 import 'settings_screen.dart';
 
-/// بناء تقرير التنبيهات من البيانات الحية.
-///
-/// [health] يمرر جاهزاً إن وُجد (بطاقة صحة البيانات تبنيه أصلاً)،
-/// وإلا يُبنى من قاعدة البيانات. أي فشل في مصدر فرعي يرفق تحذيراً
-/// واحدًا واضحاً بدل ترك المركز صامتاً.
-Future<AlertReport> buildAlertReport(
-  List<InvoiceDoc> docs, {
-  HealthReport? health,
-  List<StockStatus> stock = const [],
-  bool backupDue = false,
-  String? backupDueText,
-  DateTime? now,
-}) =>
-    Future.value(AlertCenterEngine.build(
-      docs: docs,
-      health: health,
-      stock: stock,
-      backupDue: backupDue,
-      backupDueText: backupDueText,
-      now: now,
-    ));
-
 /// تجميع كل المدخلات الحية للمحرك من المزودين وقاعدة البيانات.
 Future<AlertReport> buildLiveAlertReport(BuildContext context) async {
-  final docs = context.read<InvoicesProvider>().allInvoices;
+  final invoices = context.read<InvoicesProvider>();
+  final docs = invoices.allInvoices;
   final inventory = context.read<InventoryProvider>();
   final settings = context.read<SettingsProvider>();
 
@@ -84,11 +64,7 @@ Future<AlertReport> buildLiveAlertReport(BuildContext context) async {
       if (backupDue) {
         backupDueText =
             'النسخة الاحتياطية التلقائية '
-            '(${BackupScheduleEngine.humanizeDue(
-              frequency: settings.autoBackupFrequency,
-              lastRunIso: settings.autoBackupLastRunIso,
-              now: now,
-            )})';
+            '(${BackupScheduleEngine.humanizeDue(frequency: settings.autoBackupFrequency, lastRunIso: settings.autoBackupLastRunIso, now: now)})';
       }
     }
   } catch (_) {
@@ -195,11 +171,15 @@ class AlertSeverityChips extends StatelessWidget {
       );
     }
 
-    return Wrap(spacing: 8, runSpacing: 6, children: [
-      chip('حرج', critical, severityColor(AlertSeverity.critical)),
-      chip('تحذير', warning, severityColor(AlertSeverity.warning)),
-      chip('معلومة', info, severityColor(AlertSeverity.info)),
-    ]);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        chip('حرج', critical, severityColor(AlertSeverity.critical)),
+        chip('تحذير', warning, severityColor(AlertSeverity.warning)),
+        chip('معلومة', info, severityColor(AlertSeverity.info)),
+      ],
+    );
   }
 }
 
@@ -227,9 +207,8 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
   }
 
   Future<void> _openDetails() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AlertsCenterScreen()),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const AlertsCenterScreen()));
     if (mounted) _reload();
   }
 
@@ -240,22 +219,21 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
       child: FutureBuilder<AlertReport>(
         future: _future,
         builder: (context, snap) {
-          final report = snap.connectionState == ConnectionState.done &&
-                  !snap.hasError
+          final report =
+              snap.connectionState == ConnectionState.done && !snap.hasError
               ? snap.data
               : null;
-          final empty =
-              report == null || report.isEmpty;
+          final empty = report == null || report.isEmpty;
           final subtitle = report == null
               ? (snap.hasError
-                  ? 'تعذر جمع التنبيهات — اضغط للتفاصيل'
-                  : 'جارٍ جمع التنبيهات...')
+                    ? 'تعذر جمع التنبيهات — اضغط للتفاصيل'
+                    : 'جارٍ جمع التنبيهات...')
               : empty
-                  ? 'لا تنبيهات الآن — كل شيء تحت السيطرة'
-                  : report.top!.title;
-          final accent = empty || report == null
+              ? 'لا تنبيهات الآن — كل شيء تحت السيطرة'
+              : report.top!.title;
+          final accent = empty
               ? const Color(0xFF16A34A)
-              : severityColor(report.top!.severity);
+              : severityColor(report!.top!.severity);
           return Row(
             children: [
               Container(
@@ -267,7 +245,9 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
                   border: Border.all(color: accent.withValues(alpha: 0.35)),
                 ),
                 child: Icon(
-                  empty ? Icons.verified_rounded : Icons.notifications_active_rounded,
+                  empty
+                      ? Icons.verified_rounded
+                      : Icons.notifications_active_rounded,
                   color: accent,
                   size: 26,
                 ),
@@ -279,17 +259,14 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
                   children: [
                     Text(
                       'مركز التنبيهات الذكية',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
+                      style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: accent,
-                          ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: accent),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -349,8 +326,11 @@ class _AlertsCenterScreenState extends State<AlertsCenterScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded,
-                        size: 40, color: Color(0xFFD97706)),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 40,
+                      color: Color(0xFFD97706),
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'تعذر جمع التنبيهات — أعد المحاولة من لوحة القيادة',
@@ -368,8 +348,11 @@ class _AlertsCenterScreenState extends State<AlertsCenterScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.verified_rounded,
-                      size: 56, color: Color(0xFF16A34A)),
+                  const Icon(
+                    Icons.verified_rounded,
+                    size: 56,
+                    color: Color(0xFF16A34A),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'لا تنبيهات الآن',
@@ -425,9 +408,8 @@ class _AlertsCenterScreenState extends State<AlertsCenterScreen> {
       case AlertCategory.followUp:
         target = const DocumentsScreen();
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => target!),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => target!));
     if (mounted) {
       setState(() => _future = buildLiveAlertReport(context));
     }
@@ -460,7 +442,11 @@ class _AlertTile extends StatelessWidget {
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(categoryIcon(alert.category), color: color, size: 22),
+                  child: Icon(
+                    categoryIcon(alert.category),
+                    color: color,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -469,17 +455,13 @@ class _AlertTile extends StatelessWidget {
                     children: [
                       Text(
                         alert.title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
+                        style: Theme.of(context).textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         '${categoryLabel(alert.category)}'
                         '${alert.count > 1 ? ' • ${alert.count} عنصر' : ''}',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
+                        style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: color),
                       ),
                     ],
@@ -490,7 +472,8 @@ class _AlertTile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               alert.body,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(height: 1.5),
             ),
             if (alert.actionLabel != null) ...[
               const SizedBox(height: 10),
