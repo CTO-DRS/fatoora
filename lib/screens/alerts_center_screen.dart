@@ -233,7 +233,7 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
               : report.top!.title;
           final accent = empty
               ? const Color(0xFF16A34A)
-              : severityColor(report!.top!.severity);
+              : severityColor(report.top!.severity);
           return Row(
             children: [
               Container(
@@ -394,22 +394,17 @@ class _AlertsCenterScreenState extends State<AlertsCenterScreen> {
 
   /// فتح الشاشة الأم للتصنيف — كل شاشة تحمي نفسها ببوابة صلاحياتها.
   Future<void> _follow(SmartAlert alert) async {
-    Widget? target;
-    switch (alert.category) {
-      case AlertCategory.collections:
-      case AlertCategory.numbering:
-        target = const ReportsScreen();
-      case AlertCategory.dataHealth:
-        target = const DataHealthScreen();
-      case AlertCategory.inventory:
-        target = const InventoryScreen();
-      case AlertCategory.backup:
-        target = const SettingsScreen();
-      case AlertCategory.followUp:
-        target = const DocumentsScreen();
-    }
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => target!));
+    // تعبير switch: كل تصنيف يعيد شاشته الأم مباشرة — بلا متغير
+    // قابل للفارغية وبلا تأكيد `!`.
+    final Widget target = switch (alert.category) {
+      AlertCategory.collections ||
+      AlertCategory.numbering => const ReportsScreen(),
+      AlertCategory.dataHealth => const DataHealthScreen(),
+      AlertCategory.inventory => const InventoryScreen(),
+      AlertCategory.backup => const SettingsScreen(),
+      AlertCategory.followUp => const DocumentsScreen(),
+    };
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => target));
     if (mounted) {
       setState(() => _future = buildLiveAlertReport(context));
     }

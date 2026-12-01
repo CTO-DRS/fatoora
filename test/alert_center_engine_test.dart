@@ -28,7 +28,8 @@ InvoiceDoc _invoice({
     id: 0,
     docNumber: number,
     docType: type,
-    dateIso: '${date.year.toString().padLeft(4, '0')}-'
+    dateIso:
+        '${date.year.toString().padLeft(4, '0')}-'
         '${date.month.toString().padLeft(2, '0')}-'
         '${date.day.toString().padLeft(2, '0')}',
     clientName: client,
@@ -37,25 +38,30 @@ InvoiceDoc _invoice({
     isDraft: draft,
   );
   d.items.add(
-    InvoiceItem(id: InvoiceItem.newId(), type: 'صنف', quantity: 2, unitPrice: 1000),
+    InvoiceItem(
+      id: InvoiceItem.newId(),
+      type: 'صنف',
+      quantity: 2,
+      unitPrice: 1000,
+    ),
   );
   return d;
 }
 
 StockStatus _stock(String name, double reorderQty) => StockStatus(
-      key: name,
-      name: name,
-      onHand: 5,
-      soldInWindow: 40,
-      ratePerDay: 2,
-      daysCover: 2.5,
-      minStock: 10,
-      leadDays: 7,
-      packSize: 1,
-      lastCost: 10,
-      isLow: true,
-      reorderQty: reorderQty,
-    );
+  key: name,
+  name: name,
+  onHand: 5,
+  soldInWindow: 40,
+  ratePerDay: 2,
+  daysCover: 2.5,
+  minStock: 10,
+  leadDays: 7,
+  packSize: 1,
+  lastCost: 10,
+  isLow: true,
+  reorderQty: reorderQty,
+);
 
 void main() {
   final now = DateTime(2026, 12, 1);
@@ -78,9 +84,10 @@ void main() {
       final docs = [
         _invoice(number: 'FTR-0020', date: now.subtract(_day * 5), paid: 2000),
         _invoice(
-            number: 'QTN-0001',
-            date: now.subtract(_day * 100),
-            type: DocType.quotation),
+          number: 'QTN-0001',
+          date: now.subtract(_day * 100),
+          type: DocType.quotation,
+        ),
       ];
       final r = AlertCenterEngine.build(docs: docs, now: now);
       expect(r.alerts.any((x) => x.id == 'overdue_debts'), isFalse);
@@ -89,13 +96,15 @@ void main() {
     test('العملات المختلطة تُذكر ولا تُجمع مبالغها أبداً', () {
       final docs = [
         _invoice(
-            number: 'FTR-0001',
-            date: now.subtract(_day * 40),
-            currency: 'SAR'),
+          number: 'FTR-0001',
+          date: now.subtract(_day * 40),
+          currency: 'SAR',
+        ),
         _invoice(
-            number: 'FTR-0002',
-            date: now.subtract(_day * 40),
-            currency: 'USD'),
+          number: 'FTR-0002',
+          date: now.subtract(_day * 40),
+          currency: 'USD',
+        ),
       ];
       final r = AlertCenterEngine.build(docs: docs, now: now);
       final a = r.alerts.singleWhere((x) => x.id == 'overdue_debts');
@@ -106,7 +115,9 @@ void main() {
     });
 
     test('متأخر تحت 90 يوماً فقط يبقى تحذيراً', () {
-      final docs = [_invoice(number: 'FTR-0007', date: now.subtract(_day * 20))];
+      final docs = [
+        _invoice(number: 'FTR-0007', date: now.subtract(_day * 20)),
+      ];
       final r = AlertCenterEngine.build(docs: docs, now: now);
       final a = r.alerts.singleWhere((x) => x.id == 'overdue_debts');
       expect(a.severity, AlertSeverity.warning);
@@ -134,7 +145,11 @@ void main() {
         ],
         checkedDocs: 2,
       );
-      final r = AlertCenterEngine.build(docs: docsOver, health: health, now: now);
+      final r = AlertCenterEngine.build(
+        docs: docsOver,
+        health: health,
+        now: now,
+      );
       final a = r.alerts.singleWhere((x) => x.id == 'data_health');
       expect(a.severity, AlertSeverity.critical);
       expect(a.count, 2);
@@ -152,7 +167,11 @@ void main() {
         ],
         checkedDocs: 1,
       );
-      final r1 = AlertCenterEngine.build(docs: const [], health: warnOnly, now: now);
+      final r1 = AlertCenterEngine.build(
+        docs: const [],
+        health: warnOnly,
+        now: now,
+      );
       expect(
         r1.alerts.singleWhere((x) => x.id == 'data_health').severity,
         AlertSeverity.warning,
@@ -168,11 +187,7 @@ void main() {
 
   group('إعادة الطلب', () {
     test('الكمية صفر تُستبعد والترتيب حسب الكمية تنازلياً', () {
-      final stock = [
-        _stock('زيت', 12),
-        _stock('أرز', 5),
-        _stock('سكر', 0),
-      ];
+      final stock = [_stock('زيت', 12), _stock('أرز', 5), _stock('سكر', 0)];
       final r = AlertCenterEngine.build(docs: const [], stock: stock, now: now);
       final a = r.alerts.singleWhere((x) => x.id == 'reorder_stock');
       expect(a.severity, AlertSeverity.warning);
@@ -211,8 +226,11 @@ void main() {
       expect(a.severity, AlertSeverity.warning);
       expect(a.body, contains('اليوم'));
       expect(a.body, contains('الإعدادات'));
-      final r2 =
-          AlertCenterEngine.build(docs: const [], backupDue: false, now: now);
+      final r2 = AlertCenterEngine.build(
+        docs: const [],
+        backupDue: false,
+        now: now,
+      );
       expect(r2.alerts.any((x) => x.id == 'backup_due'), isFalse);
     });
   });
@@ -221,13 +239,15 @@ void main() {
     test('عرض تجاوز سبعة أيام معلومة — والأحدث يُستبعد', () {
       final docs = [
         _invoice(
-            number: 'QTN-0007',
-            date: now.subtract(_day * 8),
-            type: DocType.quotation),
+          number: 'QTN-0007',
+          date: now.subtract(_day * 8),
+          type: DocType.quotation,
+        ),
         _invoice(
-            number: 'QTN-0009',
-            date: now.subtract(_day * 3),
-            type: DocType.quotation),
+          number: 'QTN-0009',
+          date: now.subtract(_day * 3),
+          type: DocType.quotation,
+        ),
       ];
       final r = AlertCenterEngine.build(docs: docs, now: now);
       final a = r.alerts.singleWhere((x) => x.id == 'quotes_followup');
@@ -239,9 +259,21 @@ void main() {
 
     test('عميل توقف عن الشراء يظهر — والنشط لا يظهر', () {
       final docs = [
-        _invoice(number: 'FTR-0001', date: now.subtract(_day * 60), client: 'نادر'),
-        _invoice(number: 'FTR-0002', date: now.subtract(_day * 90), client: 'نادر'),
-        _invoice(number: 'FTR-0003', date: now.subtract(_day * 5), client: 'نشيط'),
+        _invoice(
+          number: 'FTR-0001',
+          date: now.subtract(_day * 60),
+          client: 'نادر',
+        ),
+        _invoice(
+          number: 'FTR-0002',
+          date: now.subtract(_day * 90),
+          client: 'نادر',
+        ),
+        _invoice(
+          number: 'FTR-0003',
+          date: now.subtract(_day * 5),
+          client: 'نشيط',
+        ),
       ];
       final r = AlertCenterEngine.build(docs: docs, now: now);
       final a = r.alerts.singleWhere((x) => x.id == 'dormant_customers');
@@ -255,14 +287,27 @@ void main() {
     test('الخطورة أولاً ثم الأولوية، والمعرفات فريدة، والأعلى أولاً', () {
       final docs = [
         _invoice(number: 'FTR-0001', date: now.subtract(_day * 120)),
-        _invoice(number: 'FTR-0002', date: now.subtract(_day * 90), client: 'نادر'),
-        _invoice(number: 'FTR-0003', date: now.subtract(_day * 90), client: 'نادر'),
+        _invoice(
+          number: 'FTR-0002',
+          date: now.subtract(_day * 90),
+          client: 'نادر',
+        ),
+        _invoice(
+          number: 'FTR-0003',
+          date: now.subtract(_day * 90),
+          client: 'نادر',
+        ),
         _invoice(number: 'FTR-0004', date: now.subtract(_day * 15)),
         _invoice(
-            number: 'FTR-0005',
-            date: now.subtract(_day * 8),
-            type: DocType.quotation),
-        _invoice(number: 'FTR-0006', date: now.subtract(_day * 60), client: 'قديم'),
+          number: 'FTR-0005',
+          date: now.subtract(_day * 8),
+          type: DocType.quotation,
+        ),
+        _invoice(
+          number: 'FTR-0006',
+          date: now.subtract(_day * 60),
+          client: 'قديم',
+        ),
       ];
       final health = HealthReport(
         issues: [
