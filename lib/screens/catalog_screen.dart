@@ -59,6 +59,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final categoryCtrl = TextEditingController(
       text: existing?.record?.category ?? '',
     );
+    final modelCtrl = TextEditingController(
+      text: existing?.record?.modelNumber ?? '',
+    );
     final dozenPriceCtrl = TextEditingController(
       text: existing?.record?.dozenPrice == null
           ? ''
@@ -183,6 +186,22 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: TextField(
+                            controller: modelCtrl,
+                            decoration: AppTheme.fieldOf(
+                              sheetCtx,
+                              'رقم الموديل',
+                              hint: 'لتجميع الأصناف',
+                              icon: Icons.qr_code_2_outlined,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
                             controller: priceCtrl,
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
@@ -303,6 +322,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               dozenPrice: parseFlexible(dozenPriceCtrl.text),
                               imagePath: imagePath,
                               category: categoryCtrl.text.trim(),
+                              modelNumber: modelCtrl.text.trim(),
                               createdAtIso: existing?.record?.createdAtIso,
                               updatedAtIso: existing?.record?.updatedAtIso,
                             ),

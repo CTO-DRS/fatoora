@@ -107,6 +107,9 @@ void main() {
       final db = await openV14('v15_test_2.db');
       await migrateToV15(db, nowIso: _now);
       await migrateToV16(db, nowIso: _now);
+      // toMap على CatalogItemRecord يُصدر الآن model_number (v17)؛
+      // نُضيف الترحيل لضمان وجود العمود قبل الإدراج عبر toMap.
+      await migrateToV17(db, nowIso: _now);
 
       final rec = CatalogItemRecord(
         key: 't:ساعة',

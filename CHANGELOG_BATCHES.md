@@ -452,3 +452,80 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 827 ناجح (821 الأساس + 6 جديدة).
+
+---
+
+## الدفعة 6 — تحليلات المخزون (2026-12-02)
+
+أكثر المنتجات مبيعاً، تنبيهات النقص، وتوقع إعادة الطلب على مستوى رقم
+الموديل. كل المنطق نقي وقابل للاختبار في `StockEngine`؛ الواجهة تبويب
+جديد إضافي لا يمسّ التصاميم القائمة، بألوان النعناعي #12B886 والتيل
+#0F766E (لا ذهبي).
+
+### قاعدة البيانات (v16 → v17)
+- `lib/database/migrations.dart`: رفع `kDbVersion` إلى 17، إضافة `migrateToV17`
+  التي تضيف عمود `model_number TEXT NOT NULL DEFAULT ''` إلى جدول
+  `catalog_items` (فحص وجود قبل الإضافة = idempotent، قيمة افتراضية آمنة،
+  لا مساس بأي صف قائم).
+- `lib/database/db_helper.dart`: ربط `migrateToV17` في `onCreate` و`onUpgrade`.
+
+### النماذج
+- `lib/models/catalog_item.dart`: حقل `modelNumber` على `CatalogItemRecord`
+  مع تحديث `toMap`/`fromMap` (تسامح مع غياب العمود في القواعد القديمة).
+- `lib/inventory/inventory_models.dart`: نموذجان جديدان — `BestSeller`
+  (أكثر المنتجات مبيعاً) و`ModelReorderSuggestion` (اقتراح طلب على مستوى
+  الموديل: رصيد مجمع، مبيعات النافذة، معدل اليوم، التغطية، حد الطلب،
+  مدة التوريد، العبوة، كمية الطلب، عدد الأصناف، المفاتيح).
+- `lib/intelligence/registry_engine.dart`: getters `modelNumber`/
+  `hasModelNumber` على `CatalogSummary` (من السجل إن وُجد).
+
+### المحرك (دوال ثابتة بلا حالة)
+- `lib/inventory/stock_engine.dart`:
+  - `bestSellers({docs, records, now, windowDays, limit})`: أكثر الأصناف
+    مبيعاً في النافذة (آخر 30 يوماً)، مرتباً تنازلياً حسب الكمية. المسودات
+    والملغاة لا تُحسب؛ الإشعارات الدائنة تطرح؛ المبيعات خارج النافذة لا
+    تدخل؛ يأخذ رقم الموديل والكود من سجل الكتالوج.
+  - `lowStockAlerts({movements, docs, records, now, windowDays})`: الأصناف
+    المنخفضة أو النافدة أو قليلة التغطية، مرتباً الأحرج أولاً (من `compute`).
+  - `reorderByModel({movements, docs, records, now, windowDays})`: يجمع
+    أرصدة ومبيعات كل أصناف الموديل الواحد، ويقترح كمية طلب إجمالية للموديل
+    (مجموع الأرصدة، مجموع حد الطلب، أقصى مدة توريد، أصغر عبوة موجبة). الأصناف
+    بلا رقم موديل تُستثنى (لها اقتراحها على مستوى الصنف).
+  - `bestSellersListText` و`modelReorderListText`: نصوص مشاركة (واتساب).
+
+### المزوّد
+- `lib/services/inventory_provider.dart`: `bestSellers`/`lowStockAlerts`/
+  `reorderByModel` تُفوّض إلى `StockEngine` مع الحركات المحمّلة والفواتير
+  وسجلات الكتالوج.
+
+### الواجهة
+- `lib/screens/inventory_screen.dart`: تبويب رابع «تحليلات» (الطول 3→4،
+  التبويبات الثلاثة القائمة وتصاميمها كما هي بلا تغيير). يعرض:
+  - الأكثر مبيعاً (أعلى 10) برقم الصنف والموديل والكمية والإيراد.
+  - تنبيهات النقص مع الرصيد والتغطية ومقترح الطلب (النافد بالخطأ اللوني،
+    المنخفض بالتيل).
+  - إعادة الطلب حسب الموديل مع رقم الموديل والرصيد المجمع وعدد الأصناف
+    واقتراح الطلب.
+  - أزرار مشاركة لكل قائمة. كل العناصر بألوان #12B886 و#0F766E (لا ذهبي).
+- `lib/screens/catalog_screen.dart`: حقل «رقم الموديل» في ورقة التعديل
+  (بنفس نمط الحقول القائمة — إضافة وظيفية لا تغيير تصميم)، يُمرّر إلى
+  `CatalogItemRecord` عند الحفظ.
+
+### الاختبارات (27 جديدة، المجموع 854)
+- `test/db_migration_v17_test.dart` (4): العمود يُنشأ وتُحفظ البيانات القديمة،
+  دورة كتابة/قراءة عبر fromMap، التشغيل المتكرر آمن، تحديث صف قديم بالموديل.
+- `test/catalog_model_number_test.dart` (7): القيمة الافتراضية، دورة toMap/fromMap،
+  التسامح مع غياب العمود، الكتابة الفارغة، getters على CatalogSummary.
+- `test/stock_analytics_test.dart` (16): bestSellers (ترتيب، مسودات/ملغاة،
+  إشعارات دائنة، خارج النافذة، الموديل من السجل، صافي ≤0، نص المشاركة)؛
+  lowStockAlerts (المنخفضة فقط، الفارغة، النافد)؛ reorderByModel (تجميع
+  الموديل، استثناء بلا موديل، موديلان منفصلان، تقريب العبوة، بلا مبيعات،
+  نص المشاركة).
+- `test/db_migration_v15_test.dart`: إضافة `migrateToV17` في دورة toMap
+  (toMap يُصدر الآن model_number).
+- `test/backup_store_name_test.dart`: `database_version` تتبع `kDbVersion`
+  (رفع الإصدار إلى 17).
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 854 ناجح (827 الأساس + 27 جديدة).

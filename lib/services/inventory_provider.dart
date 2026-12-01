@@ -44,6 +44,46 @@ class InventoryProvider extends ChangeNotifier {
     List<CatalogItemRecord> records,
   ) => StockEngine.compute(movements: _movements, docs: docs, records: records);
 
+  /// أكثر المنتجات مبيعاً في آخر 30 يوماً (تُحسب من الفواتير والكتالوج).
+  List<BestSeller> bestSellers(
+    List<InvoiceDoc> docs,
+    List<CatalogItemRecord> records, {
+    int limit = 10,
+    int windowDays = 30,
+  }) =>
+      StockEngine.bestSellers(
+        docs: docs,
+        records: records,
+        windowDays: windowDays,
+        limit: limit,
+      );
+
+  /// تنبيهات النقص: الأصناف المنخفضة أو النافدة أو قليلة التغطية.
+  List<StockStatus> lowStockAlerts(
+    List<InvoiceDoc> docs,
+    List<CatalogItemRecord> records, {
+    int windowDays = 30,
+  }) =>
+      StockEngine.lowStockAlerts(
+        movements: _movements,
+        docs: docs,
+        records: records,
+        windowDays: windowDays,
+      );
+
+  /// توقع إعادة الطلب على مستوى رقم الموديل (يجمع أصناف الموديل الواحد).
+  List<ModelReorderSuggestion> reorderByModel(
+    List<InvoiceDoc> docs,
+    List<CatalogItemRecord> records, {
+    int windowDays = 30,
+  }) =>
+      StockEngine.reorderByModel(
+        movements: _movements,
+        docs: docs,
+        records: records,
+        windowDays: windowDays,
+      );
+
   /// إجمالي المستحق للموردين لكل عملة (الفرق بين الإجمالي والمدفوع).
   Map<String, double> payablesByCurrency() {
     final out = <String, double>{};

@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 16;
+const int kDbVersion = 17;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1150,6 +1150,22 @@ Future<void> migrateToV15(DatabaseExecutor db, {required String nowIso}) async {
 Future<void> migrateToV16(DatabaseExecutor db, {required String nowIso}) async {
   if (!await _columnExists(db, 'catalog_items', 'dozen_price')) {
     await db.execute('ALTER TABLE catalog_items ADD COLUMN dozen_price REAL');
+  }
+  assert(nowIso.isNotEmpty);
+}
+
+/// ترحيل v17: رقم الموديل لكتالوج الأصناف — عمود `model_number TEXT` على
+/// جدول `catalog_items` (فارغ افتراضياً = صنف مستقل لا يُجمَّع). يُجمّع
+/// عدة أصناف (ألوان/مقاسات لنفس الموديل) تحت رقم واحد، لاستخدامه في
+/// توقع إعادة الطلب على مستوى الموديل بدل الصنف المنفرد.
+///
+/// القواعد المحفوظة: إضافة فقط، قيمة افتراضية آمنة (سلسلة فارغة)، فحص
+/// وجود قبل الإضافة (idempotent)، لا مساس بأي صف قائم.
+Future<void> migrateToV17(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _columnExists(db, 'catalog_items', 'model_number')) {
+    await db.execute(
+      "ALTER TABLE catalog_items ADD COLUMN model_number TEXT NOT NULL DEFAULT ''",
+    );
   }
   assert(nowIso.isNotEmpty);
 }

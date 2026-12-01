@@ -80,6 +80,12 @@ class CatalogSummary {
   /// تصنيف الصنف إن وُجد في سجل الكتالوج.
   String get category => record?.category ?? '';
 
+  /// رقم الموديل إن وُجد في سجل الكتالوج (يجمع عدة أصناف تحت رقم واحد).
+  String get modelNumber => record?.modelNumber ?? '';
+
+  /// هل للصنف رقم موديل محفوظ؟
+  bool get hasModelNumber => modelNumber.isNotEmpty;
+
   /// هل للصنف صورة محفوظة؟
   bool get hasImage => imagePath.isNotEmpty;
 

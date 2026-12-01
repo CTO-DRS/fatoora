@@ -115,3 +115,70 @@ class StockMovement {
     note: '${m['note'] ?? ''}',
   );
 }
+
+/// أكثر الأصناف مبيعاً في نافذة زمنية (تقديرات من الفواتير غير المسودة).
+class BestSeller {
+  const BestSeller({
+    required this.key,
+    required this.name,
+    required this.code,
+    required this.modelNumber,
+    required this.quantity,
+    required this.revenue,
+    required this.docsCount,
+    required this.lastSoldIso,
+  });
+
+  final String key;
+  final String name;
+  final String code;
+  final String modelNumber;
+  final double quantity;
+  final double revenue;
+  final int docsCount;
+  final String lastSoldIso;
+
+  DateTime get lastSold => DateTime.tryParse(lastSoldIso) ?? DateTime(1970);
+
+  /// متوسط السعر الفعلي المباع به.
+  double get avgPrice => quantity > 0 ? revenue / quantity : 0;
+}
+
+/// اقتراح إعادة الطلب على مستوى رقم الموديل (يجمع عدة أصناف تحت موديل واحد).
+class ModelReorderSuggestion {
+  const ModelReorderSuggestion({
+    required this.modelNumber,
+    required this.displayName,
+    required this.onHand,
+    required this.soldInWindow,
+    required this.ratePerDay,
+    required this.daysCover,
+    required this.minStock,
+    required this.leadDays,
+    required this.packSize,
+    required this.reorderQty,
+    required this.isLow,
+    required this.skuCount,
+    required this.itemKeys,
+  });
+
+  final String modelNumber;
+  final String displayName;
+
+  /// مجموع الأرصدة المتاحة لكل أصناف الموديل.
+  final double onHand;
+
+  /// إجمالي المبيعات في النافذة عبر كل أصناف الموديل.
+  final double soldInWindow;
+  final double ratePerDay;
+
+  /// عدد الأيام التي يكفيها الرصيد بمعدل البيع الحالي (null إن لم توجد مبيعات).
+  final double? daysCover;
+  final double minStock;
+  final int leadDays;
+  final double packSize;
+  final double reorderQty;
+  final bool isLow;
+  final int skuCount;
+  final List<String> itemKeys;
+}

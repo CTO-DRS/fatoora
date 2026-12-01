@@ -19,6 +19,10 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
+  /// ألوان هوية التحليلات: نعناعي #12B886 وتيل #0F766E (لا ذهبي).
+  static const Color _mint = Color(0xFF12B886);
+  static const Color _teal = Color(0xFF0F766E);
+
   @override
   void initState() {
     super.initState();
@@ -35,7 +39,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('المخزون والمشتريات'),
@@ -44,11 +48,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
               Tab(text: 'المخزون'),
               Tab(text: 'المشتريات'),
               Tab(text: 'الموردون'),
+              Tab(text: 'تحليلات'),
             ],
           ),
         ),
         body: TabBarView(
-          children: [_stockTab(context), _purchasesTab(context), _suppliersTab(context)],
+          children: [
+            _stockTab(context),
+            _purchasesTab(context),
+            _suppliersTab(context),
+            _analyticsTab(context),
+          ],
         ),
       ),
     );
@@ -288,6 +298,262 @@ class _InventoryScreenState extends State<InventoryScreen> {
     await context.read<InvoicesProvider>().reloadRegistries();
     _toast(saved ? 'تم الحفظ' : 'تعذر الحفظ');
   }
+
+  // ---------- تحليلات المخزون (الدفعة 6) ----------
+
+  Widget _analyticsTab(BuildContext context) {
+    final inv = context.watch<InventoryProvider>();
+    final invoices = context.watch<InvoicesProvider>();
+    final docs = invoices.allInvoices;
+    final records = invoices.catalogRecords;
+    final best = inv.bestSellers(docs, records, limit: 10);
+    final low = inv.lowStockAlerts(docs, records);
+    final models = inv.reorderByModel(docs, records);
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    Future<void> shareText(String text, {String emptyMsg = 'لا قائمة للمشاركة'}) async {
+      if (text.isEmpty) {
+        _toast(emptyMsg);
+        return;
+      }
+      try {
+        await SharePlus.instance.share(ShareParams(text: text));
+      } catch (_) {
+        _toast('تعذرت المشاركة');
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      children: [
+        _analyticsHeader(
+          context,
+          title: 'الأكثر مبيعاً',
+          subtitle: 'آخر 30 يوماً • ${best.length} صنف',
+          accent: _mint,
+          onShare: () => shareText(
+            StockEngine.bestSellersListText(best),
+            emptyMsg: 'لا مبيعات حديثة للمشاركة',
+          ),
+        ),
+        if (best.isEmpty)
+          _emptyHint(context, 'لا مبيعات في آخر 30 يوماً بعد.')
+        else
+          for (var i = 0; i < best.length; i++)
+            _bestSellerTile(context, best[i], i + 1, isDark),
+        const SizedBox(height: 20),
+
+        _analyticsHeader(
+          context,
+          title: 'تنبيهات النقص',
+          subtitle: low.isEmpty ? 'لا أصناف منخفضة' : '$low صنف يحتاج إعادة طلب',
+          accent: _teal,
+          onShare: () => shareText(
+            StockEngine.reorderListText(low, title: 'تنبيهات النقص — إعادة الطلب'),
+            emptyMsg: 'لا تنبيهات نقص للمشاركة',
+          ),
+        ),
+        if (low.isEmpty)
+          _emptyHint(context, 'كل الأصناف فوق حد الطلب ومغطاة لمدة التوريد.')
+        else
+          for (final s in low) _lowStockTile(context, s, scheme),
+        const SizedBox(height: 20),
+
+        _analyticsHeader(
+          context,
+          title: 'إعادة الطلب حسب الموديل',
+          subtitle: models.isEmpty
+              ? 'لا موديلات بعد'
+              : '${models.where((m) => m.reorderQty > 0).length} موديل يحتاج طلباً',
+          accent: _mint,
+          onShare: () => shareText(
+            StockEngine.modelReorderListText(models),
+            emptyMsg: 'لا قائمة موديلات للمشاركة',
+          ),
+        ),
+        if (models.isEmpty)
+          _emptyHint(
+            context,
+            'عيّن رقم الموديل لأصناف الكتالوج لتجميعها والتوقع على مستوى الموديل.',
+          )
+        else
+          for (final m in models) _modelReorderTile(context, m, isDark),
+        const SizedBox(height: 8),
+        Text(
+          'الأرقام تقديرات مبنية على معدل بيع آخر 30 يوماً ومدة التوريد، '
+          'وليست حقائق مؤكدة.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _analyticsHeader(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required Color accent,
+    required VoidCallback onShare,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 34,
+          margin: const EdgeInsets.only(left: 8),
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(
+                fontWeight: FontWeight.bold, fontSize: 15)),
+              Text(subtitle,
+                style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'مشاركة',
+          onPressed: onShare,
+          icon: Icon(Icons.share_outlined, color: accent, size: 20),
+        ),
+      ],
+    );
+  }
+
+  Widget _emptyHint(BuildContext context, String msg) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Text(msg,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall),
+      );
+
+  Widget _bestSellerTile(
+    BuildContext context,
+    BestSeller s,
+    int rank,
+    bool isDark,
+  ) {
+    final chipBg = isDark
+        ? _mint.withValues(alpha: 0.18)
+        : _mint.withValues(alpha: 0.12);
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          radius: 16,
+          backgroundColor: chipBg,
+          child: Text('$rank',
+              style: const TextStyle(
+                  fontWeight: FontWeight.bold, color: _teal, fontSize: 13)),
+        ),
+        title: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            if (s.code.isNotEmpty)
+              _chip('كود: ${s.code}', chipBg, _teal),
+            if (s.modelNumber.isNotEmpty)
+              _chip('موديل: ${s.modelNumber}', chipBg, _teal),
+            _chip('مباع: ${fmtQty(s.quantity)}', chipBg, _teal),
+            if (s.revenue > 0)
+              _chip('إيراد: ${fmtMoney(s.revenue)}', chipBg, _teal),
+          ],
+        ),
+        trailing: Text(
+          '${s.docsCount} فاتورة',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        isThreeLine: true,
+      ),
+    );
+  }
+
+  Widget _lowStockTile(BuildContext context, StockStatus s, ColorScheme scheme) {
+    final critical = s.onHand <= 0;
+    final accent = critical ? scheme.error : _teal;
+    final cover = s.daysCover == null
+        ? 'لا مبيعات حديثة'
+        : 'يكفي ~${s.daysCover!.floor()} يوماً';
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          critical ? Icons.error_outline_rounded : Icons.warning_amber_rounded,
+          color: accent,
+        ),
+        title: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          'الرصيد: ${fmtQty(s.onHand)} • $cover'
+          '${s.reorderQty > 0 ? '\nمقترح الطلب: ${fmtQty(s.reorderQty)}' : ''}',
+        ),
+        isThreeLine: s.reorderQty > 0,
+      ),
+    );
+  }
+
+  Widget _modelReorderTile(
+    BuildContext context,
+    ModelReorderSuggestion m,
+    bool isDark,
+  ) {
+    final chipBg = isDark
+        ? _teal.withValues(alpha: 0.18)
+        : _teal.withValues(alpha: 0.12);
+    final cover = m.daysCover == null
+        ? 'لا مبيعات حديثة'
+        : 'يكفي ~${m.daysCover!.floor()} يوماً';
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          m.isLow ? Icons.inventory_rounded : Icons.check_circle_outline_rounded,
+          color: m.isLow ? _teal : _mint,
+        ),
+        title: Text(m.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            _chip('موديل: ${m.modelNumber}', chipBg, _teal),
+            _chip('الرصيد: ${fmtQty(m.onHand)}', chipBg, _teal),
+            if (m.skuCount > 1)
+              _chip('${m.skuCount} أصناف', chipBg, _teal),
+            _chip(cover, chipBg, _teal),
+          ],
+        ),
+        trailing: m.reorderQty > 0
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('اقتراح الطلب',
+                      style: Theme.of(context).textTheme.labelSmall),
+                  Text(fmtQty(m.reorderQty),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, color: _teal)),
+                ],
+              )
+            : const Text('—'),
+        isThreeLine: true,
+      ),
+    );
+  }
+
+  Widget _chip(String label, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+      );
 
   // ---------- المشتريات ----------
 

@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/database/db_helper.dart';
+import 'package:fatoora/database/migrations.dart' show kDbVersion;
 import 'package:fatoora/services/backup_service.dart';
 
 void main() {
@@ -64,7 +65,7 @@ void main() {
       final legacy = <String, Object?>{
         'app': 'fatoora',
         'schema_version': BackupService.schemaVersion,
-        'database_version': 16,
+        'database_version': kDbVersion,
         'exported_at': '2026-12-01T12:00:00.000',
         'business_tables': {
           for (final t in DbHelper.backupTableNames) t: <Map<String, Object?>>[],

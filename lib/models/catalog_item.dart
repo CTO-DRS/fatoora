@@ -27,6 +27,7 @@ class CatalogItemRecord {
     this.dozenPrice,
     this.imagePath = '',
     this.category = '',
+    this.modelNumber = '',
     this.createdAtIso,
     this.updatedAtIso,
   });
@@ -89,6 +90,11 @@ class CatalogItemRecord {
   /// تصنيف الصنف (مجوهرات/ملابس/إلكترونيات...) — فارغ = غير مصنّف.
   String category;
 
+  /// رقم الموديل: يجمع عدة أصناف (مثال: ألوان/مقاسات لنفس الموديل) تحت
+  /// رقم واحد، يُستخدم لتوقع إعادة الطلب على مستوى الموديل بدل الصنف
+  /// المنفرد. فارغ = لا يُجمَّع (يُعامَل كصنف مستقل).
+  String modelNumber;
+
   String? createdAtIso;
   String? updatedAtIso;
 
@@ -111,6 +117,7 @@ class CatalogItemRecord {
     'dozen_price': dozenPrice,
     'image_path': imagePath,
     'category': category,
+    'model_number': modelNumber,
     'created_at': createdAtIso ?? nowIso,
     'updated_at': nowIso,
   };
@@ -136,6 +143,7 @@ class CatalogItemRecord {
         dozenPrice: (map['dozen_price'] as num?)?.toDouble(),
         imagePath: '${map['image_path'] ?? ''}',
         category: '${map['category'] ?? ''}',
+        modelNumber: '${map['model_number'] ?? ''}',
         createdAtIso: map['created_at'] as String?,
         updatedAtIso: map['updated_at'] as String?,
       );
