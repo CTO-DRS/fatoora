@@ -13,6 +13,7 @@ import 'documents_screen.dart';
 import 'command_center_screen.dart';
 import 'expenses_screen.dart';
 import 'import_center_screen.dart';
+import 'pos_screen.dart';
 import 'intelligence_screen.dart';
 import 'reports_screen.dart';
 import 'scan_screen.dart';
@@ -84,6 +85,14 @@ class _MainShellState extends State<MainShell> {
           icon: Icons.upload_file_rounded,
           color: const Color(0xFFD97706),
           onTap: () => _push(const ImportCenterScreen()),
+        ),
+      if (can(AppPermission.createDocuments))
+        _QuickAction(
+          label: 'كاشير سريع',
+          subtitle: 'بيع بلمسة وفاتورة فورية',
+          icon: Icons.point_of_sale_rounded,
+          color: const Color(0xFF059669),
+          onTap: () => _push(const PosScreen()),
         ),
       if (can(AppPermission.recordExpenses))
         _QuickAction(
