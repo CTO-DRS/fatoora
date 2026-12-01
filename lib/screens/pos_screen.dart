@@ -10,6 +10,8 @@ import '../security/access_control.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../utils/formatters.dart';
+import '../scanning/barcode_service.dart';
+import 'barcode_scan_page.dart';
 import 'pdf_preview_screen.dart';
 
 /// سطر في سلة الكاشير.
@@ -165,6 +167,33 @@ class _PosScreenState extends State<PosScreen> {
   void _toast(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
+  /// يضيف صنفاً من باركود/كود: يعيد true إن وُجد في الكتالوج.
+  bool _addByCode(String code) {
+    final catalog = context.read<InvoicesProvider>().catalogRecords;
+    final r = BarcodeService.lookup(code, catalog);
+    final item = r.item;
+    if (!r.found || item == null || (item.defaultPrice ?? 0) <= 0) {
+      return false;
+    }
+    setState(
+      () => _cart.add(
+        item.name,
+        item.defaultPrice!,
+        code: item.code,
+        unit: item.saleUnit.isNotEmpty ? item.saleUnit : item.unit,
+      ),
+    );
+    return true;
+  }
+
+  Future<void> _scan() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
+    );
+    if (code == null || !mounted) return;
+    if (!_addByCode(code)) _toast('لا يوجد صنف بسعر لهذا الباركود: $code');
+  }
+
   Future<void> _discountDialog() async {
     final c = TextEditingController(
       text: _cart.discount > 0 ? plainNum(_cart.discount) : '',
@@ -263,6 +292,11 @@ class _PosScreenState extends State<PosScreen> {
           title: const Text('كاشير سريع'),
           actions: [
             IconButton(
+              tooltip: 'مسح باركود',
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              onPressed: _scan,
+            ),
+            IconButton(
               tooltip: 'صنف حر',
               icon: const Icon(Icons.add_circle_outline_rounded),
               onPressed: _customItem,
@@ -276,6 +310,13 @@ class _PosScreenState extends State<PosScreen> {
               child: TextField(
                 controller: _search,
                 onChanged: (v) => setState(() => _q = v),
+                // قارئ باركود خارجي (لوحة مفاتيح) ينهي بـ Enter.
+                onSubmitted: (v) {
+                  if (v.trim().isNotEmpty && _addByCode(v)) {
+                    _search.clear();
+                    setState(() => _q = '');
+                  }
+                },
                 decoration: InputDecoration(
                   hintText: 'ابحث بالاسم أو الكود أو الباركود',
                   prefixIcon: const Icon(Icons.search_rounded),
