@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'import_center_screen.dart';
 import 'open_editor.dart';
+import 'product_share_sheet.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
 
@@ -432,6 +433,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                 presetItemName: s.name,
                                 presetItemPrice: s.lastPrice,
                               ),
+                              onShare: () => showProductShareSheet(context, s),
                             ),
                           );
                         },
@@ -454,6 +456,7 @@ class CatalogCard extends StatelessWidget {
     required this.onDelete,
     required this.onUse,
     this.stock,
+    this.onShare,
   });
 
   final CatalogSummary summary;
@@ -461,6 +464,9 @@ class CatalogCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onUse;
+
+  /// مشاركة بطاقة المنتج (اختياري — إن لم يُمرَّر لا يظهر الزر).
+  final VoidCallback? onShare;
 
   /// حالة المخزون المرتبطة بالصنف (null = غير متتبع في المخزون).
   final StockStatus? stock;
@@ -577,6 +583,15 @@ class CatalogCard extends StatelessWidget {
                 onUse,
                 tooltip: 'استخدام في فاتورة',
               ),
+              if (onShare != null) ...[
+                const SizedBox(height: 6),
+                _iconAction(
+                  context,
+                  Icons.share_rounded,
+                  onShare!,
+                  tooltip: 'مشاركة بطاقة المنتج',
+                ),
+              ],
               const SizedBox(height: 6),
               _iconAction(
                 context,
