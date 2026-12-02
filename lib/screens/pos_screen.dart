@@ -5,6 +5,7 @@ import '../models/catalog_item.dart';
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
 import '../models/payment.dart';
+import '../database/db_helper.dart';
 import '../security/access_control.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
@@ -116,14 +117,17 @@ class _PosScreenState extends State<PosScreen> {
   final PosCart _cart = PosCart();
   final TextEditingController _search = TextEditingController();
   final TextEditingController _client = TextEditingController();
+  final TextEditingController _coupon = TextEditingController();
   final FocusNode _clientFocus = FocusNode();
   String _q = '';
   bool _busy = false;
+  String _couponHint = '';
 
   @override
   void dispose() {
     _search.dispose();
     _client.dispose();
+    _coupon.dispose();
     _clientFocus.dispose();
     super.dispose();
   }
@@ -140,6 +144,19 @@ class _PosScreenState extends State<PosScreen> {
     final nav = Navigator.of(context);
     setState(() => _busy = true);
     try {
+      // تطبيق الكوبون إن وُجد: يتحقق من الصلاحية ويزيد used_count ذرياً.
+      final couponCode = _coupon.text.trim();
+      if (couponCode.isNotEmpty) {
+        final applied = await DbHelper.instance.applyCouponAtCheckout(
+          couponCode,
+          _cart.subtotal,
+        );
+        if (applied == null) {
+          _toast('الكوبون «$couponCode» غير صالح أو منتهي');
+          return;
+        }
+        _cart.discount = _cart.discount + applied.discount;
+      }
       final doc = _cart.toDoc(
         currency: settings.defaultCurrency,
         mode: mode,
@@ -147,19 +164,28 @@ class _PosScreenState extends State<PosScreen> {
       );
       final id = await guardSaveInvoice(doc);
       doc.id = id;
+      // كسب نقاط الولاء من الفاتورة المدفوعة وفق سياسة المتجر.
+      if (settings.loyaltyEnabled && doc.clientName.trim().isNotEmpty) {
+        await DbHelper.instance.earnLoyaltyFromInvoice(
+          doc,
+          policy: settings.loyaltyPolicy(),
+        );
+      }
       await provider.load();
       if (!mounted) return;
       setState(() {
         _cart.lines.clear();
         _cart.discount = 0;
         _client.clear();
+        _coupon.clear();
+        _couponHint = '';
       });
       await nav.push(
         MaterialPageRoute(
           builder: (_) => PdfPreviewScreen(doc: doc, org: settings.org),
         ),
       );
-    } catch (_) {
+    } catch (e) {
       _toast('تعذر حفظ الفاتورة');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -518,6 +544,23 @@ class _PosScreenState extends State<PosScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 8),
+                    // حقل كوبون الخصم (إضافة فوق أزرار الدفع).
+                    TextField(
+                      controller: _coupon,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'كود الكوبون (اختياري)',
+                        prefixIcon: const Icon(Icons.local_offer_outlined, size: 18),
+                        border: const OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        suffixText: _couponHint,
+                      ),
+                      textCapitalization: TextCapitalization.characters,
                     ),
                     const SizedBox(height: 8),
                     Row(

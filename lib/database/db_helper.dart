@@ -16,6 +16,8 @@ import '../models/customer.dart';
 import '../models/expense.dart';
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
+import '../commerce/loyalty_engine.dart';
+import '../commerce/coupon_engine.dart';
 import '../accounting/chart_of_accounts.dart';
 import '../accounting/cost_center.dart';
 import '../accounting/double_entry.dart';
@@ -3164,9 +3166,16 @@ class DbHelper {
           'updated_at': now,
         });
       }
+      // منع الرصيد السالب: لا نقبل تخفيضاً يتجاوز الرصيد الحالي.
+      final newPoints = current + delta;
+      if (newPoints < 0) {
+        throw StateError(
+          'رصيد النقاط لا يكفي للاسترداد (الحالي $current، المطلوب ${-delta}).',
+        );
+      }
       await txn.update(
         'loyalty_accounts',
-        {'points': current + delta, 'updated_at': now},
+        {'points': newPoints, 'updated_at': now},
         where: 'id = ?',
         whereArgs: [accId],
       );
@@ -3178,6 +3187,81 @@ class DbHelper {
         'created_at': now,
       });
     });
+  }
+
+  /// استرداد نقاط عبر [LoyaltyEngine.redeem] — يرفض الرصيد الأقل من الحد
+  /// الأدنى أو الأقل من المطلوب، ويعيد قيمة الخصم أو null. التخفيض داخل
+  /// معاملة واحدة مع تسجيل الحركة.
+  Future<double?> redeemLoyaltyPoints(
+    String customerName,
+    double points, {
+    required LoyaltyPolicy policy,
+    String reason = 'استرداد نقاط',
+  }) async {
+    if (points <= 0) return null;
+    final db = await database;
+    final now = nowIso();
+    double? value;
+    await db.transaction((txn) async {
+      final acc = await txn.query(
+        'loyalty_accounts',
+        where: 'customer_name = ?',
+        whereArgs: [customerName.trim()],
+        limit: 1,
+      );
+      if (acc.isEmpty) {
+        value = null;
+        return;
+      }
+      final current = (acc.first['points'] as num?)?.toDouble() ?? 0;
+      final account = LoyaltyAccount(
+        id: acc.first['id'] as int?,
+        customerName: customerName.trim(),
+        points: current,
+      );
+      final result = LoyaltyEngine.redeem(account, points, policy: policy);
+      if (result == null) {
+        value = null;
+        return;
+      }
+      final after = result.$1;
+      value = result.$2;
+      await txn.update(
+        'loyalty_accounts',
+        {'points': after.points, 'updated_at': now},
+        where: 'id = ?',
+        whereArgs: [after.id],
+      );
+      await txn.insert('loyalty_transactions', {
+        'customer_name': customerName.trim(),
+        'delta': -points,
+        'reason': reason,
+        'created_at': now,
+      });
+    });
+    return value;
+  }
+
+  /// كسب النقاط من فاتورة مدفوعة وفق سياسة معيّنة — داخل guardWrite
+  /// لمنع تبديل المتجر أثناء الكتابة. يعيد عدد النقاط المكتسبة (0 إن لم
+  /// يُفعّل الولاء أو لم تستوفِ الفاتورة الشروط).
+  Future<double> earnLoyaltyFromInvoice(
+    InvoiceDoc doc, {
+    required LoyaltyPolicy policy,
+  }) async {
+    final pts = LoyaltyEngine.earnedPoints(doc, policy: policy);
+    if (pts <= 0) return 0;
+    final client = doc.clientName.trim();
+    if (client.isEmpty) return 0;
+    await guardWrite(() async {
+      await addLoyaltyPoints(
+        client,
+        pts,
+        'كسب من فاتورة ${doc.docNumber}',
+        invoiceId: doc.id,
+      );
+    });
+    return pts;
   }
 
   /// قراءة سجل حركات النقاط لعميل.
@@ -3195,6 +3279,62 @@ class DbHelper {
   Future<List<Map<String, Object?>>> getCoupons() async {
     final db = await database;
     return db.query('coupons', orderBy: 'code');
+  }
+
+  /// تطبيق كوبون عند إتمام البيع: يتحقق من الصلاحية ويزيد `used_count`
+  /// ذرياً (CASTMized بـ max_uses) داخل معاملة واحدة عبر [guardWrite].
+  /// يعيد (الخصم على المبلغ، الكوبون بعد الاستخدام) أو null عند عدم
+  /// الصلاحية. يستخدم [CouponEngine.validateAndDiscount] ثم [Coupon.afterUse].
+  Future<({double discount, Coupon coupon})?> applyCouponAtCheckout(
+    String code,
+    double amount, {
+    DateTime? now,
+  }) async {
+    if (code.trim().isEmpty || amount <= 0) return null;
+    final db = await database;
+    final ts = nowIso();
+    ({double discount, Coupon coupon})? result;
+    await guardWrite(() async {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          'coupons',
+          where: 'LOWER(code) = ?',
+          whereArgs: [code.trim().toLowerCase()],
+          limit: 1,
+        );
+        if (rows.isEmpty) {
+          result = null;
+          return;
+        }
+        final coupon = Coupon.fromMap(rows.first);
+        final discount = CouponEngine.validateAndDiscount(
+          code,
+          [coupon],
+          amount,
+          now: now,
+        );
+        if (discount == null) {
+          result = null;
+          return;
+        }
+        // زيادة العداد ذرية + فرض max_uses.
+        final updated = coupon.afterUse;
+        await txn.update(
+          'coupons',
+          {
+            'used_count': updated.usedCount,
+            'active': updated.usedCount < updated.maxUses || updated.maxUses == 0
+                ? 1
+                : 0,
+            'updated_at': ts,
+          },
+          where: 'id = ?',
+          whereArgs: [updated.id],
+        );
+        result = (discount: discount, coupon: updated);
+      });
+    });
+    return result;
   }
 
   /// حفظ كوبون (إدراج أو تحديث بالكود).

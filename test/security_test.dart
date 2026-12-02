@@ -69,38 +69,94 @@ void main() {
   });
 
   group('قفل التطبيق', () {
-    test('تجزئة PIN بـ PBKDF2 والتحقق', () async {
-      final hash = await AppLockService.hashPin('1234');
-      expect(hash.startsWith('pbkdf2\$210000\$'), true,
-          reason: 'صيغة PBKDF2 الحديثة');
-      expect(hash.contains('\$'), true);
+    test('تجزئة PIN بـ PBKDF2 والتحقق (تكرارات منخفضة للاختبار)', () async {
+      final hash = await AppLockService.hashPin('1234', iterations: 1000);
+      expect(hash.startsWith('pbkdf2\$1000\$'), true,
+          reason: 'صيغة PBKDF2 الحديثة مع التكرارات المرمّزة');
+      expect(hash.split('\$').length, 4);
       expect(await AppLockService.verifyPin('1234', hash), true);
       expect(await AppLockService.verifyPin('4321', hash), false);
       expect(await AppLockService.verifyPin('1234', 'malformed'), false);
     });
 
+    test('التكرارات الافتراضية للإنتاج = 210,000', () {
+      expect(AppLockService.defaultIterations, 210000);
+    });
+
+    test('hashPin يرفض التكرارات الأقل من 1000', () async {
+      expect(
+        () => AppLockService.hashPin('1234', iterations: 500),
+        throwsA(isA<ArgumentError>()),
+      );
+    });
+
     test('ملح ثابت يعطي نفس التجزئة (للتحقق عبر الجلسات)', () async {
-      final a = await AppLockService.hashPin('9999', saltHex: 'abcd1234abcd1234');
-      final b = await AppLockService.hashPin('9999', saltHex: 'abcd1234abcd1234');
+      final a = await AppLockService.hashPin(
+        '9999',
+        saltHex: 'abcd1234abcd1234',
+        iterations: 1000,
+      );
+      final b = await AppLockService.hashPin(
+        '9999',
+        saltHex: 'abcd1234abcd1234',
+        iterations: 1000,
+      );
       expect(a, b);
     });
 
     test('كل تجزئة بملح عشوائي تعطي ناتجاً مختلفاً', () async {
-      final a = await AppLockService.hashPin('1234');
-      final b = await AppLockService.hashPin('1234');
+      final a = await AppLockService.hashPin('1234', iterations: 1000);
+      final b = await AppLockService.hashPin('1234', iterations: 1000);
       expect(a, isNot(b));
     });
 
+    test('التكرارات تُرمَّز في التجزئة ويُتحقق بنفسها', () async {
+      final low = await AppLockService.hashPin('1234', iterations: 1000);
+      final high = await AppLockService.hashPin(
+        '1234',
+        saltHex: '0011223344556677',
+        iterations: 5000,
+      );
+      expect(low.startsWith('pbkdf2\$1000\$'), isTrue);
+      expect(high.startsWith('pbkdf2\$5000\$'), isTrue);
+      // التحقق يعمل لكلٍّ بتكراراته.
+      expect(await AppLockService.verifyPin('1234', low), true);
+      expect(await AppLockService.verifyPin('1234', high), true);
+    });
+
     test('توافق خلفي: التحقق من تجزئة SHA-256 قديمة', () async {
-      // نبني تجزئة قديمة فعلياً عبر خوارزمية SHA-256 القديمة المعادلة.
       final real = await _legacySha256('0001020304050607', '1234');
       expect(await AppLockService.verifyPin('1234', real), true);
       expect(await AppLockService.verifyPin('4321', real), false);
       expect(AppLockService.isLegacyPinHash(real), isTrue);
     });
 
+    test('verifyPin يعيد false (لا استثناء) عند تلف تجزئة PBKDF2', () async {
+      // تجزئة PBKDF2 بمحارف سداسية غير صالحة في الـsalt.
+      const corruptedSalt = 'pbkdf2\$1000\$ZZnotHex\$aabbccdd';
+      expect(await AppLockService.verifyPin('1234', corruptedSalt), isFalse);
+      // تجزئة PBKDF2 بمحارف غير صالحة في الـhash.
+      const corruptedHash =
+          'pbkdf2\$1000\$0011223344556677\$notHexAtAll';
+      expect(await AppLockService.verifyPin('1234', corruptedHash), isFalse);
+      // بنية مكسورة (أجزاء غير كافية).
+      const broken = 'pbkdf2\$1000\$onlyone';
+      expect(await AppLockService.verifyPin('1234', broken), isFalse);
+      // تكرارات غير رقمية.
+      const badIters = 'pbkdf2\$abc\$0011223344556677\$aabbccdd';
+      expect(await AppLockService.verifyPin('1234', badIters), isFalse);
+      // تكرارات أقل من 1000 (غير آمنة).
+      const lowIters = 'pbkdf2\$500\$0011223344556677\$aabbccdd';
+      expect(await AppLockService.verifyPin('1234', lowIters), isFalse);
+    });
+
+    test('verifyPin يعيد false عند تلف تجزئة SHA-256 قديمة', () async {
+      const corrupted = 'salt:ZZnotHex';
+      expect(await AppLockService.verifyPin('1234', corrupted), isFalse);
+    });
+
     test('isLegacyPinHash يميّز القديم عن PBKDF2', () async {
-      final modern = await AppLockService.hashPin('1234');
+      final modern = await AppLockService.hashPin('1234', iterations: 1000);
       expect(AppLockService.isLegacyPinHash(modern), isFalse);
       const legacy = 'salt:hash';
       expect(AppLockService.isLegacyPinHash(legacy), isTrue);
@@ -112,7 +168,7 @@ void main() {
       expect(AppLockService.isLegacyPinHash(legacy), isTrue);
       expect(await AppLockService.verifyPin('4321', legacy), true);
       // إعادة التجزئة تنتج صيغة PBKDF2.
-      final upgraded = await AppLockService.hashPin('4321');
+      final upgraded = await AppLockService.hashPin('4321', iterations: 1000);
       expect(AppLockService.isLegacyPinHash(upgraded), isFalse);
       expect(await AppLockService.verifyPin('4321', upgraded), true);
     });

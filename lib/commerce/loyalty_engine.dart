@@ -45,12 +45,13 @@ class LoyaltyAccount {
   final String createdAtIso;
   final String updatedAtIso;
 
-  /// قيمة الرصيد القابل للاسترداد (بالعملة).
-  double get redeemableValue => points * LoyaltyPolicy.defaultPolicy.pointValue;
+  /// قيمة الرصيد القابل للاسترداد (بالعملة) وفق سياسة معيّنة.
+  double redeemableValue(LoyaltyPolicy policy) =>
+      (points < 0 ? 0 : points) * policy.pointValue;
 
-  /// هل يمكن استرداد الرصيد (≥ الحد الأدنى)؟
-  bool get canRedeem =>
-      points >= LoyaltyPolicy.defaultPolicy.minRedeemPoints;
+  /// هل يمكن استرداد الرصيد (≥ الحد الأدنى) وفق سياسة معيّنة؟
+  bool canRedeem(LoyaltyPolicy policy) =>
+      points >= policy.minRedeemPoints && points > 0;
 }
 
 class LoyaltyTransaction {

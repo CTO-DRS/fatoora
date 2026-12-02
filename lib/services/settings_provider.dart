@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../commerce/loyalty_engine.dart';
 import '../models/currency.dart';
 import '../intelligence/backup_schedule_engine.dart';
 import '../voice/wake_word_engine.dart';
@@ -180,6 +181,13 @@ class SettingsProvider extends ChangeNotifier {
   static const String _keyAutoBackupLastRunPath = 'autoBackupLastRunPath';
   static const String _keyAutoBackupLastRunMsg = 'autoBackupLastRunMsg';
 
+  // ---------- إعدادات الولاء (البند 11) ----------
+  static const String _keyLoyaltyEnabled = 'loyaltyEnabled';
+  static const String _keyLoyaltyPointsPerCurrency = 'loyaltyPointsPerCurrency';
+  static const String _keyLoyaltyPointValue = 'loyaltyPointValue';
+  static const String _keyLoyaltyMinRedeem = 'loyaltyMinRedeemPoints';
+  static const String _keyLoyaltyEarnOnPaidOnly = 'loyaltyEarnOnPaidOnly';
+
   // ---------- عزل إعدادات المتجر ----------
   /// معرّف المتجر النشط — يحدد نطاق مفاتيح SharedPreferences للإعدادات
   /// الخاصة بالمتجر (هوية المنشأة/الرقم الضريبي/الشعار/الألوان/القوالب/
@@ -196,6 +204,9 @@ class SettingsProvider extends ChangeNotifier {
     _keyDigitStyle, _keyZatcaStreet, _keyZatcaBuilding, _keyZatcaPlot,
     _keyZatcaDistrict, _keyZatcaCity, _keyZatcaPostal, _keyZatcaRegion,
     _keyZatcaEnvironment,
+    // إعدادات الولاء لكل متجر.
+    _keyLoyaltyEnabled, _keyLoyaltyPointsPerCurrency, _keyLoyaltyPointValue,
+    _keyLoyaltyMinRedeem, _keyLoyaltyEarnOnPaidOnly,
   };
 
   /// يبني مفتاح SharedPreferences مُسمّى باسم المتجر النشط.
@@ -525,6 +536,13 @@ class SettingsProvider extends ChangeNotifier {
       _autoBackupLastRunOk = okRaw == null ? null : okRaw == 1;
       _autoBackupLastRunPath = prefs.getString(_keyAutoBackupLastRunPath);
       _autoBackupLastRunMsg = prefs.getString(_keyAutoBackupLastRunMsg);
+      // إعدادات الولاء (لكل متجر).
+      _loyaltyEnabled = _psBool(prefs, _keyLoyaltyEnabled) ?? false;
+      _loyaltyPointsPerCurrency =
+          _psDbl(prefs, _keyLoyaltyPointsPerCurrency) ?? 1.0;
+      _loyaltyPointValue = _psDbl(prefs, _keyLoyaltyPointValue) ?? 0.10;
+      _loyaltyMinRedeem = _psDbl(prefs, _keyLoyaltyMinRedeem) ?? 100;
+      _loyaltyEarnOnPaidOnly = _psBool(prefs, _keyLoyaltyEarnOnPaidOnly) ?? true;
       _settingsLoaded = true;
       notifyListeners();
     } catch (_) {
@@ -613,6 +631,58 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> recordWeeklySummaryShown() async {
     final iso = DateTime.now().toIso8601String();
     await _set(_keyWeeklySummaryLastShownIso, iso);
+  }
+
+  // ---------- إعدادات الولاء (البند 11) ----------
+  bool _loyaltyEnabled = false;
+  double _loyaltyPointsPerCurrency = 1.0;
+  double _loyaltyPointValue = 0.10;
+  double _loyaltyMinRedeem = 100;
+  bool _loyaltyEarnOnPaidOnly = true;
+
+  bool get loyaltyEnabled => _loyaltyEnabled;
+  double get loyaltyPointsPerCurrency => _loyaltyPointsPerCurrency;
+  double get loyaltyPointValue => _loyaltyPointValue;
+  double get loyaltyMinRedeem => _loyaltyMinRedeem;
+  bool get loyaltyEarnOnPaidOnly => _loyaltyEarnOnPaidOnly;
+
+  /// سياسة الولاء الفعّالة (تُمرّر للمحرك عند كسب/استرداد النقاط).
+  LoyaltyPolicy loyaltyPolicy() => LoyaltyPolicy(
+        pointsPerCurrency: _loyaltyPointsPerCurrency,
+        pointValue: _loyaltyPointValue,
+        minRedeemPoints: _loyaltyMinRedeem,
+        earnOnPaidOnly: _loyaltyEarnOnPaidOnly,
+      );
+
+  /// تحديث إعدادات الولاء (null يعني إبقاء القيمة كما هي).
+  Future<void> updateLoyaltySettings({
+    bool? enabled,
+    double? pointsPerCurrency,
+    double? pointValue,
+    double? minRedeem,
+    bool? earnOnPaidOnly,
+  }) async {
+    if (enabled != null) {
+      _loyaltyEnabled = enabled;
+      await _set(_keyLoyaltyEnabled, enabled);
+    }
+    if (pointsPerCurrency != null && pointsPerCurrency > 0) {
+      _loyaltyPointsPerCurrency = pointsPerCurrency;
+      await _set(_keyLoyaltyPointsPerCurrency, pointsPerCurrency);
+    }
+    if (pointValue != null && pointValue >= 0) {
+      _loyaltyPointValue = pointValue;
+      await _set(_keyLoyaltyPointValue, pointValue);
+    }
+    if (minRedeem != null && minRedeem >= 0) {
+      _loyaltyMinRedeem = minRedeem;
+      await _set(_keyLoyaltyMinRedeem, minRedeem);
+    }
+    if (earnOnPaidOnly != null) {
+      _loyaltyEarnOnPaidOnly = earnOnPaidOnly;
+      await _set(_keyLoyaltyEarnOnPaidOnly, earnOnPaidOnly);
+    }
+    notifyListeners();
   }
 
   /// تحديث بيانات المؤسسة (null يعني إبقاء القيمة كما هي).

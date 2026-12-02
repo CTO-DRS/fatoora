@@ -71,8 +71,7 @@ class StatementExportService {
   }) async {
     final content = buildStatementCsv(st, org: org);
     final bytes = Uint8List.fromList(utf8.encode('\uFEFF$content'));
-    final name =
-        'كشف حساب ${st.customerName} ${_stamp()}.csv';
+    final name = 'كشف حساب ${_sanitizeFileName(st.customerName)} ${_stamp()}.csv';
     return FileService.saveBytes(bytes, name, folder: 'Fatoora_CSV');
   }
 
@@ -80,6 +79,16 @@ class StatementExportService {
     final d = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
     return '${d.year}-${two(d.month)}-${two(d.day)}';
+  }
+
+  /// تنظيف اسم الملف: استبدال المحارف غير الصالحة بأسماء الملفات
+  /// (Windows/Android/iOS) بشرطة سفلية، وقص ما يتجاوز 60 محرفاً.
+  static String _sanitizeFileName(String name) {
+    final cleaned = name.replaceAll(
+      RegExp(r'[\\/:*?"<>|\n\r\t]'),
+      '_',
+    ).trim();
+    return cleaned.isEmpty ? 'عميل' : (cleaned.length > 60 ? cleaned.substring(0, 60) : cleaned);
   }
 
   static String _headerCell(String v) {

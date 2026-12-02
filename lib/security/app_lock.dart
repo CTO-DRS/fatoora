@@ -31,26 +31,40 @@ class AppLockService {
 
   DateTime _lastPause = DateTime.now();
 
-  /// خوارزمية اشتقاق مفتاح PBKDF2-HMAC-SHA256 (210,000 تكرار — معيار
-  /// 2024+) — مطابقة لـ [CryptoService] المستخدمة لتشفير النسخ الاحتياطية.
-  static final Pbkdf2 _kdf = Pbkdf2(
-    macAlgorithm: Hmac.sha256(),
-    iterations: 210000,
-    bits: 256,
-  );
+  /// خوارزمية اشتقاق مفتاح PBKDF2-HMAC-SHA256 — معامل التكرارات قابل
+  /// للحقن (الافتراض 210,000 وفق معيار 2024+) ويُرمَّز في التجزئة المخزّنة
+  /// فيتحقق الـPIN بنفس التكرارات المُستخدمة عند التجزئة. الاختبارات
+  /// تستخدم تكراراً منخفضاً (مثل 1000) فلا تتجاوز 100 ثانية.
+  static Pbkdf2 _kdfFor(int iterations) => Pbkdf2(
+        macAlgorithm: Hmac.sha256(),
+        iterations: iterations,
+        bits: 256,
+      );
 
-  /// بادئة صيغة PBKDF2 الحديثة لتمييزها عن الصيغة القديمة.
-  static const String _pbkdf2Prefix = 'pbkdf2\$210000\$';
+  /// بادئة صيغة PBKDF2 الحديثة لتمييزها عن الصيغة القديمة. التكرارات
+  /// تُرمَّز في التجزئة: `pbkdf2$<iterations>$<saltHex32>$<hashHex64>`.
+  static const String _pbkdf2Prefix = 'pbkdf2\$';
+
+  /// التكرارات الافتراضية للإنتاج (معيار 2024+).
+  static const int defaultIterations = 210000;
 
   /// طول الملح بالبايت (16) — يُمثَّل بـ 32 محرف سداسي عشري.
   static const int _saltLen = 16;
 
   /// تجزئة PIN بـ PBKDF2 + ملح عشوائي آمن.
   ///
-  /// تنسيق التخزين: `pbkdf2$210000$<saltHex32>$<hashHex64>`.
+  /// تنسيق التخزين: `pbkdf2$<iterations>$<saltHex32>$<hashHex64>`.
   /// إن قُدِّم [saltHex] يُستخدم (للاختبار وإعادة الإنتاج)؛ وإلا فملح
-  /// 16 بايت من [Random.secure].
-  static Future<String> hashPin(String pin, {String? saltHex}) async {
+  /// 16 بايت من [Random.secure]. [iterations] قابل للحقن لتسريع
+  /// الاختبارات (الافتراض 210,000).
+  static Future<String> hashPin(
+    String pin, {
+    String? saltHex,
+    int iterations = defaultIterations,
+  }) async {
+    if (iterations < 1000) {
+      throw ArgumentError('التكرارات يجب ألا تقل عن 1000');
+    }
     final Uint8List salt;
     if (saltHex != null && saltHex.isNotEmpty) {
       salt = _hexToBytes(saltHex);
@@ -60,32 +74,52 @@ class AppLockService {
         List<int>.generate(_saltLen, (_) => rnd.nextInt(256)),
       );
     }
-    final key = await _kdf.deriveKeyFromPassword(password: pin, nonce: salt);
+    final key = await _kdfFor(iterations).deriveKeyFromPassword(
+      password: pin,
+      nonce: salt,
+    );
     final hashBytes = await key.extractBytes();
-    return '$_pbkdf2Prefix${_toHex(salt)}\$${_toHex(hashBytes)}';
+    return '$_pbkdf2Prefix$iterations\$${_toHex(salt)}\$${_toHex(hashBytes)}';
   }
 
   /// التحقق من PIN مقابل التجزئة المخزنة (صيغة PBKDF2 أو القديمة SHA-256).
-  /// مقارنة زمنية ثابتة لتفادي تسريب التوقيت.
+  /// مقارنة زمنية ثابتة لتفادي تسريب التوقيت. يعيد `false` (لا استثناء)
+  /// عند تلف التجزئة المخزّنة (محارف سداسية غير صالحة أو بنية مكسورة).
   static Future<bool> verifyPin(String pin, String stored) async {
     if (stored.isEmpty) return false;
     if (stored.startsWith(_pbkdf2Prefix)) {
       final parts = stored.substring(_pbkdf2Prefix.length).split('\$');
-      if (parts.length != 2) return false;
-      final salt = _hexToBytes(parts[0]);
-      final expected = _hexToBytes(parts[1]);
-      final key = await _kdf.deriveKeyFromPassword(password: pin, nonce: salt);
-      final got = await key.extractBytes();
-      return _constantTimeEquals(got, expected);
+      if (parts.length != 3) return false;
+      final iterations = int.tryParse(parts[0]);
+      if (iterations == null || iterations < 1000) return false;
+      final salt = _tryHexToBytes(parts[1]);
+      final expected = _tryHexToBytes(parts[2]);
+      if (salt == null || expected == null) return false;
+      try {
+        final key = await _kdfFor(iterations).deriveKeyFromPassword(
+          password: pin,
+          nonce: salt,
+        );
+        final got = await key.extractBytes();
+        return _constantTimeEquals(got, expected);
+      } catch (_) {
+        return false;
+      }
     }
     // صيغة قديمة: <saltHex>:<sha256Hex> — توافق خلفي.
     final colon = stored.indexOf(':');
     if (colon <= 0 || colon >= stored.length - 1) return false;
     final saltHex = stored.substring(0, colon);
     final hashHex = stored.substring(colon + 1);
-    final bytes = utf8.encode('$saltHex:$pin');
-    final digest = await Sha256().hash(bytes);
-    return _constantTimeEquals(digest.bytes, _hexToBytes(hashHex));
+    final expected = _tryHexToBytes(hashHex);
+    if (expected == null) return false;
+    try {
+      final bytes = utf8.encode('$saltHex:$pin');
+      final digest = await Sha256().hash(bytes);
+      return _constantTimeEquals(digest.bytes, expected);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// هل التجزئة المخزنة بالصيغة القديمة (SHA-256 جولة واحدة) وتستحق
@@ -115,6 +149,22 @@ class AppLockService {
     final out = Uint8List(clean.length ~/ 2);
     for (var i = 0; i < out.length; i++) {
       out[i] = int.parse(clean.substring(i * 2, i * 2 + 2), radix: 16);
+    }
+    return out;
+  }
+
+  /// تحويل آمن لنص سداسي عشري إلى بايتات — يعيد `null` عند أي محرف غير
+  /// سداسي عشري بدلاً من رمي استثناء. يُستخدم في [verifyPin] لتفادي
+  /// انهيار التحقق عند تلف التجزئة المخزّنة.
+  static Uint8List? _tryHexToBytes(String hex) {
+    if (hex.isEmpty) return null;
+    final clean = hex.length.isOdd ? '0$hex' : hex;
+    if (clean.length % 2 != 0) return null;
+    final out = Uint8List(clean.length ~/ 2);
+    for (var i = 0; i < out.length; i++) {
+      final v = int.tryParse(clean.substring(i * 2, i * 2 + 2), radix: 16);
+      if (v == null) return null;
+      out[i] = v;
     }
     return out;
   }

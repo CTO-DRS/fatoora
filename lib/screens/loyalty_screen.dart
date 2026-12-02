@@ -4,6 +4,7 @@ import '../commerce/coupon_engine.dart';
 import '../database/db_helper.dart';
 import '../models/invoice.dart';
 import '../services/invoices_provider.dart';
+import '../services/settings_provider.dart';
 import '../intelligence/installment_engine.dart';
 import '../utils/formatters.dart';
 import '../widgets/ui_kit.dart';
@@ -153,7 +154,39 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
     final delta = double.tryParse(deltaStr);
     if (delta == null || delta == 0) return;
     final reason = await _prompt('السبب', 'سبب الحركة') ?? '';
-    await DbHelper.instance.addLoyaltyPoints(name, delta, reason);
+    final messenger = ScaffoldMessenger.of(context);
+    if (delta > 0) {
+      // كسب موجب — مباشر عبر addLoyaltyPoints (داخل معاملة، يمنع السالب تلقائياً).
+      try {
+        await DbHelper.instance.addLoyaltyPoints(name, delta, reason);
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text('تعذر كسب النقاط: $e')));
+      }
+    } else {
+      // استرداد سالب — يمرّ عبر LoyaltyEngine.redeem ويفرض الحد الأدنى
+      // ومنع الرصيد السالب، ويعيّن قيمة الخصم للرسالة.
+      try {
+        final settings = context.read<SettingsProvider>();
+        final policy = settings.loyaltyPolicy();
+        final value = await DbHelper.instance.redeemLoyaltyPoints(
+          name,
+          -delta,
+          policy: policy,
+          reason: reason,
+        );
+        if (value == null) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('رصيد النقاط لا يكفي للاسترداد')),
+          );
+        } else {
+          messenger.showSnackBar(
+            SnackBar(content: Text('تم الاسترداد بقيمة خصم ${fmtMoney(value)}')),
+          );
+        }
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text('تعذر الاسترداد: $e')));
+      }
+    }
     await _reload();
   }
 

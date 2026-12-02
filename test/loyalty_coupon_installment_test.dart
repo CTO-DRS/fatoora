@@ -88,8 +88,15 @@ void main() {
     test('canRedeem يتطلب الحد الأدنى', () {
       const a = LoyaltyAccount(customerName: 'محمد', points: 50);
       const b = LoyaltyAccount(customerName: 'محمد', points: 150);
-      expect(a.canRedeem, isFalse);
-      expect(b.canRedeem, isTrue);
+      const policy = LoyaltyPolicy(minRedeemPoints: 100);
+      expect(a.canRedeem(policy), isFalse);
+      expect(b.canRedeem(policy), isTrue);
+    });
+
+    test('redeemableValue يحسب قيمة الرصيد وفق السياسة', () {
+      const account = LoyaltyAccount(customerName: 'محمد', points: 500);
+      const policy = LoyaltyPolicy(pointValue: 0.20);
+      expect(account.redeemableValue(policy), 100);
     });
   });
 

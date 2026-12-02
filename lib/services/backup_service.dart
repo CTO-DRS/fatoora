@@ -493,12 +493,40 @@ class BackupService {
     return copy;
   }
 
+  /// الجداول التي أُضيفت على مخطط النسخ الاحتياطي بعد إصدار معيّن. يُسمح
+  /// بغيابها فقط في النسخ التي `database_version` لها أقل من إصدار الإضافة
+  /// — فلا بيانات قديمة لها أصلاً. أي جدول أساسي (أقدم من إصدار النسخة)
+  /// يجب أن يكون موجوداً وإلا رُفضت النسخة (تفادياً لمسح البيانات الحية
+  /// عند استعادة نسخة مبتورة).
+  static const Map<int, List<String>> _tablesIntroducedAt = {
+    18: ['loyalty_accounts', 'loyalty_transactions', 'coupons', 'installments'],
+  };
+
+  /// الجداول المسموح بغيابها في نسخة بإصدار `dbVersion` (أُضيفت بعده).
+  static Set<String> _tablesOptionalForVersion(int dbVersion) {
+    final optional = <String>{};
+    for (final entry in _tablesIntroducedAt.entries) {
+      if (entry.key > dbVersion) {
+        optional.addAll(entry.value);
+      }
+    }
+    return optional;
+  }
+
   static BackupData _parseFullBackup(Map<String, Object?> root) {
-    // نقبل النسخ من أي إصدار قاعدة بيانات أقدم أو مساوٍ للإصدار الحالي،
-    // ونعبّئ الأعمدة الأحدث بقيم افتراضية. يُرفض الإصدار الأحدث فقط لأن
-    // التطبيق الحالي لا يعرف أعمدته وقيوده.
+    // إصدار قاعدة البيانات إلزامي ورقمي — نرفض المفقود وغير الرقمي.
     final dbVersion = root['database_version'];
-    if (dbVersion is int && dbVersion > kDbVersion) {
+    if (dbVersion is! int) {
+      throw const FormatException(
+        'إصدار قاعدة البيانات مفقود أو غير رقمي في النسخة الاحتياطية.',
+      );
+    }
+    if (dbVersion < 1) {
+      throw const FormatException(
+        'إصدار قاعدة بيانات غير صالح في النسخة الاحتياطية.',
+      );
+    }
+    if (dbVersion > kDbVersion) {
       throw const FormatException(
         'نسخة احتياطية من إصدار أحدث من التطبيق — لا يمكن استعادتها هنا.',
       );
@@ -508,12 +536,23 @@ class BackupService {
       throw const FormatException('جداول الأعمال غير موجودة أو غير صالحة.');
     }
     final rawTableMap = Map<String, Object?>.from(rawTables);
-    // نتسامح مع الجداول المفقودة في النسخ الأقدم (مثل جداول v18 في نسخة
-    // v17) فنُعبّئها بقوائم فارغة — لا بيانات قديمة لها أصلاً. الجداول
-    // الزانية (غير المعروفة) تُرفض فتبقى صحة الملف صارمة.
-    if (rawTableMap.keys.any((key) => !DbHelper.backupTableNames.contains(key))) {
+    // الجداول الزانية (غير المعروفة) تُرفض فتبقى صحة الملف صارمة.
+    if (rawTableMap.keys.any(
+      (key) => !DbHelper.backupTableNames.contains(key),
+    )) {
       throw const FormatException(
         'النسخة تحتوي جداول أعمال غير معروفة.',
+      );
+    }
+    // الجداول الأساسية (أقدم من إصدار النسخة) يجب أن تكون كلها موجودة؛
+    // يُسمح بغياب الجداول التي أُضيفت بعد `dbVersion` فقط.
+    final optional = _tablesOptionalForVersion(dbVersion);
+    final missingRequired = DbHelper.backupTableNames.where(
+      (t) => !rawTableMap.containsKey(t) && !optional.contains(t),
+    );
+    if (missingRequired.isNotEmpty) {
+      throw FormatException(
+        'النسخة تفتقد جداول أعمال إلزامية: ${missingRequired.join('، ')}.',
       );
     }
     final tableMap = <String, Object?>{
