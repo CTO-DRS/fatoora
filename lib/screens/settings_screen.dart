@@ -13,6 +13,7 @@ import 'ai_provider_settings_section.dart';
 import 'store_switcher_sheet.dart';
 import 'training_mode_screen.dart';
 import 'crash_reports_screen.dart';
+import 'export_center_screen.dart';
 import '../voice/wake_word_engine.dart';
 
 import '../models/currency.dart';
@@ -1935,6 +1936,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         )
                       : const Icon(Icons.chevron_left),
                   onTap: _busy ? null : _importEncrypted,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.ios_share_rounded,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('مركز التصدير الشامل'),
+                  subtitle: const Text(
+                    'الأصناف والعملاء والمستندات بصيغ CSV وJSON — '
+                    'للمحاسب وExcel وغيرها',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ExportCenterScreen(),
+                      ),
+                    );
+                  },
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
