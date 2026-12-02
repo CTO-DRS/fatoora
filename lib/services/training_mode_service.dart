@@ -98,15 +98,17 @@ Future<TrainingSeedResult> seedDemoData({DbHelper? db}) async {
   var addedItems = 0;
   for (final item in dataset.items) {
     if (existingKeys.contains(item.key.trim())) continue;
-    await store.guardWrite(() => store.saveCatalogItem(item));
-    addedItems++;
+    // saveCatalogItem يبتلع الأخطاء ويعود false عند الفشل — لا نعدّ
+    // الفاشل ضمن «أُضيف» حتى لا يكون الملخص كاذباً.
+    final ok = await store.guardWrite(() => store.saveCatalogItem(item));
+    if (ok) addedItems++;
   }
 
   var addedCustomers = 0;
   for (final customer in dataset.customers) {
     if (existingNames.contains(customer.name.trim())) continue;
-    await store.guardWrite(() => store.saveCustomer(customer));
-    addedCustomers++;
+    final ok = await store.guardWrite(() => store.saveCustomer(customer));
+    if (ok) addedCustomers++;
   }
 
   var addedDocs = 0;

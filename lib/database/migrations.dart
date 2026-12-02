@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 18;
+const int kDbVersion = 19;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1244,3 +1244,19 @@ Future<void> migrateToV18(DatabaseExecutor db, {required String nowIso}) async {
   }
   assert(nowIso.isNotEmpty);
 }
+
+/// v18 → v19: توقيع العميل على الفاتورة.
+///
+/// عمود `customer_signature` على جدول الفواتير يخزن اسم ملف صورة
+/// التوقيع (PNG) داخل مجلد التوقيعات. الفحص قبل الإضافة يجعل
+/// التشغيل المتكرر آمناً (idempotent)، والقيمة الافتراضية فارغة تعني
+/// بلا توقيع — لا مساس بأي صف قائم.
+Future<void> migrateToV19(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _columnExists(db, 'invoices', 'customer_signature')) {
+    await db.execute(
+      "ALTER TABLE invoices ADD COLUMN customer_signature TEXT NOT NULL DEFAULT ''",
+    );
+  }
+  assert(nowIso.isNotEmpty);
+}
+

@@ -5,10 +5,13 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../models/invoice.dart';
+import 'customer_signature_sheet.dart';
+import '../database/db_helper.dart';
 import '../services/file_service.dart';
 import '../services/payment_qr_pdf_service.dart';
 import '../services/payment_qr_service.dart';
 import '../services/pdf_service.dart';
+import '../services/signature_service.dart';
 import '../utils/share_message.dart';
 import '../services/settings_provider.dart';
 
@@ -66,8 +69,14 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   @override
   void initState() {
     super.initState();
+    // مرجع المستند المعروض — يُحدَّث بمسار توقيع جديد فقط بعد نجاح
+    // الحفظ في القاعدة (ذات المرجع مع الشاشة المستدعية، والحفظ نجح).
+    _doc = widget.doc;
     _future = _build();
   }
+
+  /// المستند الفعلي المعروض (قد يتغير بمسار توقيع جديد أثناء الجلسة).
+  late InvoiceDoc _doc;
 
   @override
   void dispose() {
@@ -82,7 +91,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     final org = widget.org ?? s.org;
     final options = _optionsFor(s);
     final bytes = await PdfService.buildPdf(
-      widget.doc,
+      _doc,
       org: org,
       options: options,
     );
@@ -92,7 +101,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     // حفظ عرض الصفحة بالنقاط لحساب DPI في _renderPage.
     final format = PdfService.pageFormatFor(
       s.pdfPaperSize,
-      doc: widget.doc,
+      doc: _doc,
       org: org,
       options: options,
     );
@@ -230,6 +239,49 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     return png;
   }
 
+  /// توقيع العميل: ورقة رسم بيدي، حفظ PNG بمسار نسبي، تحديث المستند
+  /// في القاعدة، ثم إعادة توليد الملف بتوقيعه فوق سطر «توقيع المشتري».
+  Future<void> _signCustomer() async {
+    if (_doc.id == null) return;
+    final bytes = await showCustomerSignatureSheet(
+      context,
+      customerName: _doc.clientName.isEmpty ? 'العميل' : _doc.clientName,
+    );
+    if (bytes == null || !mounted) return;
+    try {
+      final path = await SignatureService.savePng(bytes);
+      final previous = _doc.customerSignature.trim();
+      try {
+        await DbHelper.instance.guardWrite(
+          () => DbHelper.instance.saveInvoice(
+            _doc..customerSignature = path,
+          ),
+        );
+      } catch (_) {
+        // فشل الحفظ: ملف PNG المكتوب صار يتيمًا — تنظيف فوري،
+        // والذاكرة تبقى على المسار القديم المتوافق مع القاعدة.
+        await SignatureService.deleteIfPossible(path);
+        rethrow;
+      }
+      // الحفظ نجح: الذاكرة والقاعدة متوافقتان على المسار الجديد.
+      _doc.customerSignature = path;
+      // الصورة السابقة لا تلزم بعد استبدالها — تنظيف صامت.
+      if (previous.isNotEmpty && previous != path) {
+        await SignatureService.deleteIfPossible(previous);
+      }
+      if (!mounted) return;
+      _regenerate();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حُفظ توقيع العميل في الفاتورة')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر حفظ التوقيع — حاول مجدداً')),
+      );
+    }
+  }
+
   Future<void> _share() async {
     final bytes = _bytes;
     if (bytes == null) return;
@@ -324,6 +376,18 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       appBar: AppBar(
         title: Text('معاينة ${widget.doc.docType.label} PDF'),
         actions: [
+          if (widget.doc.docType == DocType.invoice && widget.doc.id != null)
+            IconButton(
+              tooltip: _doc.customerSignature.trim().isEmpty
+                  ? 'توقيع العميل'
+                  : 'إعادة توقيع العميل',
+              icon: Icon(
+                _doc.customerSignature.trim().isEmpty
+                    ? Icons.draw_rounded
+                    : Icons.draw_outlined,
+              ),
+              onPressed: _signCustomer,
+            ),
           IconButton(
             tooltip: 'طباعة',
             icon: const Icon(Icons.print_outlined),

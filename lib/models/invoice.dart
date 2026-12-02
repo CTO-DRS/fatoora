@@ -151,6 +151,7 @@ class InvoiceDoc {
     this.docStatus = DocStatus.none,
     this.sourceDocId,
     this.dueDateIso,
+    this.customerSignature = '',
     this.zatcaUuid = '',
     this.zatcaQr = '',
     this.zatcaHash = '',
@@ -212,6 +213,11 @@ class InvoiceDoc {
 
   /// تاريخ الاستحقاق الصريح (اختياري؛ يُشتق من أيام السماح إن تُرك فارغاً).
   String? dueDateIso;
+
+  /// اسم ملف صورة توقيع العميل (PNG داخل مجلد التوقيعات، نفس نمط
+  /// صور المنتجات). فارغ = بلا توقيع. تُعرض الصورة في ملف PDF فوق
+  /// سطر «توقيع المشتري».
+  String customerSignature;
 
   /// معرف UUID الخاص بفاتورة ZATCA المرحلة الثانية (يُولّد عند أول ختم
   /// ويُحفظ ليظل ثابتاً عبر إعادة الختم والإبلاغ).
@@ -386,6 +392,11 @@ class InvoiceDoc {
     'doc_status': docStatus.name,
     'source_doc_id': sourceDocId,
     'due_date_iso': dueDateIso,
+    // التوقيع يُكتب فقط عند وجوده: خرائط السجلات القديمة (نسخ احتياطية
+    // أو جداول قديمة في الاختبارات) بلا عمود customer_signature تقبل
+    // الخريطة كما هي — والفارغ يعود لافتراضي العمود '' تلقائياً.
+    if (customerSignature.trim().isNotEmpty)
+      'customer_signature': customerSignature.trim(),
     'zatca_uuid': zatcaUuid,
     'zatca_qr': zatcaQr,
     'zatca_hash': zatcaHash,
@@ -421,6 +432,7 @@ class InvoiceDoc {
     docStatus: parseDocStatus('${map['doc_status'] ?? ''}'),
     sourceDocId: map['source_doc_id'] as int?,
     dueDateIso: map['due_date_iso'] as String?,
+    customerSignature: '${map['customer_signature'] ?? ''}',
     zatcaUuid: '${map['zatca_uuid'] ?? ''}',
     zatcaQr: '${map['zatca_qr'] ?? ''}',
     zatcaHash: '${map['zatca_hash'] ?? ''}',

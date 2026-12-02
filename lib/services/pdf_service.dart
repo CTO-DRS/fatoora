@@ -11,6 +11,7 @@ import '../models/invoice.dart';
 import '../models/invoice_item.dart';
 import '../models/payment.dart';
 import '../services/settings_provider.dart';
+import '../services/signature_service.dart';
 import '../utils/app_fonts.dart';
 import '../utils/formatters.dart';
 
@@ -203,6 +204,16 @@ class PdfService {
   }) async {
     final doc = _cleanCopy(rawDoc);
     final (regular, bold) = await _loadFonts();
+    // صورة توقيع العميل إن وُجدت في المسار النسبي — أي فشل تحميل أو
+    // فشل فك ترميز الصورة يعود بلا صورة ويُرسم السطر المخطوط كالعادة،
+    // ولا يكسر توليد الملف أبداً (الملف التالف لا يوقف الفاتورة).
+    final pw.MemoryImage? customerSignatureImage = doc.customerSignature
+            .trim()
+            .isEmpty
+        ? null
+        : await SignatureService.loadBytes(
+            doc.customerSignature,
+          ).then((bytes) => bytes == null ? null : _tryDecodeSignature(bytes));
     final items = doc.items;
     // إخفاء الأعمدة الفارغة تلقائياً حسب البيانات الفعلية.
     final anyRef = items.any((e) => e.reference.trim().isNotEmpty);
@@ -280,12 +291,21 @@ class PdfService {
                 if (options.showSignatures &&
                     doc.docType == DocType.invoice) ...[
                   pw.SizedBox(height: 26),
-                  _signatureBlock(regular, options),
+                  _signatureBlock(regular, options, customerSignatureImage),
                 ],
               ],
       ),
     );
     return pdf.save();
+  }
+
+  /// محاولة فك ترميز صورة التوقيع — صورة تالفة تعود null بلا استثناء.
+  static pw.MemoryImage? _tryDecodeSignature(Uint8List bytes) {
+    try {
+      return pw.MemoryImage(bytes);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// نسخة نظيفة من المستند بدون السطور الفارغة
@@ -306,6 +326,7 @@ class PdfService {
     docStatus: doc.docStatus,
     sourceDocId: doc.sourceDocId,
     dueDateIso: doc.dueDateIso,
+    customerSignature: doc.customerSignature,
     createdAtIso: doc.createdAtIso,
     updatedAtIso: doc.updatedAtIso,
     items: doc.items.where((e) => !e.isEmpty).toList(),
@@ -1498,11 +1519,15 @@ class PdfService {
   // ---------- التوقيعات ----------
 
   /// سطرا توقيع البائع والمشتري في نهاية الفواتير.
+  ///
+  /// عند توفّر صورة توقيع العميل (بعد ترحيل v19 والتوقيع من شاشة
+  /// المعاينة) تُرسم فوق سطر «توقيع المشتري» داخل مساحة السطر نفسها.
   static pw.Widget _signatureBlock(
     pw.Font regular,
     PdfTemplateOptions options,
+    pw.MemoryImage? customerSignature,
   ) {
-    pw.Widget line(String label) {
+    pw.Widget line(String label, [pw.MemoryImage? signature]) {
       return pw.Expanded(
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
@@ -1510,11 +1535,22 @@ class PdfService {
             pw.Container(
               width: double.infinity,
               height: 30,
+              alignment: pw.Alignment.bottomCenter,
               decoration: const pw.BoxDecoration(
                 border: pw.Border(
                   bottom: pw.BorderSide(color: _border, width: 0.8),
                 ),
               ),
+              child: signature == null
+                  ? null
+                  : pw.Padding(
+                      padding: const pw.EdgeInsets.only(bottom: 1),
+                      child: pw.Image(
+                        signature,
+                        fit: pw.BoxFit.contain,
+                        height: 26,
+                      ),
+                    ),
             ),
             pw.SizedBox(height: 4),
             pw.Text(
@@ -1534,7 +1570,7 @@ class PdfService {
       children: [
         line('توقيع البائع'),
         pw.SizedBox(width: 40),
-        line('توقيع المشتري'),
+        line('توقيع المشتري', customerSignature),
       ],
     );
   }
