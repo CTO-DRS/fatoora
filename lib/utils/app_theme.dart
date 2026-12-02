@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../intelligence/dark_theme_tuner.dart';
 import 'app_fonts.dart';
 
 /// ثيم التطبيق 2.0: هوية «الأخضر المالي» — زمرد عميق (#059669)
@@ -76,25 +77,45 @@ class AppTheme {
     return _base(scheme, Brightness.light);
   }
 
-  /// الوضع الليلي: نفس الهوية بألوان داكنة مريحة.
-  static ThemeData get dark {
+  /// الوضع الليلي الافتراضي (متوسط التباين) — توافق خلفي كـ getter.
+  static ThemeData get dark => darkWith(null);
+
+  /// الوضع الليلي بمستوى تباين مخصص.
+  ///
+  /// [profile] اختياري لضبط مستوى التباين (منخفض/متوسط/عالي). إن لم
+  /// يُمرَّ، يستخدم المتوسط (الافتراضي التاريخي).
+  static ThemeData darkWith(DarkThemeProfile? profile) {
+    final p = profile ?? DarkThemeTuner.profileFor(DarkContrastLevel.medium);
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
       brightness: Brightness.dark,
       primary: const Color(0xFF34D399),
       secondary: const Color(0xFFE3B65A),
+      surface: p.surface,
+      onSurface: p.onSurface,
+      surfaceContainerHighest: p.surfaceContainerHighest,
     );
-    return _base(scheme, Brightness.dark);
+    return _base(scheme, Brightness.dark, profile: p);
   }
 
-  static ThemeData _base(ColorScheme scheme, Brightness brightness) {
+  static ThemeData _base(
+    ColorScheme scheme,
+    Brightness brightness, {
+    DarkThemeProfile? profile,
+  }) {
     final isDark = brightness == Brightness.dark;
     final radius = BorderRadius.circular(14);
+    // خلفية الشاشة: من profile للوضع الداكن، أو الثابت للفاتح.
+    final scaffoldBgColor = isDark && profile != null
+        ? profile.scaffoldBg
+        : (isDark ? scaffoldDark : scaffoldBg);
+    // شفافية الحدود: من profile للوضع الداكن، أو 0.6 افتراضياً.
+    final borderAlpha = isDark && profile != null ? profile.borderAlpha : 0.6;
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: AppFonts.family,
-      scaffoldBackgroundColor: isDark ? scaffoldDark : scaffoldBg,
+      scaffoldBackgroundColor: scaffoldBgColor,
       splashFactory: InkSparkle.splashFactory,
       // انتقالات صفحات انسيابية (شريحة ناعمة مثل iOS مع احترام RTL).
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -146,7 +167,9 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: borderAlpha),
+          ),
         ),
       ),
       chipTheme: ChipThemeData(

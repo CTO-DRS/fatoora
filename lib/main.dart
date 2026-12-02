@@ -269,7 +269,7 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
+          darkTheme: AppTheme.darkWith(theme.darkProfile),
           themeMode: theme.mode,
           home: _locked ? _LockScreen(onUnlock: _unlock) : const _StartupHome(),
         );

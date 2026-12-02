@@ -1348,3 +1348,78 @@
 - **بعد**: التطبيع مرة واحدة عند البناء (عند تغير عدد المستندات فقط)،
   ثم كل استعلام مجرد مقارنة نصوص مطبعة مسبقاً.
 - البحث الآن يستجيب فوراً حتى مع آلاف المستندات.
+
+---
+
+## الدفعة 20 — وضع داكن محسّن بثلاثة مستويات تباين (2026-12-03)
+
+ثامن دفعة من بند 14 (تحسينات عالمية): ثلاثة مستويات تباين للوضع الداكن
+(منخفض/متوسط/عالي) تحترم إرشادات WCAG، ليختار المستخدم ما يناسب ظروف
+إضاءته وبصره. المستوى محفوظ بين الجلسات.
+
+### محرك ضبط الوضع الداكن (ملف جديد)
+- `lib/intelligence/dark_theme_tuner.dart`:
+  - `DarkContrastLevel`: enum بثلاثة مستويات (low/medium/high) مع
+    `label` و`description` و`icon` عربية لكل مستوى.
+  - `DarkThemeProfile`: إعدادات كاملة لمستوى: scaffoldBg, surface,
+    surfaceContainerHighest, onSurface, onSurfaceVariant, outlineVariant,
+    borderAlpha.
+  - `DarkThemeTuner.profileFor(level)`: يعيد الألوان المحسّنة لكل مستوى:
+    - **low**: خلفية `#0F1A16` (رمادي مخضر داكن)، نص `#E5EDEA` — مريح
+      للإضاءة المنخفضة.
+    - **medium** (افتراضي): خلفية `#0A1310` (الحالي تاريخياً)، نص
+      `#F0F4F2` — توازن.
+    - **high**: خلفية `#000000` (أسود نقي OLED)، نص `#FFFFFF` (أبيض
+      نقي) — أعلى تباين لضعف البصر.
+  - `contrastRatio(a, b)`: نسبة التباين WCAG 2.1 (1..21).
+  - `meetsWcagAa` (≥4.5), `meetsWcagAaa` (≥7), `meetsWcagLargeText` (≥3).
+  - نقي بلا Flutter للعرض، يستخدم `dart:math` للـ luminance.
+
+### توسيع ThemeProvider
+- `lib/services/theme_provider.dart`:
+  - `darkContrast` getter للمستوى الحالي.
+  - `darkProfile` getter للإعدادات الكاملة.
+  - `setDarkContrast(level)`: ضبط المستوى وحفظه بين الجلسات.
+  - `load()` يحمّل المستوى المحفوظ (افتراضي medium).
+  - مفتاح التفضيل: `darkContrastLevel`.
+
+### تكامل في AppTheme
+- `lib/utils/app_theme.dart`:
+  - `darkWith(profile)`: دالة جديدة تبني الثيم الداكن بمستوى مخصص.
+  - `dark` getter لا يزال متاحاً (توافق خلفي) — يستخدم medium.
+  - `_base` يقبل `profile` اختيارياً، يطبّق:
+    - `scaffoldBg` من profile.
+    - `borderAlpha` على حدود البطاقات (0.6 للمتوسط، 0.8 للعالي).
+- `lib/main.dart`: `darkTheme: AppTheme.darkWith(theme.darkProfile)`.
+
+### واجهة الإعدادات
+- `lib/screens/settings_screen.dart`:
+  - في قسم «المظهر»، عند تفعيل الوضع الليلي تظهر بطاقة «مستوى تباين
+    الوضع الداكن» برقائق اختيار ثلاثية.
+  - `_ContrastChip`: رقيقة اختيار بأيقونة + label، ألوان نعناعية/تيلية.
+  - وصف المستوى المختار يظهر أسفل الرقائق.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.36+38 → **0.3.37+39**، و`AppMeta.version` ← 0.3.37.
+
+### الاختبارات (28 جديدة، المجموع 1344)
+- `test/dark_theme_tuner_test.dart`:
+  - الأسماء والأوصاف (4): label، description، icon، القيم الثلاث.
+  - الألوان (6): low/medium/high، borderAlpha، الأسطح أفتح من الخلفية.
+  - contrastRatio WCAG (4): أسود/أبيض=21، متماثل، نفس اللون=1، متدرج.
+  - WCAG AA/AAA للمستويات (6): medium يلبي AA، high يلتي AAA، low يلبي
+    largeText، meetsWcag helpers.
+  - حتمية (2).
+  - سيناريوهات واقعية (4): كل المستويات تلتقي AA، onSurfaceVariant أغمق،
+    high أعلى من low، النعناعي مقروء على كل المستويات.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1344 ناجح (1316 الأساس + 28 جديدة)، 0 فشل.
+
+### الأثر
+- المستخدم يختار المستوى المناسب لظروف إضاءته وبصره.
+- مستوى high يوفر تباين 21:1 (أسود نقي/أبيض نقي) للقراءة في ظروف صعبة.
+- مستوى low يقلل إجهاد العين في الإضاءة المنخفضة بخلفية داكنة مائلة للرمادي.
+- مستوى medium يبقى الافتراضي (توافق مع الإصدارات السابقة).
+- كل المستويات تلتقي WCAG AA على الأقل (≥4.5:1 للنص على الخلفية).

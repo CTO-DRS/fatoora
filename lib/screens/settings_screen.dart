@@ -25,6 +25,7 @@ import '../security/app_lock.dart';
 import '../services/backup_service.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
+import '../intelligence/dark_theme_tuner.dart';
 import '../services/theme_provider.dart';
 import '../utils/app_meta.dart';
 import '../utils/app_theme.dart';
@@ -1716,27 +1717,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'المظهر',
             child: Consumer<ThemeProvider>(
               builder: (context, theme, _) {
-                return SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    theme.isDark ? Icons.dark_mode : Icons.light_mode,
-                    color: scheme.primary,
-                  ),
-                  title: const Text(
-                    'الوضع الليلي',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    theme.isDark
-                        ? 'مُفعّل — مظهر داكن مريح للعين'
-                        : 'مُعطّل — مظهر فاتح',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+                return Column(
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        theme.isDark ? Icons.dark_mode : Icons.light_mode,
+                        color: scheme.primary,
+                      ),
+                      title: const Text(
+                        'الوضع الليلي',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        theme.isDark
+                            ? 'مُفعّل — مظهر داكن مريح للعين'
+                            : 'مُعطّل — مظهر فاتح',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      value: theme.isDark,
+                      onChanged: (v) => theme.set(v),
                     ),
-                  ),
-                  value: theme.isDark,
-                  onChanged: (v) => theme.set(v),
+                    // مستوى تباين الوضع الداكن (يظهر فقط في الوضع الداكن).
+                    if (theme.isDark) ...[
+                      const Divider(height: 20),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.contrast_rounded,
+                              size: 18,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'مستوى تباين الوضع الداكن',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final level in DarkContrastLevel.values)
+                            _ContrastChip(
+                              level: level,
+                              selected: theme.darkContrast == level,
+                              onTap: () => theme.setDarkContrast(level),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        theme.darkContrast.description,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: scheme.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
                 );
               },
             ),
@@ -2054,6 +2107,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: section == null
           ? _buildOverview(context)
           : _buildSectionContent(context),
+    );
+  }
+}
+
+/// رقيقة اختيار مستوى تباين الوضع الداكن.
+class _ContrastChip extends StatelessWidget {
+  const _ContrastChip({
+    required this.level,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final DarkContrastLevel level;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const mint = Color(0xFF12B886);
+    const teal = Color(0xFF0F766E);
+    return Material(
+      color: selected ? teal : Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? teal : mint.withValues(alpha: 0.4),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(level.icon, size: 16, color: selected ? Colors.white : teal),
+              const SizedBox(width: 6),
+              Text(
+                level.label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
