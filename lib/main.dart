@@ -12,6 +12,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/reports_screen.dart';
 import 'security/access_control.dart';
 import 'security/app_lock.dart';
+import 'services/crash_log_service.dart';
 import 'services/intelligence_provider.dart';
 import 'services/inventory_provider.dart';
 import 'services/invoices_provider.dart';
@@ -25,6 +26,9 @@ import 'widgets/common.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // تتبع الأعطال المحلي (البند 13): التقاط أعطال الواجهة وغير المعالجة
+  // في سجل JSON على الجهاز قبل أي شيء آخر — بلا إنترنت ولا إرسال خارجي.
+  CrashLogService.instance.install();
   // تهيئة المتجر النشط قبل إنشاء المزودين لضمان فتح قاعدة البيانات
   // الصحيحة (fatoora.db للمتجر الافتراضي، fatoora_<id>.db للمتاجر الإضافية).
   await StoreProfileService.init();

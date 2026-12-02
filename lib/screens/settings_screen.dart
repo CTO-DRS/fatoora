@@ -11,6 +11,7 @@ import 'scan_screen.dart';
 import 'command_center_screen.dart';
 import 'ai_provider_settings_section.dart';
 import 'store_switcher_sheet.dart';
+import 'crash_reports_screen.dart';
 import '../voice/wake_word_engine.dart';
 
 import '../models/currency.dart';
@@ -1911,6 +1912,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         )
                       : const Icon(Icons.chevron_left),
                   onTap: _busy ? null : _importEncrypted,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.bug_report_rounded,
+                    color: scheme.primary,
+                  ),
+                  title: const Text('تقرير الأعطال المحلي'),
+                  subtitle: const Text(
+                    'سجل الأعطال الملتقطة على الجهاز — نسخه ومشاركته للمطور',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CrashReportsScreen(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
