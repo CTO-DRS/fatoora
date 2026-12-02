@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../intelligence/import_engine.dart';
 import '../intelligence/invoice_import_engine.dart';
+import '../intelligence/migration_presets.dart';
 import '../intelligence/registry_engine.dart' show CatalogSummary;
 import '../models/catalog_item.dart' show CatalogItemRecord;
 import '../models/customer.dart' show CustomerRecord;
@@ -22,6 +23,10 @@ import '../widgets/ui_kit.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
 import 'open_editor.dart';
+
+/// النعناعي والتيل — هوية الألوان المعتمدة بلا ذهبي (مطابقة لمركز التصدير).
+const Color _kMint = Color(0xFF12B886);
+const Color _kTeal = Color(0xFF0F766E);
 
 /// مركز الاستيراد الذكي: رفع ملفات بعدة صيغ (Excel xlsx، CSV/TSV،
 /// JSON، PDF، صور) وقراءتها محلياً على الجهاز ثم استخراج الأصناف
@@ -47,6 +52,9 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
   FileInvoiceExtraction? _invoice;
   String? _error;
   String _resultSummary = '';
+
+  /// قالب الترحيل المختار (اختياري). null = المطابقة العامة فقط.
+  String? _selectedPresetId;
 
   final LocalMlkitOcrProvider _ocr = LocalMlkitOcrProvider();
 
@@ -231,7 +239,24 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
       return;
     }
     _invoice = null;
-    final mapping = buildColumnMapping(analysis.table, _target);
+    var mapping = buildColumnMapping(analysis.table, _target);
+    // تطبيق قالب الترحيل المختار كطبقة override صريحة — للأنظمة
+    // المعروفة (دفترة...) الأسماء ثابتة فيُعتمد عليها بدل التخمين.
+    final preset = _selectedPresetId == null
+        ? null
+        : findPresetById(_selectedPresetId!);
+    if (preset != null) {
+      mapping = ColumnMapping(
+        fields: applyPresetToFields(
+          tableHeaders: analysis.table.headers,
+          existing: mapping.fields,
+          preset: preset,
+        ),
+        hasHeader: mapping.hasHeader,
+        nameIndex: mapping.nameIndex,
+        confidence: mapping.confidence,
+      );
+    }
     final resolved = resolveTarget(_target, mapping);
     final prep = prepareImport(
       table: analysis.table,
@@ -689,6 +714,10 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
               });
             },
           ),
+          if (_target != ImportTarget.invoice) ...[
+            const SizedBox(height: 14),
+            _buildPresetSelector(context),
+          ],
           const SizedBox(height: 14),
           if (_target == ImportTarget.invoice) ...[
             _buildInvoiceReviewCard(context),
@@ -713,6 +742,172 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// بطاقة اختيار قالب الترحيل من الأنظمة المعروفة (دفترة...).
+  ///
+  /// اختياري: إن اختار المستخدم قالباً يُطبَّق كطبقة override على
+  /// تعيين الأعمدة — للأنظمة المعروفة الأسماء ثابتة فيُعتمد عليها.
+  Widget _buildPresetSelector(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final available = kMigrationPresets
+        .where((p) => p.supports(_target))
+        .toList(growable: false);
+    if (available.isEmpty) return const SizedBox.shrink();
+    final selected = _selectedPresetId == null
+        ? null
+        : findPresetById(_selectedPresetId!);
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.swap_horiz_rounded, color: _kMint, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'قالب الترحيل (اختياري)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'إن كنت ترحّل من نظام محاسبي معروف، اختر قالباً ليُعين '
+              'الأعمدة تلقائياً بدل التخمين.',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _presetChip(
+                  context,
+                  label: 'تلقائي',
+                  selected: selected == null,
+                  onTap: () {
+                    setState(() {
+                      _selectedPresetId = null;
+                      _refreshPreparation();
+                    });
+                  },
+                ),
+                for (final p in available)
+                  _presetChip(
+                    context,
+                    label: p.name,
+                    selected: selected?.id == p.id,
+                    onTap: () {
+                      setState(() {
+                        _selectedPresetId = p.id;
+                        _refreshPreparation();
+                      });
+                    },
+                  ),
+              ],
+            ),
+            if (selected != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selected.description,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final c in selected.sampleColumns)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _kTeal.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              c,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: _kTeal,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _presetChip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? _kTeal : Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? _kTeal : _kMint.withValues(alpha: 0.4),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : _kTeal,
+            ),
+          ),
+        ),
       ),
     );
   }
