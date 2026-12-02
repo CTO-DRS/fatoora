@@ -5,6 +5,7 @@ import '../intelligence/arabic_invoice_parser.dart';
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
 import '../intelligence/search_engine.dart';
+import '../intelligence/search_index.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../screens/open_editor.dart';
@@ -31,6 +32,13 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
   List<SearchResult> _results = [];
   ParsedIntent? _intent;
   bool _showCommandHint = false;
+
+  // ---------- فهرس البحث المسبق (بند 14 — أداء) ----------
+  /// فهرس بحث مسبق البناء — يُعاد بناؤه عند تغير عدد المستندات فقط،
+  /// لا عند كل ضغطة مفتاح. يطبّع النصوص مرة واحدة عند البناء بدل
+  /// إعادة تطبيعها في كل استعلام.
+  SearchIndex? _searchIndex;
+  int _indexedDocCount = -1;
 
   // ---------- الصوت (جديد 2.1.1) ----------
   final VoiceCommandService _voice = VoiceCommandService();
@@ -203,6 +211,13 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
     final provider = context.read<InvoicesProvider>();
     final docs = provider.allInvoices;
 
+    // إعادة بناء الفهرس فقط عند تغير عدد المستندات (لا عند كل ضغطة مفتاح).
+    // هذا يطبّع النصوص مرة واحدة بدل إعادة تطبيعها في كل استعلام.
+    if (_searchIndex == null || _indexedDocCount != docs.length) {
+      _searchIndex = SearchIndex.build(docs);
+      _indexedDocCount = docs.length;
+    }
+
     // المحلل العربي: هل هي أمر إنشاء فاتورة أو تكرار فاتورة سابقة؟
     final intent = ArabicInvoiceParser.parse(q);
     final isRepeat = intent.kind == IntentKind.repeatLast ||
@@ -214,7 +229,9 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
     setState(() {
       _intent = isCommand ? intent : null;
       _showCommandHint = isCommand;
-      _results = GlobalSearchEngine.search(q, docs: docs);
+      // البحث عبر الفهرس المسبق — أسرع من GlobalSearchEngine.search
+      // لأن النصوص المطبعة محفوظة مسبقاً.
+      _results = _searchIndex!.search(q);
     });
   }
 
