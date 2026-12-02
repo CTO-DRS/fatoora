@@ -144,12 +144,17 @@ class ExportCenterService {
         ],
       });
 
-  /// اسم ملف مقترح: fattoora_<النوع>_<التاريخ>.<الصيغة>.
+  /// اسم ملف مقترح: fatoora_<النوع>_<التاريخ>_<الساعة واللحظة>.<الصيغة> —
+  /// اللحظة (دقيقة + ميلي ثانية) تمنع تصادم أسماء تصديرات اليوم نفسه
+  /// فلا يُستبدل ملف سابق بالخطأ.
   static String fileName(ExportKind kind, String format, DateTime now) {
     final date =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-'
         '${now.day.toString().padLeft(2, '0')}';
-    return 'fatoora_${kind.name}_$date.$format';
+    final time =
+        '${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}'
+        '${now.millisecond.toString().padLeft(3, '0')}';
+    return 'fatoora_${kind.name}_${date}_$time.$format';
   }
 
   /// تحويل نص التصدير إلى بايتات جاهزة للحفظ: UTF-8 + BOM للـ CSV

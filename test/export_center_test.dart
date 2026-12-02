@@ -181,15 +181,23 @@ void main() {
       final name = ExportCenterService.fileName(
         ExportKind.catalog,
         'csv',
-        DateTime(2026, 3, 5),
+        DateTime(2026, 3, 5, 14, 30, 0, 123),
       );
-      expect(name, 'fatoora_catalog_2026-03-05.csv');
+      expect(name, 'fatoora_catalog_2026-03-05_1430123.csv');
       final name2 = ExportCenterService.fileName(
         ExportKind.documents,
         'json',
-        DateTime(2026, 12, 2),
+        DateTime(2026, 12, 2, 9, 5),
       );
-      expect(name2, 'fatoora_documents_2026-12-02.json');
+      expect(name2, 'fatoora_documents_2026-12-02_0905000.json');
+      // لحظتان مختلفتان في اليوم نفسه تعطيان اسماً مختلفاً — لا
+      // استبدال صامت لملف تصدير سابق.
+      final name3 = ExportCenterService.fileName(
+        ExportKind.catalog,
+        'csv',
+        DateTime(2026, 3, 5, 16, 0),
+      );
+      expect(name3 == name, isFalse);
     });
   });
 }
