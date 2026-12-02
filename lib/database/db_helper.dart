@@ -3281,10 +3281,85 @@ class DbHelper {
     return db.query('coupons', orderBy: 'code');
   }
 
+  /// التحقق من كوبون بلا استهلاك — يقرأ الكوبون ويتحقق من صلاحيته ويحسب
+  /// الخصم، لكن لا يزيد `used_count`. يُستدعى قبل حفظ الفاتورة لتقديم
+  /// الخصم للمستخدم، ثم [consumeCoupon] بعد نجاح الحفظ. يعيد (الخصم،
+  /// الكوبون الحالي) أو null عند عدم الصلاحية.
+  Future<({double discount, Coupon coupon})?> validateCoupon(
+    String code,
+    double amount, {
+    DateTime? now,
+  }) async {
+    if (code.trim().isEmpty || amount <= 0) return null;
+    final db = await database;
+    final rows = await db.query(
+      'coupons',
+      where: 'LOWER(code) = ?',
+      whereArgs: [code.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final coupon = Coupon.fromMap(rows.first);
+    final discount = CouponEngine.validateAndDiscount(
+      code,
+      [coupon],
+      amount,
+      now: now,
+    );
+    if (discount == null) return null;
+    return (discount: discount, coupon: coupon);
+  }
+
+  /// استهلاك كوبون بعد نجاح حفظ الفاتورة — يزيد `used_count` ذرياً داخل
+  /// معاملة + [guardWrite] ويفرض `max_uses`. يعيد false إن لم يعد صالحاً
+  /// (فُقد أو تجاوز الحد أثناء الحفظ) فيُترك الخصم في الفاتورة لكن دون
+  /// استهلاك الكوبون (مسار آمن). يُرجى استدعاء [validateCoupon] أولاً.
+  Future<bool> consumeCoupon(
+    String code, {
+    DateTime? now,
+  }) async {
+    if (code.trim().isEmpty) return false;
+    final db = await database;
+    final ts = nowIso();
+    var ok = false;
+    await guardWrite(() async {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          'coupons',
+          where: 'LOWER(code) = ?',
+          whereArgs: [code.trim().toLowerCase()],
+          limit: 1,
+        );
+        if (rows.isEmpty) return;
+        final coupon = Coupon.fromMap(rows.first);
+        // تحقق نهائي من الصلاحية (قد تغيرت أثناء الحفظ).
+        if (!coupon.isValid(now: now)) return;
+        final updated = coupon.afterUse;
+        await txn.update(
+          'coupons',
+          {
+            'used_count': updated.usedCount,
+            'active': updated.usedCount < updated.maxUses || updated.maxUses == 0
+                ? 1
+                : 0,
+            'updated_at': ts,
+          },
+          where: 'id = ?',
+          whereArgs: [updated.id],
+        );
+        ok = true;
+      });
+    });
+    return ok;
+  }
+
   /// تطبيق كوبون عند إتمام البيع: يتحقق من الصلاحية ويزيد `used_count`
   /// ذرياً (CASTMized بـ max_uses) داخل معاملة واحدة عبر [guardWrite].
   /// يعيد (الخصم على المبلغ، الكوبون بعد الاستخدام) أو null عند عدم
   /// الصلاحية. يستخدم [CouponEngine.validateAndDiscount] ثم [Coupon.afterUse].
+  ///
+  /// تنبيه: يستهلك الكوبون فوراً — لاستخدام آمن مع حفظ الفاتورة استخدم
+  /// [validateCoupon] ثم [consumeCoupon] بعد نجاح الحفظ.
   Future<({double discount, Coupon coupon})?> applyCouponAtCheckout(
     String code,
     double amount, {

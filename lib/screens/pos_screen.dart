@@ -6,6 +6,7 @@ import '../models/invoice.dart';
 import '../models/invoice_item.dart';
 import '../models/payment.dart';
 import '../database/db_helper.dart';
+import '../commerce/coupon_engine.dart';
 import '../security/access_control.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
@@ -144,19 +145,21 @@ class _PosScreenState extends State<PosScreen> {
     final nav = Navigator.of(context);
     setState(() => _busy = true);
     try {
-      // تطبيق الكوبون إن وُجد: يتحقق من الصلاحية ويزيد used_count ذرياً.
+      // 1) التحقق من الكوبون بلا استهلاك (لا نزيد used_count قبل الحفظ).
       final couponCode = _coupon.text.trim();
+      ({double discount, Coupon coupon})? couponApplied;
       if (couponCode.isNotEmpty) {
-        final applied = await DbHelper.instance.applyCouponAtCheckout(
+        couponApplied = await DbHelper.instance.validateCoupon(
           couponCode,
           _cart.subtotal,
         );
-        if (applied == null) {
+        if (couponApplied == null) {
           _toast('الكوبون «$couponCode» غير صالح أو منتهي');
           return;
         }
-        _cart.discount = _cart.discount + applied.discount;
+        _cart.discount = _cart.discount + couponApplied.discount;
       }
+      // 2) حفظ الفاتورة أولاً.
       final doc = _cart.toDoc(
         currency: settings.defaultCurrency,
         mode: mode,
@@ -164,7 +167,22 @@ class _PosScreenState extends State<PosScreen> {
       );
       final id = await guardSaveInvoice(doc);
       doc.id = id;
-      // كسب نقاط الولاء من الفاتورة المدفوعة وفق سياسة المتجر.
+      // 3) استهلاك الكوبون بعد نجاح الحفظ (لا نستهلك قبل الحفظ). إن فشل
+      //    الاستهلاك (تغيّرت صلاحية الكوبون أثناء الحفظ) نترك الخصم في
+      //    الفاتورة دون استهلاك — مسار آمن.
+      if (couponApplied != null) {
+        final consumed = await DbHelper.instance.consumeCoupon(couponCode);
+        if (!consumed && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'لم يُستهلك الكوبون (تغيّرت صلاحيته) — الخصم باقٍ في الفاتورة',
+              ),
+            ),
+          );
+        }
+      }
+      // 4) كسب نقاط الولاء من الفاتورة المدفوعة وفق سياسة المتجر.
       if (settings.loyaltyEnabled && doc.clientName.trim().isNotEmpty) {
         await DbHelper.instance.earnLoyaltyFromInvoice(
           doc,

@@ -670,13 +670,15 @@ class SettingsProvider extends ChangeNotifier {
       _loyaltyPointsPerCurrency = pointsPerCurrency;
       await _set(_keyLoyaltyPointsPerCurrency, pointsPerCurrency);
     }
-    if (pointValue != null && pointValue >= 0) {
-      _loyaltyPointValue = pointValue;
-      await _set(_keyLoyaltyPointValue, pointValue);
+    if (pointValue != null) {
+      final safePv = pointValue < 0 ? 0.0 : pointValue;
+      _loyaltyPointValue = safePv;
+      await _set(_keyLoyaltyPointValue, safePv);
     }
-    if (minRedeem != null && minRedeem >= 0) {
-      _loyaltyMinRedeem = minRedeem;
-      await _set(_keyLoyaltyMinRedeem, minRedeem);
+    if (minRedeem != null) {
+      final safeMr = minRedeem < 0 ? 0.0 : minRedeem;
+      _loyaltyMinRedeem = safeMr;
+      await _set(_keyLoyaltyMinRedeem, safeMr);
     }
     if (earnOnPaidOnly != null) {
       _loyaltyEarnOnPaidOnly = earnOnPaidOnly;

@@ -57,6 +57,17 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('الولاء والكوبونات والتقسيط'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: 'إعدادات الولاء',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const LoyaltySettingsScreen(),
+              ),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tab,
           tabs: const [
@@ -127,6 +138,11 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
         final a = _accounts[i];
         final name = '${a['customer_name'] ?? ''}';
         final points = (a['points'] as num?)?.toDouble() ?? 0;
+        // قيمة الاسترداد من إعدادات المتجر لا من قيمة ثابتة.
+        final settings = context.read<SettingsProvider>();
+        final policy = settings.loyaltyPolicy();
+        final value = (points < 0 ? 0.0 : points) * policy.pointValue;
+        final canRedeem = points >= policy.minRedeemPoints && points > 0;
         return SoftCard(
           child: ListTile(
             leading: CircleAvatar(
@@ -136,7 +152,8 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
             ),
             title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text(
-              '$points نقطة · قيمة الاسترداد ${fmtMoney(points * 0.10)}',
+              '$points نقطة · قيمة الاسترداد ${fmtMoney(value)}'
+              '${canRedeem ? ' · قابل للاسترداد' : ' · دون الحد الأدنى'}',
               style: const TextStyle(fontSize: 12),
             ),
             trailing: const Icon(Icons.chevron_left_rounded),
@@ -156,23 +173,27 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
     final reason = await _prompt('السبب', 'سبب الحركة') ?? '';
     final messenger = ScaffoldMessenger.of(context);
     if (delta > 0) {
-      // كسب موجب — مباشر عبر addLoyaltyPoints (داخل معاملة، يمنع السالب تلقائياً).
+      // كسب موجب — داخل guardWrite لمنع تبديل المتجر أثناء الكتابة.
       try {
-        await DbHelper.instance.addLoyaltyPoints(name, delta, reason);
+        await DbHelper.instance.guardWrite(
+          () => DbHelper.instance.addLoyaltyPoints(name, delta, reason),
+        );
       } catch (e) {
         messenger.showSnackBar(SnackBar(content: Text('تعذر كسب النقاط: $e')));
       }
     } else {
-      // استرداد سالب — يمرّ عبر LoyaltyEngine.redeem ويفرض الحد الأدنى
-      // ومنع الرصيد السالب، ويعيّن قيمة الخصم للرسالة.
+      // استرداد سالب — داخل guardWrite، يمرّ عبر LoyaltyEngine.redeem
+      // ويفرض الحد الأدنى ومنع الرصيد السالب، ويعيّن قيمة الخصم للرسالة.
       try {
         final settings = context.read<SettingsProvider>();
         final policy = settings.loyaltyPolicy();
-        final value = await DbHelper.instance.redeemLoyaltyPoints(
-          name,
-          -delta,
-          policy: policy,
-          reason: reason,
+        final value = await DbHelper.instance.guardWrite(
+          () => DbHelper.instance.redeemLoyaltyPoints(
+            name,
+            -delta,
+            policy: policy,
+            reason: reason,
+          ),
         );
         if (value == null) {
           messenger.showSnackBar(
@@ -432,5 +453,178 @@ class _InstallmentsTabState extends State<_InstallmentsTab> {
       DateTime.now().toIso8601String(),
     );
     await _searchInvoice();
+  }
+}
+
+/// شاشة إعدادات الولاء: تفعيل، النقاط لكل عملة، قيمة النقطة، الحد الأدنى
+/// للاسترداد، وكسب عند السداد فقط. كلها عبر [SettingsProvider.updateLoyaltySettings].
+class LoyaltySettingsScreen extends StatefulWidget {
+  const LoyaltySettingsScreen({super.key});
+
+  @override
+  State<LoyaltySettingsScreen> createState() => _LoyaltySettingsScreenState();
+}
+
+class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
+  late final TextEditingController _pointsPerCurrency;
+  late final TextEditingController _pointValue;
+  late final TextEditingController _minRedeem;
+  late bool _enabled;
+  late bool _earnOnPaidOnly;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = context.read<SettingsProvider>();
+    _enabled = s.loyaltyEnabled;
+    _earnOnPaidOnly = s.loyaltyEarnOnPaidOnly;
+    _pointsPerCurrency = TextEditingController(
+      text: s.loyaltyPointsPerCurrency.toStringAsFixed(2),
+    );
+    _pointValue = TextEditingController(
+      text: s.loyaltyPointValue.toStringAsFixed(2),
+    );
+    _minRedeem = TextEditingController(
+      text: s.loyaltyMinRedeem.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pointsPerCurrency.dispose();
+    _pointValue.dispose();
+    _minRedeem.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final ppc = double.tryParse(_pointsPerCurrency.text) ?? 1.0;
+      final pv = double.tryParse(_pointValue.text) ?? 0.10;
+      final mr = double.tryParse(_minRedeem.text) ?? 100;
+      await context.read<SettingsProvider>().updateLoyaltySettings(
+            enabled: _enabled,
+            pointsPerCurrency: ppc > 0 ? ppc : 1.0,
+            pointValue: pv >= 0 ? pv : 0.0,
+            minRedeem: mr >= 0 ? mr : 0,
+            earnOnPaidOnly: _earnOnPaidOnly,
+          );
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تم حفظ إعدادات الولاء')),
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر حفظ الإعدادات')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('إعدادات الولاء')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              title: const Text('تفعيل برنامج الولاء'),
+              subtitle: const Text('كسب النقاط من الفواتير واستردادها كخصم'),
+              value: _enabled,
+              onChanged: (v) => setState(() => _enabled = v),
+              activeColor: const Color(0xFF12B886),
+            ),
+            const Divider(),
+            Text(
+              'النقاط لكل وحدة عملة',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _pointsPerCurrency,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                hintText: 'مثال: 1.0 (نقطة لكل ريال)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'قيمة النقطة عند الاسترداد (بالعملة)',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _pointValue,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                hintText: 'مثال: 0.10 (10 هللات لكل نقطة)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'الحد الأدنى للاسترداد (نقطة)',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _minRedeem,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                hintText: 'مثال: 100 (لا يُستردد أقل من 100 نقطة)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 14),
+            SwitchListTile(
+              title: const Text('كسب النقاط عند السداد الكامل فقط'),
+              subtitle: const Text('لا تُكتسب النقاط من الفواتير الآجلة حتى تسدد'),
+              value: _earnOnPaidOnly,
+              onChanged: (v) => setState(() => _earnOnPaidOnly = v),
+              activeColor: const Color(0xFF12B886),
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_rounded),
+                label: const Text('حفظ الإعدادات'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF12B886),
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
