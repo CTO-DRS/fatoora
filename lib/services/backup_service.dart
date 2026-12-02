@@ -14,6 +14,7 @@ import '../models/payment.dart';
 import '../utils/formatters.dart';
 import '../security/crypto_service.dart';
 import '../intelligence/backup_schedule_engine.dart';
+import 'backup_attachments.dart';
 import 'file_service.dart';
 
 /// نتيجة تحليل نسخة احتياطية: المستندات + السجلات + الإعدادات.
@@ -26,6 +27,7 @@ class BackupData {
     this.hasDefaultCurrency = false,
     this.businessTables = const {},
     this.hasFullSnapshot = false,
+    this.attachments = const {},
     this.sourceDatabaseName = '',
     this.sourceStoreId = '',
   });
@@ -39,6 +41,10 @@ class BackupData {
   final bool hasDefaultCurrency;
   final Map<String, List<Map<String, Object?>>> businessTables;
   final bool hasFullSnapshot;
+
+  /// مرفقات الملفات (صور المنتجات وتوقيعات العملاء) — مفتاح
+  /// `مجلد/اسم` → base64. فارغ في النسخ القديمة (توارث كامل).
+  final Map<String, String> attachments;
 
   /// اسم قاعدة بيانات المتجر المصدر للنسخة (مثل fatoora.db أو fatoora_xxx.db).
   /// فارغة للنسخ القديمة التي لم تسجّل هذا الحقل.
@@ -109,6 +115,7 @@ class BackupService {
   static Map<String, Object?> buildFullBackupJson(
     Map<String, List<Map<String, Object?>>> businessTables, {
     required String defaultCurrency,
+    Map<String, String> attachments = const {},
   }) {
     if (businessTables.length != DbHelper.backupTableNames.length ||
         DbHelper.backupTableNames.any(
@@ -132,6 +139,9 @@ class BackupService {
               Map<String, Object?>.from(row),
           ],
       },
+      // مرفقات الملفات (صور وتوقيعات) — مفتاح اختياري؛ القارئ القديم
+      // يتجاهله والقارئ الجديد يستعيده، وصفر مرفقات لا يضيف شيئاً.
+      if (attachments.isNotEmpty) 'attachments': attachments,
       'settings': {'default_currency': defaultCurrency},
     };
   }
@@ -645,6 +655,19 @@ class BackupService {
     final catalogItems = tables['catalog_items']!
         .map(CatalogItemRecord.fromMap)
         .toList(growable: false);
+    // المرفقات اختيارية (نسخ قديمة بلا مفتاح) — غير صالح يُتجاهل بهدوء
+    // بدل فشل استعادة بيانات سليمة بسبب ملفات صور.
+    final attachments = <String, String>{};
+    final rawAttachments = root['attachments'];
+    if (rawAttachments is Map) {
+      for (final entry in rawAttachments.entries) {
+        if (entry.key is String &&
+            entry.value is String &&
+            BackupAttachmentsCollector.isValidKey(entry.key as String)) {
+          attachments[entry.key as String] = entry.value as String;
+        }
+      }
+    }
     return BackupData(
       docs: docs,
       customers: customers,
@@ -653,6 +676,7 @@ class BackupService {
       hasDefaultCurrency: settings.containsKey('default_currency'),
       businessTables: tables,
       hasFullSnapshot: true,
+      attachments: attachments,
       sourceDatabaseName: '${root['database_name'] ?? ''}',
       sourceStoreId: '${root['store_id'] ?? ''}',
     );
@@ -728,9 +752,22 @@ class BackupService {
     DbHelper? db,
   }) async {
     final tables = await (db ?? DbHelper.instance).readBackupSnapshot();
-    final enc = const JsonEncoder.withIndent(
-      '  ',
-    ).convert(buildFullBackupJson(tables, defaultCurrency: defaultCurrency));
+    // جمع مرفقات الملفات (صور المنتجات وتوقيعات العملاء) ضمن حدود
+    // الحجم — الجمع لا يفشل التصدير أبداً (أي خطأ = نسخة بلا مرفقات).
+    Map<String, String> attachments = const {};
+    try {
+      final bundle = await BackupAttachmentsCollector.collect(tables);
+      attachments = bundle.files;
+    } catch (_) {
+      attachments = const {};
+    }
+    final enc = const JsonEncoder.withIndent('  ').convert(
+      buildFullBackupJson(
+        tables,
+        defaultCurrency: defaultCurrency,
+        attachments: attachments,
+      ),
+    );
     final bytes = Uint8List.fromList(utf8.encode(enc));
     final name = 'fatoora_backup_${_stamp()}.json';
     return FileService.saveBytes(bytes, name, folder: 'Fatoora_Backup');
@@ -751,6 +788,15 @@ class BackupService {
             customers: data.customers,
             catalogItems: data.catalogItems,
           );
+    // استعادة مرفقات الملفات بعد اكتمال الجداول — فشل أي ملف لا يفشل
+    // الاستعادة (البيانات أولاً)، والصور تُستكمل حيث أمكن.
+    if (data.attachments.isNotEmpty) {
+      try {
+        await BackupAttachmentsRestorer.restore(data.attachments);
+      } catch (_) {
+        // أمان تام — ملفات الصور لا تُفشل استعادة البيانات.
+      }
+    }
     return BackupRestoreResult(
       documentCount: count,
       defaultCurrency: data.hasDefaultCurrency ? data.defaultCurrency : null,
@@ -838,9 +884,20 @@ class BackupService {
       throw ArgumentError('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
     }
     final tables = await (db ?? DbHelper.instance).readBackupSnapshot();
-    final enc = const JsonEncoder.withIndent(
-      '  ',
-    ).convert(buildFullBackupJson(tables, defaultCurrency: defaultCurrency));
+    Map<String, String> attachments = const {};
+    try {
+      final bundle = await BackupAttachmentsCollector.collect(tables);
+      attachments = bundle.files;
+    } catch (_) {
+      attachments = const {};
+    }
+    final enc = const JsonEncoder.withIndent('  ').convert(
+      buildFullBackupJson(
+        tables,
+        defaultCurrency: defaultCurrency,
+        attachments: attachments,
+      ),
+    );
     final encrypted = await CryptoService.encryptText(enc, password);
     final name = 'fatoora_backup_${_stamp()}.ftrenc';
     return FileService.saveBackupBytes(encrypted, name);
@@ -864,6 +921,14 @@ class BackupService {
             customers: parsed.customers,
             catalogItems: parsed.catalogItems,
           );
+    // استعادة المرفقات (صور/توقيعات) — فشل أي ملف لا يفشل الاستعادة.
+    if (parsed.attachments.isNotEmpty) {
+      try {
+        await BackupAttachmentsRestorer.restore(parsed.attachments);
+      } catch (_) {
+        // أمان تام.
+      }
+    }
     return BackupRestoreResult(
       documentCount: count,
       defaultCurrency: parsed.hasDefaultCurrency
