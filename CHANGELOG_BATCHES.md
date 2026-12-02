@@ -1227,3 +1227,66 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1262 ناجح (1254 الأساس + 8 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 18 — اختصارات لوحة المفاتيح للكاشير السريع (2026-12-03)
+
+سادس دفعة من بند 14 (تحسينات عالمية): اختصارات لوحة المفاتيح لشاشة
+الكاشير السريع، ليُتمم الكاشير البيع بضغطة مفتاح بدل التنقل باللمس —
+مفيد على أجهزة الكاشير بلوحة مفاتيح وقارئ باركود خارجي.
+
+### خدمة الاختصارات (ملف جديد)
+- `lib/intelligence/pos_shortcuts.dart`:
+  - `PosShortcutIntent`: enum بـ 8 قيم (clearSearch, scanBarcode,
+    customItem, focusClient, checkoutCash, checkoutCard, checkoutCredit,
+    clearCart).
+  - `kPosShortcuts`: خريطة `LogicalKeyboardKey → Intent` (final بدل const
+    لأن LogicalKeyboardKey يoverride ==/hashCode).
+  - الاختصارات المعتمدة (F1-F12 محترمة عالمياً، لا تتأثر بـ RTL):
+    - **F1**: مسح البحث وتركيز الحقل.
+    - **F2**: مسح باركود بالكاميرا.
+    - **F3**: إضافة صنف حر.
+    - **F4**: تركيز حقل العميل.
+    - **F9**: دفع نقداً.
+    - **F10**: دفع بالشبكة.
+    - **F11**: دفع آجل.
+    - **F12**: إفراغ السلة (مع تأكيد).
+  - `kShortcutDescriptions`: قائمة أوصاف عربية للعرض في حوار المساعدة
+    (keyLabel، label، description لكل اختصار).
+  - `resolveShortcut(key)`, `isShortcutKey(key)`, `descriptionFor(intent)`:
+    دوال نقية قابلة للاختبار.
+
+### التكامل في شاشة POS
+- `lib/screens/pos_screen.dart`:
+  - `HardwareKeyboard.instance.addHandler(_handleKey)`: معالج اختصارات
+    عالمي في initState، يُزال في dispose (لا تسرب).
+  - `_handleKey`: يحول KeyDownEvent إلى Intent عبر `resolveShortcut`،
+    ثم ينفذه على الـ main thread بأمان عبر `addPostFrameCallback`.
+  - `_runShortcut(intent)`: switch ينفذ كل قصد (clearSearch, scan,
+    customItem, focusClient, checkout×3, clearCart).
+  - `_clearCart`: إفراغ السلة مع حوار تأكيد ورسالة SnackBar.
+  - `_showShortcutsHelp`: حوار مساعدة بقائمة الأوصاف، كل اختصار ببطاقة
+    مفتاح نعناعية ووصف عربي.
+  - زر «اختصارات الكاشير» (أيقونة keyboard_rounded) في AppBar.
+  - `_searchFocus` FocusNode جديد لتركيز حقل البحث من F1.
+  - tooltips أزرار AppBar تذكر الاختصار (F2, F3).
+  - ألوان النعناعي #12B886 والتيل #0F766E بلا ذهبي.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.34+36 → **0.3.35+37**، و`AppMeta.version` ← 0.3.35.
+
+### الاختبارات (25 جديدة، المجموع 1287)
+- `test/pos_shortcuts_test.dart`:
+  - `kPosShortcuts`: عدد، لا تكرار، F1-F12 → قصد صحيح (8 اختبارات).
+  - `resolveShortcut`: معروف → قصد، غير معروف → null (2).
+  - `isShortcutKey`: معروف/غير معروف، F5-F8 محجوزة (3).
+  - `kShortcutDescriptions`: كل قصد له وصف، عدد = اختصارات، حقول غير
+    فارغة، keyLabel بنمط F+رقم، نصوص عربية، لا تكرار (5).
+  - `descriptionFor`: معروف → وصف، keyLabel يطابق المفتاح (2).
+  - سلامة الـ enum: قيم فريدة، القيم المتوقعة موجودة (2).
+  - المجموع: 22+ اختباراً شاملاً.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1287 ناجح (1262 الأساس + 25 جديدة)، 0 فشل.

@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — تصدير تحليل الذروة PDF.
-  static const String version = '0.3.34';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — اختصارات لوحة المفاتيح للكاشير.
+  static const String version = '0.3.35';
 
   /// نص وصف قصير.
   static const String tagline =

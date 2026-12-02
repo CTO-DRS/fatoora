@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../intelligence/pos_shortcuts.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
@@ -120,17 +122,176 @@ class _PosScreenState extends State<PosScreen> {
   final TextEditingController _client = TextEditingController();
   final TextEditingController _coupon = TextEditingController();
   final FocusNode _clientFocus = FocusNode();
+  final FocusNode _searchFocus = FocusNode();
+  final FocusNode _cartFocus = FocusNode();
   String _q = '';
   bool _busy = false;
   String _couponHint = '';
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKey);
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKey);
     _search.dispose();
     _client.dispose();
     _coupon.dispose();
     _clientFocus.dispose();
+    _searchFocus.dispose();
+    _cartFocus.dispose();
     super.dispose();
+  }
+
+  /// معالج اختصارات لوحة المفاتيح — يُستدعى من HardwareKeyboard.
+  /// يعود true إن استهلك المفتاح، false ليمرّ للمعالج التالي.
+  bool _handleKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final intent = resolveShortcut(event.logicalKey);
+    if (intent == null) return false;
+    // تنفيذ الإجراء على الـ main thread بأمان.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runShortcut(intent));
+    return true;
+  }
+
+  void _runShortcut(PosShortcutIntent intent) {
+    if (!mounted) return;
+    switch (intent) {
+      case PosShortcutIntent.clearSearch:
+        _search.clear();
+        setState(() => _q = '');
+        _searchFocus.requestFocus();
+        break;
+      case PosShortcutIntent.scanBarcode:
+        _scan();
+        break;
+      case PosShortcutIntent.customItem:
+        _customItem();
+        break;
+      case PosShortcutIntent.focusClient:
+        _clientFocus.requestFocus();
+        break;
+      case PosShortcutIntent.checkoutCash:
+        if (!_cart.isEmpty && !_busy) _checkout(PosPayMode.cash);
+        break;
+      case PosShortcutIntent.checkoutCard:
+        if (!_cart.isEmpty && !_busy) _checkout(PosPayMode.card);
+        break;
+      case PosShortcutIntent.checkoutCredit:
+        if (!_cart.isEmpty && !_busy) _checkout(PosPayMode.credit);
+        break;
+      case PosShortcutIntent.clearCart:
+        _clearCart();
+        break;
+    }
+  }
+
+  /// إفراغ السلة مع تأكيد إن لم تكن فارغة.
+  void _clearCart() {
+    if (_cart.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إفراغ السلة؟'),
+        content: const Text('سيُحذف كل ما في السلة. هل أنت متأكد؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('إفراغ'),
+          ),
+        ],
+      ),
+    ).then((ok) {
+      if (ok == true) {
+        setState(() {
+          _cart.lines.clear();
+          _cart.discount = 0;
+          _cart.vatRate = 0;
+        });
+        _client.clear();
+        _coupon.clear();
+        _couponHint = '';
+        messenger.showSnackBar(
+          const SnackBar(content: Text('أُفرغت السلة')),
+        );
+      }
+    });
+  }
+
+  /// حوار مساعدة اختصارات لوحة المفاتيح.
+  void _showShortcutsHelp() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: const [
+            Icon(Icons.keyboard_rounded, size: 22),
+            SizedBox(width: 8),
+            Text('اختصارات الكاشير'),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: kShortcutDescriptions.length,
+            itemBuilder: (ctx, i) {
+              final d = kShortcutDescriptions[i];
+              return ListTile(
+                leading: Container(
+                  width: 42,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF12B886).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: const Color(0xFF0F766E).withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    d.keyLabel,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                      color: Color(0xFF0F766E),
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ),
+                title: Text(
+                  d.label,
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                subtitle: Text(
+                  d.description,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 2),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _checkout(PosPayMode mode) async {
@@ -338,14 +499,19 @@ class _PosScreenState extends State<PosScreen> {
           title: const Text('كاشير سريع'),
           actions: [
             IconButton(
-              tooltip: 'مسح باركود',
+              tooltip: 'مسح باركود (F2)',
               icon: const Icon(Icons.qr_code_scanner_rounded),
               onPressed: _scan,
             ),
             IconButton(
-              tooltip: 'صنف حر',
+              tooltip: 'صنف حر (F3)',
               icon: const Icon(Icons.add_circle_outline_rounded),
               onPressed: _customItem,
+            ),
+            IconButton(
+              tooltip: 'اختصارات الكاشير',
+              icon: const Icon(Icons.keyboard_rounded),
+              onPressed: _showShortcutsHelp,
             ),
           ],
         ),
@@ -355,6 +521,7 @@ class _PosScreenState extends State<PosScreen> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: TextField(
                 controller: _search,
+                focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _q = v),
                 // قارئ باركود خارجي (لوحة مفاتيح) ينهي بـ Enter.
                 onSubmitted: (v) {
