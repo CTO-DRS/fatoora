@@ -31,6 +31,16 @@ class SupplierRecord {
     address: '${m['address'] ?? ''}',
     note: '${m['note'] ?? ''}',
   );
+
+  Map<String, Object?> toMap({required String nowIso}) => {
+    if (id != null) 'id': id,
+    'name': name.trim(),
+    'phone': phone,
+    'address': address,
+    'note': note,
+    'updated_at': nowIso,
+    if (id == null) 'created_at': nowIso,
+  };
 }
 
 class PurchaseLine {

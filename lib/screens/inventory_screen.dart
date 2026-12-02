@@ -650,10 +650,172 @@ class _InventoryScreenState extends State<InventoryScreen> {
               leading: const Icon(Icons.local_shipping_outlined),
               title: Text(s.name),
               subtitle: Text(s.phone.isEmpty ? '—' : s.phone),
-              trailing: Text(fmtMoney(totals[normalizeArabic(s.name)] ?? 0)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(fmtMoney(totals[normalizeArabic(s.name)] ?? 0)),
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    tooltip: 'تعديل',
+                    onPressed: () => _editSupplierSheet(context, s),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                    tooltip: 'حذف',
+                    onPressed: () => _confirmDeleteSupplier(context, s),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
+    );
+  }
+
+  Future<void> _editSupplierSheet(
+    BuildContext context,
+    SupplierRecord? existing,
+  ) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
+    final addressCtrl = TextEditingController(text: existing?.address ?? '');
+    final noteCtrl = TextEditingController(text: existing?.note ?? '');
+    final isNew = existing == null;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isNew ? 'مورد جديد' : 'تعديل المورد',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'اسم المورد',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: phoneCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'الهاتف',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    keyboardType: TextInputType.phone,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: addressCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'العنوان',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: noteCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'ملاحظة',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final name = nameCtrl.text.trim();
+                        if (name.isEmpty) return;
+                        final provider = context.read<InventoryProvider>();
+                        final rec = SupplierRecord(
+                          id: existing?.id,
+                          name: name,
+                          phone: phoneCtrl.text.trim(),
+                          address: addressCtrl.text.trim(),
+                          note: noteCtrl.text.trim(),
+                        );
+                        final ok = await provider.saveSupplier(rec);
+                        if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+                        if (!ok && sheetCtx.mounted) {
+                          ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                            const SnackBar(content: Text('تعذر حفظ المورد')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.save_rounded),
+                      label: const Text('حفظ'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF12B886),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteSupplier(
+    BuildContext context,
+    SupplierRecord s,
+  ) async {
+    if (s.id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف المورد'),
+        content: Text('حذف «${s.name}»؟ لا يُحذف إن كان مستخدماً في مشتريات.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final provider = context.read<InventoryProvider>();
+    final ok = await provider.deleteSupplier(s.id!);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'تم حذف المورد «${s.name}»'
+              : 'لا يمكن حذف المورد — مستخدم في مشتريات قائمة',
+        ),
+      ),
     );
   }
 }

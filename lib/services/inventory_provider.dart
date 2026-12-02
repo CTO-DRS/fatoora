@@ -116,6 +116,29 @@ class InventoryProvider extends ChangeNotifier {
     }
   }
 
+  /// حفظ سجل مورد (إضافة أو تعديل) داخل guardWrite.
+  Future<bool> saveSupplier(SupplierRecord s) async {
+    try {
+      await _db.guardWrite(() => _db.saveSupplier(s));
+      await load();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// حذف سجل مورد داخل guardWrite. يعيد false إن كان مستخدماً في مشتريات.
+  Future<bool> deleteSupplier(int id) async {
+    try {
+      final ok = await _db.guardWrite(() => _db.deleteSupplier(id));
+      if (!ok) return false;
+      await load();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> adjustTo({
     required StockStatus item,
     required double actualCount,

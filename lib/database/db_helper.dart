@@ -612,6 +612,31 @@ class DbHelper {
     }
   }
 
+  /// حذف سجل مورد — لا يحذف مستندات المشتريات المرتبطة (تبقى سليمة)،
+  /// لكن يرفض الحذف إن كان المورد مستخدماً في مشتريات قائمة لتفادي
+  /// فقدان المرجع. يعيد true عند الحذظ و false إن كان مستخدماً.
+  Future<bool> deleteSupplier(int id) async {
+    final db = await database;
+    final supplierRows = await db.query(
+      'suppliers',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (supplierRows.isEmpty) return false;
+    final name = '${supplierRows.first['name'] ?? ''}';
+    final purchases = await db.query(
+      'purchases',
+      columns: ['id'],
+      where: 'supplier_name = ?',
+      whereArgs: [name],
+      limit: 1,
+    );
+    if (purchases.isNotEmpty) return false;
+    await db.delete('suppliers', where: 'id = ?', whereArgs: [id]);
+    return true;
+  }
+
   Future<List<PurchaseDoc>> getPurchases() async {
     final db = await database;
     final rows = await db.query('purchases', orderBy: 'date_iso DESC, id DESC');
