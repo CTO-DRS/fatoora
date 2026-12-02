@@ -8,6 +8,7 @@ import '../inventory/stock_engine.dart';
 import '../commerce/dozen_pricing_engine.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
+import '../scanning/product_classifier_service.dart';
 import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/product_image_service.dart';
@@ -131,6 +132,55 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           }
                           imagePath = '';
                           setSheetState(() {});
+                        },
+                        onSuggest: () async {
+                          if (imagePath.isEmpty) return;
+                          final file =
+                              await ProductImageService.resolveFile(imagePath);
+                          if (file == null) return;
+                          final messenger = ScaffoldMessenger.of(sheetCtx);
+                          try {
+                            final result =
+                                await ProductClassifierService.instance
+                                    .classifyImage(file.path);
+                            if (result.isEmpty) {
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'لم أتعرف على منتج في الصورة — جرّب صورة أوضح',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            // تعبئة الاسم والتصنيف إن كانا فارغين (لا نكتب على
+                            // إدخال المستخدم الحالي احتراماً لاختياره).
+                            if (nameCtrl.text.trim().isEmpty) {
+                              nameCtrl.text = result.suggestedName;
+                            }
+                            if (categoryCtrl.text.trim().isEmpty) {
+                              categoryCtrl.text = result.suggestedCategory;
+                            }
+                            final topLabel = result.labels.first;
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  topLabel.hasArabic
+                                      ? 'اقترحت: ${topLabel.labelAr} '
+                                          '(${(topLabel.confidence * 100).toStringAsFixed(0)}%)'
+                                      : 'اقترحت: ${topLabel.labelEn} '
+                                          '(${(topLabel.confidence * 100).toStringAsFixed(0)}%)',
+                                ),
+                                duration: const Duration(seconds: 3),
+                              ),
+                            );
+                          } catch (_) {
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text('تعذر التصنيف على هذا الجهاز'),
+                              ),
+                            );
+                          }
                         },
                       ),
                     ),
@@ -934,12 +984,17 @@ class _ProductImagePreview extends StatefulWidget {
     required this.onPickGallery,
     required this.onPickCamera,
     required this.onRemove,
+    this.onSuggest,
   });
 
   final String relativePath;
   final Future<void> Function() onPickGallery;
   final Future<void> Function() onPickCamera;
   final Future<void> Function() onRemove;
+
+  /// اقتراح اسم وتصنيف من الصورة بالذكاء الاصطناعي (اختياري). يُفعّل الزر
+  /// عند وجود صورة.
+  final Future<void> Function()? onSuggest;
 
   @override
   State<_ProductImagePreview> createState() => _ProductImagePreviewState();
@@ -1045,6 +1100,15 @@ class _ProductImagePreviewState extends State<_ProductImagePreview> {
             ],
           ],
         ),
+        if (widget.relativePath.isNotEmpty &&
+            widget.onSuggest != null) ...[
+          const SizedBox(height: 8),
+          _actionChip(
+            icon: Icons.auto_awesome_rounded,
+            label: 'اقتراح بالذكاء',
+            onTap: widget.onSuggest!,
+          ),
+        ],
       ],
     );
   }

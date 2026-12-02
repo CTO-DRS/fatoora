@@ -51,6 +51,11 @@ dependencies:
   # القراءة الضوئية على الجهاز (OCR عربي محلي — دون إنترنت ودون رفع الصور)
   google_mlkit_text_recognition: ^0.14.0
 
+  # تصنيف المنتجات بالذكاء الاصطناعي على الجهاز (بلا إنترنت، مجاني)
+  google_mlkit_image_labeling: ^0.13.0
+  # مكتبة ML Kit المشتركة (InputImage) — مستوردة صراحةً لخدمة التصنيف.
+  google_mlkit_commons: ^0.9.0
+
   # مسح الباركود بالكاميرا
   mobile_scanner: ^5.2.3
 
