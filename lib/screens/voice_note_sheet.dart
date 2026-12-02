@@ -67,6 +67,11 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
   @override
   void initState() {
     super.initState();
+    // تفعيل زر الحفظ فور وجود نص — الإدخال اليدوي لا يعيد بناء
+    // الورقة تلقائياً فيقرأ الزر نصاً فارغاً دائماً بلا هذا المستمع.
+    _textController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _reload();
   }
 
@@ -154,6 +159,8 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
     if (text.isEmpty) return;
     setState(() => _saving = true);
     await _stopListening();
+    // يُلتقط قبل أي انتظار — الشاشة قد تُغلق أثناء الحفظ أو التحديث.
+    final messenger = ScaffoldMessenger.of(context);
     final saved = await _service.addText(
       refType: widget.refType,
       refKey: widget.refKey,
@@ -164,12 +171,13 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
       _textController.clear();
       setState(() => _saving = false);
       await _reload();
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      messenger.showSnackBar(
         const SnackBar(content: Text('حُفظت الملاحظة على هذا الجهاز')),
       );
     } else {
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('تعذر حفظ الملاحظة — تحقق من النص وحاول مجدداً'),
         ),
