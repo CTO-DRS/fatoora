@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 20;
+const int kDbVersion = 21;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1280,6 +1280,107 @@ Future<void> migrateToV20(DatabaseExecutor db, {required String nowIso}) async {
       'CREATE INDEX IF NOT EXISTS idx_voice_notes_ref ON voice_notes (ref_type, ref_key)',
     );
   }
+  assert(nowIso.isNotEmpty);
+}
+
+/// ترحيل v20 → v21: فهارس أداء للجداول الكبيرة (بند 14 — تحسينات عالمية).
+///
+/// يضيف 17 فهرساً ثانوياً مفقوداً للجداول التي تنمو مع الاستخدام
+/// (invoices, invoice_items, payments, journal, purchases, purchase_items,
+/// stock_movements, expenses, loyalty_transactions, installments). كلها
+/// `CREATE INDEX IF NOT EXISTS` فالترحيل آمن ومتكرر (idempotent).
+///
+/// الفهارس حرجة لأن نمط التطبيق الرئيسي هو `getAllInvoices()` الذي
+/// يحمّل كل الفواتير والأصناف والدفعات ثم يرشّح في الذاكرة — بدون
+/// فهارس على `updated_at` و`invoice_id+order_index` يفرز SQLite الجدول
+/// كاملاً في كل استدعاء. كذلك `nextSequence` و`_invoiceNumberExistsTxn`
+/// كانا يمسحان جدول الفواتير كاملاً عند كل حفظ.
+///
+/// لا حذف للأعمدة ولا تغيير في البنية — فقط إضافة فهارس. الفهارس
+/// المركّبة الجديدة (مثل `idx_invoice_items_invoice_order`) تكمّل الفهارس
+/// الأضيق الموجودة (مثل `idx_items_invoice`) ولا تُلغيها، فيختار مخطط
+/// SQLite الأنسب تلقائياً.
+Future<void> migrateToV21(DatabaseExecutor db, {required String nowIso}) async {
+  // ===== CRITICAL: يمنع مسح الجدول كاملاً في كل حفظ/ترقيم =====
+  // R1: فلترة الفواتير بالنوع (nextSequence, _invoiceNumberExistsTxn).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_invoices_doc_type ON invoices (doc_type)',
+  );
+  // R2: ترتيب getAllInvoices() بـ updated_at DESC, id DESC — يُخدم من الفهرس.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_invoices_updated_at ON invoices (updated_at DESC, id DESC)',
+  );
+  // R3: JOIN إعادة حساب التكلفة — مسح purchase_items بـ item_key.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_purchase_items_item_key ON purchase_items (item_key)',
+  );
+  // R4: حذف حركات المخزون بـ kind + ref_id عند حذف/حفظ مشتريات.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_stock_kind_ref ON stock_movements (kind, ref_id)',
+  );
+  // R5: SUM(qty) WHERE item_key = ? AND qty > 0 AND kind = ? — نطاق فهرس محكم.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_stock_item_kind_qty ON stock_movements (item_key, kind, qty)',
+  );
+
+  // ===== HIGH: تسريع القراءات الكبيرة =====
+  // R6: ترتيب invoice_items بـ (invoice_id, order_index) — يكمّل idx_items_invoice.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_order '
+    'ON invoice_items (invoice_id, order_index)',
+  );
+  // R7: ترتيب payments بـ (invoice_id, date_iso, id) — يكمّل idx_payments_invoice.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_payments_invoice_date '
+    'ON payments (invoice_id, date_iso, id)',
+  );
+  // R8: حذف القيود بـ source_id أولاً (postSale, replaceAllInvoices).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_journal_source_id ON journal (source_id, source_type)',
+  );
+  // R9: تقرير ميزان المراجعة بـ (account, date_iso).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_journal_account_date ON journal (account, date_iso)',
+  );
+  // R10: ترتيب المشتريات بـ (date_iso DESC, id DESC).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_purchases_date ON purchases (date_iso DESC, id DESC)',
+  );
+  // R11: دمج العملاء بـ client_name.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_invoices_client_name ON invoices (client_name)',
+  );
+  // R12: فلترة الفواتير بالنطاق الزمني (تقارير مستقبلية).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_invoices_date_iso ON invoices (date_iso)',
+  );
+
+  // ===== MEDIUM: تسريع عمليات متفرقة =====
+  // R13: دمج الأصناف بـ type في invoice_items.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_invoice_items_type ON invoice_items (type)',
+  );
+  // R14: حركات الولاء بـ (customer_name, created_at DESC).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_customer_created '
+    'ON loyalty_transactions (customer_name, created_at DESC)',
+  );
+  // R15: أقساط بـ (invoice_id, sequence).
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_installments_invoice_seq '
+    'ON installments (invoice_id, sequence)',
+  );
+  // R16: التحقق من استخدام المورد.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_purchases_supplier_name '
+    'ON purchases (supplier_name)',
+  );
+  // R17: مصروفات بـ (date_iso, currency) — يكمّل idx_expenses_date.
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_expenses_date_currency '
+    'ON expenses (date_iso, currency)',
+  );
+
   assert(nowIso.isNotEmpty);
 }
 

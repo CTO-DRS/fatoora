@@ -1030,3 +1030,72 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1216 ناجح (1176 الأساس + 40 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 15 — فهارس أداء قاعدة البيانات (v20 → v21) (2026-12-02)
+
+ثالث دفعة من بند 14 (تحسينات عالمية): إضافة 17 فهرساً ثانوياً مفقوداً
+للجداول التي تنمو مع الاستخدام. التطبيق يعتمد نمط `getAllInvoices()` —
+يحمّل كل الفواتير والأصناف والدفعات ثم يرشّح في الذاكرة — فبدون فهارس
+مناسبة على `updated_at` و`invoice_id+order_index` يفرز SQLite الجدول
+كاملاً في كل استدعاء. كذلك `nextSequence` و`_invoiceNumberExistsTxn`
+كانا يمسحان جدول الفواتير كاملاً عند كل حفظ.
+
+### الترحيل (v20 → v21)
+- `lib/database/migrations.dart`:
+  - `kDbVersion`: 20 → **21**.
+  - `migrateToV21`: 17 فهرساً جديداً، كلها `CREATE INDEX IF NOT EXISTS`
+    فالترحيل آمن ومتكرر (idempotent). لا حذف لأعمدة ولا تغيير في البنية.
+  - **CRITICAL (5 فهارس)** — تمنع مسح الجدول كاملاً في كل حفظ/ترقيم:
+    - `idx_invoices_doc_type` — فلترة الفواتير بالنوع (nextSequence).
+    - `idx_invoices_updated_at` — ترتيب getAllInvoices() بـ updated_at.
+    - `idx_purchase_items_item_key` — JOIN إعادة حساب التكلفة.
+    - `idx_stock_kind_ref` — حذف حركات المخزون بـ kind+ref_id.
+    - `idx_stock_item_kind_qty` — SUM(qty) بفلترة item_key+kind.
+  - **HIGH (7 فهارس)** — تسريع القراءات الكبيرة:
+    - `idx_invoice_items_invoice_order` — ترتيب الأصناف بـ (invoice_id, order_index).
+    - `idx_payments_invoice_date` — ترتيب الدفعات بـ (invoice_id, date_iso, id).
+    - `idx_journal_source_id` — حذف القيود بـ source_id أولاً.
+    - `idx_journal_account_date` — تقرير ميزان المراجعة بـ (account, date_iso).
+    - `idx_purchases_date` — ترتيب المشتريات بـ (date_iso DESC, id DESC).
+    - `idx_invoices_client_name` — دمج العملاء بـ client_name.
+    - `idx_invoices_date_iso` — فلترة الفواتير بالنطاق الزمني.
+  - **MEDIUM (5 فهارس)** — تسريع عمليات متفرقة:
+    - `idx_invoice_items_type` — دمج الأصناف بـ type.
+    - `idx_loyalty_tx_customer_created` — حركات الولاء بـ (customer_name, created_at).
+    - `idx_installments_invoice_seq` — أقساط بـ (invoice_id, sequence).
+    - `idx_purchases_supplier_name` — التحقق من استخدام المورد.
+    - `idx_expenses_date_currency` — مصروفات بـ (date_iso, currency).
+  - الفهارس المركّبة الجديدة تكمّل الفهارس الأضيق الموجودة (مثل
+    `idx_items_invoice`) ولا تُلغيها، فيختار مخطط SQLite الأنسب تلقائياً.
+- `lib/database/db_helper.dart`: استدعاء `migrateToV21` في `onCreate`
+  و`onUpgrade` (if oldVersion < 21).
+
+### الإصدار
+- `pubspec.yaml`: 0.3.31+33 → **0.3.32+34**، و`AppMeta.version` ← 0.3.32.
+
+### الاختبارات (7 جديدة، المجموع 1223)
+- `test/db_migration_v21_test.dart`:
+  - إنشاء كل الـ 17 فهرساً الجديداً (تحقق من sqlite_master).
+  - التشغيل المتكرر آمن (idempotent) — تشغيلان متتاليان بلا استثناء.
+  - لا فقد للبيانات بعد الترحيل (صفوف قبل/بعد).
+  - `EXPLAIN QUERY PLAN` يثبت أن الفهارس تُستخدم فعلاً:
+    - `idx_invoices_updated_at` في ORDER BY updated_at DESC, id DESC.
+    - `idx_invoices_doc_type` في WHERE doc_type = ?.
+    - `idx_stock_item_kind_qty` في SUM(qty) WHERE item_key+kind (COVERING INDEX).
+    - `idx_invoice_items_invoice_order` في WHERE invoice_id ORDER BY order_index.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1223 ناجح (1216 الأساس + 7 جديدة)، 0 فشل.
+
+### الأثر المتوقع
+على قاعدة بـ 10,000 فاتورة و50,000 صنف فاتورة و30,000 دفعة:
+- `getAllInvoices()`: من فرز كامل (O(N log N) على 10k صف) إلى قراءة
+  بترتيب الفهرس (O(N) بلا فرز).
+- `saveInvoice()`: من مسح كامل لجدول الفواتير (للترقيم) إلى بحث بفهرس
+  (O(log N)).
+- `savePurchase()` إعادة حساب التكلفة: من مسح كامل لـ purchase_items
+  إلى نطاق فهرس محكم.
+- حذف القيود عند التعديل: من مسح كامل لـ journal إلى بحث بفهرس.

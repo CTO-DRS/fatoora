@@ -314,6 +314,7 @@ class DbHelper {
         await migrateToV18(db, nowIso: nowIso());
         await migrateToV19(db, nowIso: nowIso());
         await migrateToV20(db, nowIso: nowIso());
+        await migrateToV21(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -404,6 +405,9 @@ class DbHelper {
         }
         if (oldVersion < 20) {
           await migrateToV20(db, nowIso: nowIso());
+        }
+        if (oldVersion < 21) {
+          await migrateToV21(db, nowIso: nowIso());
         }
       },
     );

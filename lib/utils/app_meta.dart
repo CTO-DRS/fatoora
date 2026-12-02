@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — قوالب الترحيل من الأنظمة المعروفة.
-  static const String version = '0.3.31';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — فهارس أداء قاعدة البيانات.
+  static const String version = '0.3.32';
 
   /// نص وصف قصير.
   static const String tagline =
