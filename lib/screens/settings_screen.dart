@@ -11,6 +11,7 @@ import 'scan_screen.dart';
 import 'command_center_screen.dart';
 import 'ai_provider_settings_section.dart';
 import 'store_switcher_sheet.dart';
+import 'training_mode_screen.dart';
 import 'crash_reports_screen.dart';
 import '../voice/wake_word_engine.dart';
 
@@ -1542,6 +1543,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => Navigator.of(
                 context,
               ).push(MaterialPageRoute(builder: (_) => const AccountsScreen())),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _Section(
+            title: 'وضع التدريب',
+            subtitle:
+                'جرّب كل الميزات ببيانات تجريبية في متجر معزول — '
+                'بياناتك الحقيقية لا تُلمس إطلاقاً.',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.school_rounded, color: scheme.primary),
+              title: const Text('دخول وضع التدريب'),
+              subtitle: const Text(
+                '8 أصناف و5 عملاء و6 مستندات جاهزة في متجر تدريبي '
+                'مستقل بقاعدة بيانات خاصة',
+                style: TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const TrainingModeScreen()),
+              ),
             ),
           ),
           const SizedBox(height: 16),
