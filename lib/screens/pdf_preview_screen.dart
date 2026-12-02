@@ -12,6 +12,8 @@ import '../services/payment_qr_pdf_service.dart';
 import '../services/payment_qr_service.dart';
 import '../services/pdf_service.dart';
 import '../services/signature_service.dart';
+import 'voice_note_sheet.dart';
+import '../voice/voice_note_engine.dart';
 import '../utils/share_message.dart';
 import '../services/settings_provider.dart';
 
@@ -388,6 +390,16 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
               ),
               onPressed: _signCustomer,
             ),
+          IconButton(
+            tooltip: 'ملاحظات صوتية',
+            icon: const Icon(Icons.graphic_eq_rounded),
+            onPressed: () => showVoiceNotesSheet(
+              context,
+              refType: VoiceNoteRefType.invoice,
+              refKey: _doc.docNumber,
+              refTitle: '${_doc.docType.label} ${_doc.docNumber}',
+            ),
+          ),
           IconButton(
             tooltip: 'طباعة',
             icon: const Icon(Icons.print_outlined),

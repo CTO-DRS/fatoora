@@ -10,6 +10,8 @@ import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'open_editor.dart';
 import 'reports_pdf_screen.dart';
+import 'voice_note_sheet.dart';
+import '../voice/voice_note_engine.dart';
 
 /// شاشة تفاصيل عميل واحد: ترويسة بياناته، بطاقات أرقامه، فواتيره،
 /// ومواعيد التحصيل المتوقعة من محرك الذكاء.
@@ -31,6 +33,16 @@ class CustomerDetailsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(live.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.graphic_eq_rounded),
+            tooltip: 'ملاحظات صوتية',
+            onPressed: () => showVoiceNotesSheet(
+              context,
+              refType: VoiceNoteRefType.customer,
+              refKey: live.name,
+              refTitle: live.name,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.assignment_rounded),
             tooltip: 'كشف حساب PDF',

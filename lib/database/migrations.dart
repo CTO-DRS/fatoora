@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 19;
+const int kDbVersion = 20;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1255,6 +1255,29 @@ Future<void> migrateToV19(DatabaseExecutor db, {required String nowIso}) async {
   if (!await _columnExists(db, 'invoices', 'customer_signature')) {
     await db.execute(
       "ALTER TABLE invoices ADD COLUMN customer_signature TEXT NOT NULL DEFAULT ''",
+    );
+  }
+  assert(nowIso.isNotEmpty);
+}
+
+/// v19 → v20: الملاحظات الصوتية المحلية.
+///
+/// جدول `voice_notes` لحفظ الملاحظات المنقولة صوتياً على الجهاز
+/// لكل عميل أو مستند. الإنشاء الشرطي يجعل التشغيل المتكرر آمناً،
+/// والجدول جديد لا مساس بأي بيانات قائمة.
+Future<void> migrateToV20(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _tableExists(db, 'voice_notes')) {
+    await db.execute('''
+      CREATE TABLE voice_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ref_type TEXT NOT NULL,
+        ref_key TEXT NOT NULL,
+        text TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_voice_notes_ref ON voice_notes (ref_type, ref_key)',
     );
   }
   assert(nowIso.isNotEmpty);
