@@ -18,6 +18,14 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 const String _now = '2026-11-30T10:00:00.000';
 
 Future<Database> _createV12Db(String path) async {
+  // حذف القاعدة أولاً لضمان نظافة كل اختبار بمعزل عن التشغيلات السابقة
+  // (إصلاح هشاشة موثّقة في CHANGELOG البند 1: اختبارات v13/v14 كانت
+  // تعتمد على نظافة مجلد sqflite_common_ffi بين التشغيلات).
+  try {
+    await databaseFactory.deleteDatabase(path);
+  } catch (_) {
+    // تجاهل — قد لا يكون الملف موجوداً.
+  }
   final db = await openDatabase(path, version: 12);
   await db.execute('''
     CREATE TABLE invoices (

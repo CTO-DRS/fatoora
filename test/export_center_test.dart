@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:archive/archive.dart' as arc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/models/catalog_item.dart';
 import 'package:fatoora/models/customer.dart';
@@ -7,6 +8,7 @@ import 'package:fatoora/models/invoice.dart';
 import 'package:fatoora/models/invoice_item.dart';
 import 'package:fatoora/services/export_center_service.dart';
 import 'package:fatoora/services/file_service.dart';
+import 'package:fatoora/services/xlsx_export_service.dart';
 
 CatalogItemRecord _item(String name, String code) => CatalogItemRecord(
   key: code,
@@ -198,6 +200,131 @@ void main() {
         DateTime(2026, 3, 5, 16, 0),
       );
       expect(name3 == name, isFalse);
+    });
+
+    test('اسم ملف xlsx بالصيغة الصحيحة', () {
+      final name = ExportCenterService.fileName(
+        ExportKind.catalog,
+        'xlsx',
+        DateTime(2026, 3, 5, 14, 30, 0, 123),
+      );
+      expect(name, 'fatoora_catalog_2026-03-05_1430123.xlsx');
+    });
+  });
+
+  group('ExportCenterService — XLSX', () {
+    test('catalogXlsx يبني ملفاً صالحاً بالأعمدة والبيانات', () {
+      final bytes = ExportCenterService.catalogXlsx([_item('أرز بسمتي', 'D-001')]);
+      expect(bytes, isNotEmpty);
+      // تحليل ذاتي للتأكد من البيانات.
+      final grid = XlsxExportService.parseForTest(bytes);
+      expect(grid.length, 2); // ترويسة + صف واحد
+      // ترويسة بكل الأعمدة المعلنة.
+      expect(grid.first, ExportCenterService.catalogHeader);
+      // صف البيانات: الاسم والكود والتصنيف و... والسعر والتكلفة كنصوص
+      // بعد القراءة (parseForTest يعيد Strings).
+      expect(grid[1][0], 'أرز بسمتي');
+      expect(grid[1][1], 'D-001');
+      expect(grid[1][2], 'بقالة');
+      expect(grid[1][6], '42.5'); // defaultPrice
+      expect(grid[1][7], '31.88'); // lastCost
+      expect(grid[1][8], '6280000000001'); // barcode
+      expect(grid[1][9], '5'); // minStock
+      expect(grid[1][10], 'صنف رئيسي'); // note
+    });
+
+    test('catalogXlsx بالأرقام الصحيحة (عددية في الـ XML، ليست نصية)', () {
+      final bytes = ExportCenterService.catalogXlsx([_item('تمر', 'D-002')]);
+      final archive = arc.ZipDecoder().decodeBytes(bytes);
+      final sheetFile = archive.files.firstWhere(
+        (f) => f.name == 'xl/worksheets/sheet1.xml',
+      );
+      final content = utf8.decode(sheetFile.content as List<int>);
+      // السعر في العمود 7 (G2) والتكلفة (H2) وحد النقص (J2) — كلها
+      // عددية بلا t="s".
+      expect(content, contains('<c r="G2"><v>42.5</v></c>'));
+      expect(content, contains('<c r="H2"><v>31.88</v></c>'));
+      expect(content, contains('<c r="J2"><v>5</v></c>'));
+    });
+
+    test('catalogXlsx بحد نقص صفر يترك الخلية فارغة', () {
+      final item = CatalogItemRecord(
+        key: 'X',
+        name: 'بدون حد',
+        code: 'X',
+        category: '',
+        modelNumber: '',
+        unit: '',
+        saleUnit: '',
+        defaultPrice: 10.0,
+        lastCost: 5.0,
+        barcode: '',
+        minStock: 0, // ← صفر
+        note: '',
+      );
+      final bytes = ExportCenterService.catalogXlsx([item]);
+      final content = utf8.decode(
+        arc.ZipDecoder()
+            .decodeBytes(bytes)
+            .files
+            .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
+            .content as List<int>,
+      );
+      // J2 (حد النقص) غائبة.
+      expect(content, isNot(contains('r="J2"')));
+    });
+
+    test('catalogXls قائمة فارغة تعطي ترويسة فقط', () {
+      final bytes = ExportCenterService.catalogXlsx(const []);
+      final grid = XlsxExportService.parseForTest(bytes);
+      expect(grid.length, 1);
+      expect(grid.first, ExportCenterService.catalogHeader);
+    });
+
+    test('customersXlsx يبني ملفاً صالحاً بالأعمدة', () {
+      final bytes = ExportCenterService.customersXlsx([_customer('عميل آجل')]);
+      expect(bytes, isNotEmpty);
+      final grid = XlsxExportService.parseForTest(bytes);
+      expect(grid.length, 2);
+      expect(grid.first, ExportCenterService.customersHeader);
+      expect(grid[1][0], 'عميل آجل');
+      expect(grid[1][1], '0551234567');
+      expect(grid[1][3], '300000000000003'); // tax number
+      expect(grid[1][5], '30'); // creditDays
+      expect(grid[1][6], '15'); // defaultVat
+    });
+
+    test('customersXlsx بحقول صفرية يتركها فارغة', () {
+      final c = CustomerRecord(name: 'نقدي');
+      final bytes = ExportCenterService.customersXlsx([c]);
+      final content = utf8.decode(
+        arc.ZipDecoder()
+            .decodeBytes(bytes)
+            .files
+            .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
+            .content as List<int>,
+      );
+      // الأعمدة F (creditDays) و G (defaultVat) في الصف 2 غائبتان.
+      expect(content, isNot(contains('r="F2"')));
+      expect(content, isNot(contains('r="G2"')));
+    });
+
+    test('حتمية XLSX: نفس المدخلات تعطي نفس البايتات', () {
+      final items = [_item('أرز', 'D-001'), _item('سكر', 'D-002')];
+      final a = ExportCenterService.catalogXlsx(items);
+      final b = ExportCenterService.catalogXlsx(items);
+      expect(a, equals(b));
+    });
+  });
+
+  group('ExportKind.formats', () {
+    test('الأصناف والعملاء يدعمان CSV وJSON وXLSX', () {
+      expect(ExportKind.catalog.formats, containsAll(['csv', 'json', 'xlsx']));
+      expect(ExportKind.customers.formats, containsAll(['csv', 'json', 'xlsx']));
+    });
+
+    test('المستندات تدعم JSON فقط', () {
+      expect(ExportKind.documents.formats, ['json']);
     });
   });
 }

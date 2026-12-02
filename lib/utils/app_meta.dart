@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — التقرير الذكي الشامل.
-  static const String version = '0.3.29';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — تصدير Excel xlsx.
+  static const String version = '0.3.30';
 
   /// نص وصف قصير.
   static const String tagline =

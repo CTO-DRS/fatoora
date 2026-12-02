@@ -12,6 +12,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 const String _now = '2026-12-02T10:00:00.000';
 
 Future<Database> _openDb(String path) async {
+  // حذف القاعدة أولاً لضمان نظافة كل اختبار بمعزل عن التشغيلات السابقة
+  // (إصلاح هشاشة موثّقة في CHANGELOG البند 1).
+  try {
+    await databaseFactory.deleteDatabase(path);
+  } catch (_) {
+    // تجاهل — قد لا يكون الملف موجوداً.
+  }
   return openDatabase(path, version: 17);
 }
 

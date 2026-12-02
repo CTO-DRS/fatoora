@@ -23,11 +23,20 @@ void main() {
   });
 
   group('migrateToV14 — ربط المصروف بمركز التكلفة', () {
+    /// يفتح قاعدة بإصدار 13 بعد حذف أي ملف سابق لضمان نظافة كل اختبار
+    /// (إصلاح هشاشة موثّقة في CHANGELOG البند 1).
+    Future<Database> openV13(String name) async {
+      final path = '${await databaseFactory.getDatabasesPath()}/$name';
+      try {
+        await databaseFactory.deleteDatabase(path);
+      } catch (_) {
+        // تجاهل — قد لا يكون الملف موجوداً.
+      }
+      return openDatabase(path, version: 13);
+    }
+
     test('العمود يُنشأ وتُحفظ البيانات القديمة', () async {
-      final db = await openDatabase(
-        '${await databaseFactory.getDatabasesPath()}/v14_test_1.db',
-        version: 13,
-      );
+      final db = await openV13('v14_test_1.db');
       await db.execute('''
         CREATE TABLE expenses (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,10 +93,7 @@ void main() {
     });
 
     test('القيمة الجديدة تُكتب وتُقرأ دورة كاملة عبر fromMap', () async {
-      final db = await openDatabase(
-        '${await databaseFactory.getDatabasesPath()}/v14_test_2.db',
-        version: 13,
-      );
+      final db = await openV13('v14_test_2.db');
       await db.execute('''
         CREATE TABLE expenses (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -131,10 +137,7 @@ void main() {
     });
 
     test('التشغيل المتكرر آمن (idempotent)', () async {
-      final db = await openDatabase(
-        '${await databaseFactory.getDatabasesPath()}/v14_test_3.db',
-        version: 13,
-      );
+      final db = await openV13('v14_test_3.db');
       await db.execute('''
         CREATE TABLE expenses (
           id INTEGER PRIMARY KEY AUTOINCREMENT,

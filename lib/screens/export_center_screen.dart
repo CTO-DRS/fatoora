@@ -66,16 +66,34 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final content = await _buildContent(kind, format);
-      if (content == null || content.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text('لا توجد بيانات ${kind.label} للتصدير')),
+      // XLSX يُنتج بايتات مباشرة (ملف ثنائي) لا نصاً، لذا يُعامل بمسار
+      // مستقل عن CSV/JSON النصية.
+      Uint8List bytes;
+      String mimeType;
+      if (format == 'xlsx') {
+        final xlsxBytes = _buildXlsxBytes(kind);
+        if (xlsxBytes == null || xlsxBytes.isEmpty) {
+          messenger.showSnackBar(
+            SnackBar(content: Text('لا توجد بيانات ${kind.label} للتصدير')),
+          );
+          return;
+        }
+        bytes = xlsxBytes;
+        mimeType =
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      } else {
+        final content = await _buildContent(kind, format);
+        if (content == null || content.isEmpty) {
+          messenger.showSnackBar(
+            SnackBar(content: Text('لا توجد بيانات ${kind.label} للتصدير')),
+          );
+          return;
+        }
+        bytes = Uint8List.fromList(
+          ExportCenterService.toBytes(content, format),
         );
-        return;
+        mimeType = format == 'csv' ? 'text/csv' : 'application/json';
       }
-      final bytes = Uint8List.fromList(
-        ExportCenterService.toBytes(content, format),
-      );
       final path = await FileService.saveBytes(
         bytes,
         ExportCenterService.fileName(kind, format, DateTime.now()),
@@ -86,7 +104,7 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
         SnackBar(content: Text('حُفظ الملف في: $path')),
       );
       await Share.shareXFiles([
-        XFile(path, mimeType: format == 'csv' ? 'text/csv' : 'application/json'),
+        XFile(path, mimeType: mimeType),
       ], subject: 'تصدير ${kind.label} — فاتورة');
     } catch (_) {
       messenger.showSnackBar(
@@ -94,6 +112,24 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
       );
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// بناء بايتات XLSX من المصادر الحية. يعيد null لو لا بيانات أو لو
+  /// النوع لا يدعم XLSX (المستندات).
+  Uint8List? _buildXlsxBytes(ExportKind kind) {
+    switch (kind) {
+      case ExportKind.catalog:
+        final items = _catalog ?? const <CatalogItemRecord>[];
+        if (items.isEmpty) return null;
+        return ExportCenterService.catalogXlsx(items);
+      case ExportKind.customers:
+        final customers = _customers ?? const <CustomerRecord>[];
+        if (customers.isEmpty) return null;
+        return ExportCenterService.customersXlsx(customers);
+      case ExportKind.documents:
+        // المستندات لا تُصدَّر XLSX (بياناتها متداخلة لا تُسطَّح بأمان).
+        return null;
     }
   }
 
@@ -146,6 +182,7 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
             hasData: (_catalog?.isNotEmpty ?? false),
             onCsv: () => _export(ExportKind.catalog, 'csv'),
             onJson: () => _export(ExportKind.catalog, 'json'),
+            onXlsx: () => _export(ExportKind.catalog, 'xlsx'),
           ),
           const SizedBox(height: 12),
           _ExportCard(
@@ -159,6 +196,7 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
             hasData: (_customers?.isNotEmpty ?? false),
             onCsv: () => _export(ExportKind.customers, 'csv'),
             onJson: () => _export(ExportKind.customers, 'json'),
+            onXlsx: () => _export(ExportKind.customers, 'xlsx'),
           ),
           const SizedBox(height: 12),
           _ExportCard(
@@ -172,12 +210,15 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
             hasData: docs.isNotEmpty,
             onCsv: null,
             onJson: () => _export(ExportKind.documents, 'json'),
+            onXlsx: null,
           ),
           const SizedBox(height: 16),
           Center(
             child: Text(
               'ملفات CSV تُحفظ بترميز UTF-8 مع BOM وتفتح في Excel مباشرة '
-              'بالعربية السليمة، ومحمية من حقن الصيغ بـ CsvGuard',
+              'بالعربية السليمة، ومحمية من حقن الصيغ بـ CsvGuard. '
+              'ملفات XLSX ملفات Excel حقيقية بخلايا عددية، تُقرأ أيضاً '
+              'من مركز الاستيراد لدورة كاملة',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
@@ -188,7 +229,7 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
   }
 }
 
-/// بطاقة تصدير واحدة: العنوان والعدد وزرا الصيغ.
+/// بطاقة تصدير واحدة: العنوان والعدد وأزرار الصيغ (CSV/XLSX/JSON).
 class _ExportCard extends StatelessWidget {
   const _ExportCard({
     required this.title,
@@ -199,6 +240,7 @@ class _ExportCard extends StatelessWidget {
     required this.hasData,
     required this.onCsv,
     required this.onJson,
+    this.onXlsx,
   });
 
   final String title;
@@ -209,6 +251,7 @@ class _ExportCard extends StatelessWidget {
   final bool hasData;
   final VoidCallback? onCsv;
   final VoidCallback? onJson;
+  final VoidCallback? onXlsx;
 
   @override
   Widget build(BuildContext context) {
@@ -262,11 +305,21 @@ class _ExportCard extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: kExportTeal,
                     ),
+                    onPressed: busy || !hasData || onXlsx == null
+                        ? null
+                        : onXlsx,
+                    icon: const Icon(Icons.grid_on_rounded, size: 18),
+                    label: const Text('Excel (xlsx)'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
                     onPressed: busy || !hasData || onCsv == null
                         ? null
                         : onCsv,
                     icon: const Icon(Icons.table_view_rounded, size: 18),
-                    label: const Text('CSV (Excel)'),
+                    label: const Text('CSV'),
                   ),
                 ),
                 const SizedBox(width: 10),

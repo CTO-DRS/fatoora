@@ -1,18 +1,22 @@
 /// مركز التصدير الشامل (البند 13 — إضافات).
 ///
 /// بناة نقيّة تحوّل بيانات الأعمال (الأصناف والعملاء والمستندات)
-/// إلى CSV متوافق مع Excel وJSON — بلا Flutter ولا ملفات: تعيد
-/// نصوصاً حتمية، والكتابة والمشاركة في الشاشة. كل القيم عبر
-/// `CsvGuard` (حماية من حقن الصيغ)، والـ BOM يُضاف عند التحويل
-/// بايتات ليعرض Excel العربية مباشرة.
+/// إلى CSV متوافق مع Excel وJSON وXLSX (ملف Excel حقيقي) — بلا
+/// Flutter ولا ملفات: تعيد نصوصاً حتمية أو بايتات، والكتابة
+/// والمشاركة في الشاشة. كل القيم النصية عبر `CsvGuard` (حماية من
+/// حقن الصيغ) في CSV، والـ BOM يُضاف عند التحويل بايتات ليعرض
+/// Excel العربية مباشرة. ملفات XLSX تُبنى بـ [XlsxExportService]
+/// نقي Dart عبر archive+xml (موجودتان في pubspec للقراءة والكتابة).
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../models/catalog_item.dart';
 import '../models/customer.dart';
 import '../models/invoice.dart';
 import 'file_service.dart';
+import 'xlsx_export_service.dart';
 
 /// مجموعة التصديرات المتاحة لمركز التصدير.
 enum ExportKind { catalog, customers, documents }
@@ -26,7 +30,15 @@ extension ExportKindX on ExportKind {
   };
 
   /// امتدادات الصيغ المدعومة لهذا التصدير.
-  List<String> get formats => const ['csv', 'json'];
+  ///
+  /// المستندات تدعم JSON فقط (بياناتها متداخلة: رأس + أصناف +
+  /// دفعات لا تُسطَّح في ورقة واحدة بأمان)، والأصناف والعملاء
+  /// يدعمان CSV وJSON وXLSX.
+  List<String> get formats => switch (this) {
+    ExportKind.catalog => const ['csv', 'json', 'xlsx'],
+    ExportKind.customers => const ['csv', 'json', 'xlsx'],
+    ExportKind.documents => const ['json'],
+  };
 }
 
 /// BOM الترميز UTF-8 — يضاف لبداية ملفات CSV ليعرض Excel العربية.
@@ -143,6 +155,52 @@ class ExportCenterService {
             },
         ],
       });
+
+  /// بناء XLSX أصناف الكتالوج (ملف Excel حقيقي بورقة واحدة).
+  ///
+  /// نفس أعمدة CSV لكن بخلايا عددية للسعر والتكلفة وحد النقص (تُعامل
+  /// كأرقام في Excel لا نصوص). يعيد البايتات الجاهزة للحفظ.
+  static Uint8List catalogXlsx(List<CatalogItemRecord> items) =>
+      XlsxExportService.buildSheet(
+        sheetName: 'الأصناف',
+        headers: catalogHeader,
+        rows: [
+          for (final it in items)
+            [
+              it.name,
+              it.code,
+              it.category,
+              it.modelNumber,
+              it.unit,
+              it.saleUnit,
+              it.defaultPrice,
+              it.lastCost,
+              it.barcode,
+              it.minStock == 0 ? null : it.minStock,
+              it.note,
+            ],
+        ],
+      );
+
+  /// بناء XLSX عملاء (ملف Excel حقيقي بورقة واحدة).
+  static Uint8List customersXlsx(List<CustomerRecord> customers) =>
+      XlsxExportService.buildSheet(
+        sheetName: 'العملاء',
+        headers: customersHeader,
+        rows: [
+          for (final c in customers)
+            [
+              c.name,
+              c.phone,
+              c.address,
+              c.taxNumber,
+              c.preferredCurrency,
+              c.creditDays == 0 ? null : c.creditDays,
+              c.defaultVat == 0 ? null : c.defaultVat,
+              c.note,
+            ],
+        ],
+      );
 
   /// اسم ملف مقترح: fatoora_<النوع>_<التاريخ>_<الساعة واللحظة>.<الصيغة> —
   /// اللحظة (دقيقة + ميلي ثانية) تمنع تصادم أسماء تصديرات اليوم نفسه
