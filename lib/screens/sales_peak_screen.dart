@@ -11,10 +11,14 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../intelligence/sales_peak_engine.dart';
 import '../services/invoices_provider.dart';
+import '../services/pdf_service.dart' show PdfTemplateOptions;
+import '../services/sales_peak_pdf_service.dart';
+import '../services/settings_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/ui_kit.dart';
 
@@ -31,6 +35,7 @@ class SalesPeakScreen extends StatefulWidget {
 class _SalesPeakScreenState extends State<SalesPeakScreen> {
   SalesPeakReport? _report;
   bool _loading = true;
+  bool _exporting = false;
 
   @override
   void initState() {
@@ -46,6 +51,35 @@ class _SalesPeakScreenState extends State<SalesPeakScreen> {
         _report = report;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _exportPdf() async {
+    final report = _report;
+    if (report == null) return;
+    setState(() => _exporting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final settings = context.read<SettingsProvider>();
+      final org = settings.org;
+      // خيارات القالب مع الشعار إن وُجد (بدون copyWith — نبنيها مباشرة).
+      final options = PdfTemplateOptions(
+        logoBytes: settings.logoBytes,
+        headerColorInt: 0xFF0F766E, // تيل بدل الافتراضي الزمردي.
+      );
+      final bytes = await SalesPeakPdfService.buildReport(
+        report,
+        org: org,
+        options: options,
+      );
+      final fileName = SalesPeakPdfService.fileName(DateTime.now());
+      await Printing.sharePdf(bytes: bytes, filename: fileName);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر تصدير PDF — حاول مجدداً')),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
@@ -95,7 +129,22 @@ class _SalesPeakScreenState extends State<SalesPeakScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('تحليل ذروة المبيعات')),
+      appBar: AppBar(
+        title: const Text('تحليل ذروة المبيعات'),
+        actions: [
+          IconButton(
+            tooltip: 'تصدير PDF',
+            icon: _exporting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_rounded),
+            onPressed: _exporting ? null : _exportPdf,
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async => _loadReport(),
         child: ListView(
