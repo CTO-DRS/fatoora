@@ -15,13 +15,17 @@ void main() {
       expect(content, contains('widget_today_sales'));
     });
 
-    test('ملف إعدادات الودجت موجود', () {
+    test('ملف إعدادات الودجت موجود وقابل للتحجيم', () {
       final file = File('android/app/src/main/res/xml/fatoora_widget_info.xml');
       expect(file.existsSync(), isTrue, reason: 'ملف إعدادات الودجت غير موجود');
       final content = file.readAsStringSync();
       expect(content, contains('appwidget-provider'));
       expect(content, contains('fatoora_widget'));
       expect(content, contains('home_screen'));
+      // قابل للتحجيم (بند 14 — دفعة 38).
+      expect(content, contains('maxResizeWidth'));
+      expect(content, contains('maxResizeHeight'));
+      expect(content, contains('targetCellWidth'));
     });
 
     test('ملف خلفية الودجت موجود', () {

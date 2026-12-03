@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- إعدادات ودجت الشاشة الرئيسية لتطبيق فاتورة (بند 14). -->
+<!-- إعدادات ودجت الشاشة الرئيسية لتطبيق فاتورة (بند 14).
+     قابل للتحجيم ( minWidth=110 → maxWidth=300, minHeight=110 → maxHeight=300 )
+     لعرض مزيد من البيانات على الودجت الكبيرة. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="110dp"
     android:minHeight="110dp"
+    android:maxResizeWidth="300dp"
+    android:maxResizeHeight="300dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
     android:updatePeriodMillis="86400000"
     android:initialLayout="@layout/fatoora_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:previewImage="@mipmap/ic_launcher"
-    android:description="@string/widget_description" />
+    android:description="@string/widget_description_resizable" />

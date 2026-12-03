@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- تخطيط ودجت عريض لتطبيق فاتورة (بند 14).
+     يُستخدم عندما يكبر الودجت لعرض مزيد من البيانات (محصّل + آجل). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="@drawable/widget_background"
+    android:padding="16dp"
+    android:gravity="center">
+
+    <!-- القسم الأيمن: الأيقونة + العنوان -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingEnd="12dp">
+
+        <ImageView
+            android:id="@+id/widget_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@mipmap/ic_launcher"
+            android:contentDescription="@string/widget_icon_desc"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_title"
+            android:textColor="#0F2A24"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- فاصل -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="#12B886"
+        android:layout_marginEnd="12dp" />
+
+    <!-- القسم الأوسط: ملخص اليوم -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/widget_today_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_today_label"
+            android:textColor="#0F766E"
+            android:textSize="10sp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/widget_today_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--"
+            android:textColor="#0F2A24"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_today_sales"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--"
+            android:textColor="#12B886"
+            android:textSize="12sp"
+            android:layout_marginTop="2dp" />
+    </LinearLayout>
+
+    <!-- فاصل -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="#12B886"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp" />
+
+    <!-- القسم الأيسر: إجراءات سريعة -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="إجراءات"
+            android:textColor="#0F766E"
+            android:textSize="10sp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/widget_action_new"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="فاتورة جديدة"
+            android:textColor="#0F2A24"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:padding="4dp" />
+
+        <TextView
+            android:id="@+id/widget_action_reports"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="التقارير"
+            android:textColor="#0F2A24"
+            android:textSize="11sp"
+            android:padding="4dp" />
+    </LinearLayout>
+
+</LinearLayout>

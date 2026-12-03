@@ -125,7 +125,6 @@ void main() {
     });
 
     test('إبلاغ 3 فواتير (2 ناجحة + 1 فاشلة)', () async {
-      var callCount = 0;
       final service = ZatcaBatchReportingService(
         client: ZatcaReportingClient(
           transport: _MockTransport(
