@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">فاتورة</string>
+    <string name="widget_subtitle">فتح سريع</string>
+    <string name="widget_icon_desc">أيقونة تطبيق فاتورة</string>
+    <string name="widget_description">ودجت سريعة لفتح تطبيق فاتورة من الشاشة الرئيسية</string>
+</resources>
