@@ -2155,3 +2155,49 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1664 ناجح (1661 الأساس + 3 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 38 — اختصارات لوحة مفاتيح لشاشات إضافية (2026-12-03)
+
+ست وعشرون دفعة من بند 14: محرك اختصارات عام يكمّل [PosShortcuts] (الكاشير)
+باختصارات لشاشات المحرر والتقارير والإعدادات.
+
+### محرك اختصارات عام (ملف جديد)
+- `lib/intelligence/general_shortcuts.dart`:
+  - `GeneralShortcutIntent`: enum بـ 16 قصداً (save, print, newDoc, search,
+    toggleSection, export, back, openSettings, delete, addItem, addCustomer,
+    tab1-5) مع `label`/`description` عربية.
+  - `ShortcutScreen`: enum (editor/reports/settings/general) مع `label`.
+  - `GeneralShortcutBinding`: ربط (key, control, shift, intent) مع `matches`
+    و`label` (مثل «Ctrl+S»).
+  - `GeneralShortcutsEngine`:
+    - `bindings`: 15 ربطاً افتراضياً (Ctrl+S/P/N/F/E/B/,/D، Ctrl+Shift+A/C،
+      Ctrl+1-5).
+    - `resolve(key, control, shift)`: يحل تركيبة لقصد (Escape → back بدون
+      modifiers).
+    - `isShortcut`: هل تركيبة معروفة؟
+    - `bindingsFor(screen)`: الروابط المتاحة لشاشة معينة.
+    - `labelForIntent(intent)`: تسمية عرض (مثل «Ctrl+S — حفظ»).
+
+### الإصدار
+- `pubspec.yaml`: 0.3.54+56 → **0.3.55+57**، و`AppMeta.version` ← 0.3.55.
+
+### الاختبارات (37 جديدة، المجموع 1701)
+- `test/general_shortcuts_test.dart`:
+  - GeneralShortcutIntent (3): labels، descriptions، القيم المتوقعة.
+  - ShortcutScreen (2): labels، 4 شاشات.
+  - bindings (3): كل ربط صالح، لا تكرار.
+  - resolve (13): Ctrl+S/P/N/F/E/D، Ctrl+Shift+A/C، Ctrl+1/5، Escape،
+    Escape+Ctrl=null، غير معروف=null، Ctrl+S+Shift=null.
+  - isShortcut (3): معروف، Escape، غير معروف.
+  - bindingsFor (5): editor (save+print+delete)، reports (export+search)،
+    settings (search+toggleSection)، general (tab1-5+openSettings)،
+    كل الشاشات غير فارغة.
+  - labelForIntent (4): save، back، addItem، tab1.
+  - GeneralShortcutBinding.matches (4): تطابق تام، key مختلف، modifier
+    مختلف، label.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1701 ناجح (1664 الأساس + 37 جديدة)، 0 فشل.

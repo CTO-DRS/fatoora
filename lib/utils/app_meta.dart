@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — CI يبني Windows مكتبي.
-  static const String version = '0.3.54';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — اختصارات لوحة مفاتيح لشاشات إضافية.
+  static const String version = '0.3.55';
 
   /// نص وصف قصير.
   static const String tagline =
