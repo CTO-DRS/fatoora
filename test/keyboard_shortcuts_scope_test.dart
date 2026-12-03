@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/intelligence/general_shortcuts.dart';
 import 'package:fatoora/widgets/keyboard_shortcuts_scope.dart';

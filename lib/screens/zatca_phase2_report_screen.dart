@@ -8,12 +8,15 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/invoice.dart';
 import '../services/invoices_provider.dart';
+import '../services/pdf_service.dart' show PdfTemplateOptions;
 import '../services/settings_provider.dart';
+import '../services/zatca_phase2_pdf_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/ui_kit.dart';
 import '../zatca/zatca_phase2_report.dart';
@@ -86,6 +89,29 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
     }
   }
 
+  Future<void> _exportPdf(ZatcaPhase2Report report) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final settings = context.read<SettingsProvider>();
+      final org = settings.org;
+      final options = PdfTemplateOptions(
+        logoBytes: settings.logoBytes,
+        headerColorInt: 0xFF0F766E,
+      );
+      final bytes = await ZatcaPhase2PdfService.buildReport(
+        report,
+        org: org,
+        options: options,
+      );
+      final fileName = ZatcaPhase2PdfService.fileName(DateTime.now());
+      await Printing.sharePdf(bytes: bytes, filename: fileName);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر تصدير PDF — حاول مجدداً')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -126,9 +152,13 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
                     'التقرير النصي',
                   );
                   break;
+                case 'pdf':
+                  _exportPdf(report);
+                  break;
               }
             },
             itemBuilder: (ctx) => [
+              const PopupMenuItem(value: 'pdf', child: Text('تصدير PDF')),
               const PopupMenuItem(value: 'xml', child: Text('نسخ XML')),
               const PopupMenuItem(value: 'csv', child: Text('مشاركة CSV')),
               const PopupMenuItem(value: 'text', child: Text('نسخ التقرير النصي')),
