@@ -1752,3 +1752,51 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1522 ناجح (1511 الأساس + 11 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 28 — مزامنة اختيارية (Supabase + إيميل) (2026-12-03)
+
+سادس عشر دفعة من بند 14 (والبند 10 المؤجل سابقاً): محرك مزامنة اختياري
+يقدم قناتي مزامنة — في التطبيق (Supabase) أو عبر الإيميل (ملف مشفّر).
+التطبيق يعمل بلا إنترنت كاملاً بدونه.
+
+### محرك مزامنة نقي (ملف جديد)
+- `lib/sync/sync_engine.dart`:
+  - `SyncChannel`: enum (supabase/email/none) مع `label`/`description`/
+    `requiresConfig`/`isCloud`.
+  - `SupabaseConfig`: إعدادات (url, anonKey, tableName) مع `isValid`
+    (يتحقق من URL صحيح + مفاتيح غير فارغة).
+  - `EmailSyncSnapshot`: لقطة بيانات للتصدير عبر الإيميل (storeName,
+    generatedAt, payload, checksum). `isValid` يتحقق من تطابق checksum.
+    `toJson`/`fromJson` لل تسلسل (fromJson يتسامح مع التالف → null).
+  - `SyncResult`: نتيجة عملية (success, channel, uploaded, downloaded, error).
+  - `SyncEngine`:
+    - `buildSnapshot`: يبني لقطة من payload + checksum تلقائي.
+    - `computeChecksum`: حساب بسيط (hash + length) بلا crypto package.
+    - `validateSnapshot`/`extractPayload`: تحقق واستخراج آمن.
+    - `validateSupabaseConfig`/`canSyncViaSupabase`: فحص الإعدادات.
+    - `buildMailtoLink`: رابط mailto لتصدير اللقطة بالبريد.
+    - `buildEmailMessage`: نص رسالة بريد للنسخ اليدوي (مع markers
+      BEGIN/END FATOORA SNAPSHOT).
+
+### الإصدار
+- `pubspec.yaml`: 0.3.44+46 → **0.3.45+47**، و`AppMeta.version` ← 0.3.45.
+
+### الاختبارات (31 جديدة، المجموع 1553)
+- `test/sync_engine_test.dart`:
+  - SyncChannel (2): labels/descriptions, requiresConfig/isCloud.
+  - SupabaseConfig.isValid (6): صحيح، url/anonKey/tableName فارغة،
+    url غير صحيح، isInvalid عكس isValid.
+  - computeChecksum (3): حتمي، نصوص مختلفة، يحوي الطول.
+  - buildSnapshot (2): صالح، generatedAt افتراضي.
+  - validateSnapshot (2): صالح، تالف.
+  - extractPayload (2): صالح → payload، تالف → null.
+  - canSyncViaSupabase (3): صالح + null + غير صالح.
+  - toJson/fromJson (4): دورة كاملة، JSON تالف، checksum تالف، فارغ.
+  - buildMailtoLink (3): رابط صحيح، موضوع مخصص، افتراضي يحوي المتجر.
+  - buildEmailMessage (2): يحوي المتجر والتاريخ، يحوي JSON.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1553 ناجح (1522 الأساس + 31 جديدة)، 0 فشل.

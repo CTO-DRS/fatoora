@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — تقارير PDF إضافية (تدفق نقدي + ميزانية + دخل).
-  static const String version = '0.3.44';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — مزامنة اختيارية (Supabase + إيميل).
+  static const String version = '0.3.45';
 
   /// نص وصف قصير.
   static const String tagline =
