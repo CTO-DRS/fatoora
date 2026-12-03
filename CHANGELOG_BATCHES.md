@@ -1853,3 +1853,46 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1578 ناجح (1553 الأساس + 25 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 30 — محرك تحليل أداء الاستعلامات (2026-12-03)
+
+ثامن عشر دفعة من بند 14: محرك تحليل أداء عميق يكتشف الاستعلامات البطيئة
+ويقترح فهارس، مع إحصائيات الجداول وتقديرات الأداء.
+
+### محرك تحليل الأداء (ملف جديد)
+- `lib/database/performance_analyzer.dart`:
+  - `TableStats`: إحصائيات جدول (name, estimatedRows, hasIndex, indexCount).
+    `isLarge` (>1000)، `isHuge` (>10000).
+  - `IndexRecommendation`: توصية فهرس (table, columns, reason, priority, sql).
+  - `IndexPriority`: enum (critical/high/medium/low) مع `label` عربي.
+  - `QueryPattern`: نمط استعلام (table, whereColumns, orderByColumns, frequency).
+    `isFrequent` (>=4).
+  - `PerformanceAnalyzer`:
+    - `analyze(patterns, existingIndexes)`: يحلل الأنماط ويقترح فهارس
+      للأعمدة غير المغطاة. الأولوية حسب التكرار. لا تكرار في التوصيات.
+      رتب بالأولوية (حرج أولاً).
+    - `_isCovered`: هل الفهرس يغطي بادئة أعمدة الاستعلام؟
+    - `computeStats(tableSizes, indexCounts)`: إحصائيات مرتبة تنازلياً.
+    - `buildReport`: تقرير عربي (إحصائيات + توصيات + SQL).
+    - `estimateQueryTime(rows, hasIndex)`: تقدير زمني (O(log N) مع فهرس،
+      O(N) بدونه).
+    - `expectedImprovement(rows)`: نسبة التحسن المتوقعة.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.46+48 → **0.3.47+49**، و`AppMeta.version` ← 0.3.47.
+
+### الاختبارات (23 جديدة، المجموع 1601)
+- `test/performance_analyzer_test.dart`:
+  - IndexPriority (1): labels.
+  - analyze (10): لا توصيات للمغطى، حرج/عالٍ/متوسط/منخفض، ترتيب،
+    بادئة مغطاة، بادئة غير مغطاة، ORDER BY، لا تكرار.
+  - computeStats (4): مرتب، isLarge، isHuge، hasIndex.
+  - buildReport (2): فارغ، بتوصيات.
+  - estimateQueryTime (3): 0 صف، مع/بلا فهرس، 1 صف.
+  - expectedImprovement (3): 1 صف، 10000، يزيد مع الحجم.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1601 ناجح (1578 الأساس + 23 جديدة)، 0 فشل.
