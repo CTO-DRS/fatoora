@@ -269,7 +269,10 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: AppTheme.light,
-          darkTheme: AppTheme.darkWith(theme.darkProfile),
+          darkTheme: AppTheme.darkWith(
+            theme.darkProfile,
+            highContrast: theme.highContrast,
+          ),
           themeMode: theme.mode,
           // تطبيق مقياس الخط من إعدادات الوصول (بند 14 — دفعة 23).
           builder: (context, child) {

@@ -84,7 +84,8 @@ class AppTheme {
   ///
   /// [profile] اختياري لضبط مستوى التباين (منخفض/متوسط/عالي). إن لم
   /// يُمرَّ، يستخدم المتوسط (الافتراضي التاريخي).
-  static ThemeData darkWith(DarkThemeProfile? profile) {
+  /// [highContrast] اختياري لتفعيل تباين أعلى (حدود أقوى + نص أوضح).
+  static ThemeData darkWith(DarkThemeProfile? profile, {bool highContrast = false}) {
     final p = profile ?? DarkThemeTuner.profileFor(DarkContrastLevel.medium);
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
@@ -95,13 +96,14 @@ class AppTheme {
       onSurface: p.onSurface,
       surfaceContainerHighest: p.surfaceContainerHighest,
     );
-    return _base(scheme, Brightness.dark, profile: p);
+    return _base(scheme, Brightness.dark, profile: p, highContrast: highContrast);
   }
 
   static ThemeData _base(
     ColorScheme scheme,
     Brightness brightness, {
     DarkThemeProfile? profile,
+    bool highContrast = false,
   }) {
     final isDark = brightness == Brightness.dark;
     final radius = BorderRadius.circular(14);
@@ -110,7 +112,9 @@ class AppTheme {
         ? profile.scaffoldBg
         : (isDark ? scaffoldDark : scaffoldBg);
     // شفافية الحدود: من profile للوضع الداكن، أو 0.6 افتراضياً.
-    final borderAlpha = isDark && profile != null ? profile.borderAlpha : 0.6;
+    // التباين العالي يضاعف شفافية الحدود لحدود أوضح.
+    var borderAlpha = isDark && profile != null ? profile.borderAlpha : 0.6;
+    if (highContrast) borderAlpha = (borderAlpha * 1.5).clamp(0.0, 1.0);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
