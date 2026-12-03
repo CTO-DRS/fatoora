@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — سياسة قفل ذكية ومسح ذاكرة.
-  static const String version = '0.3.41';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — مساعد ذكي بسياق محادثة.
+  static const String version = '0.3.42';
 
   /// نص وصف قصير.
   static const String tagline =

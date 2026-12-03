@@ -1612,3 +1612,53 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1444 ناجح (1404 الأساس + 40 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 25 — مساعد ذكي بسياق محادثة (2026-12-03)
+
+ثالث عشر دفعة من بند 14: محرك سياق محادثة يحسّن فهم الأوامر العربية
+المتعددة المتتابعة. يعمل كطبقة فوق [ArabicInvoiceParser] — يحلل الأمر
+الحالي في ضوء السياق السابق، فيفهم «كررها» أو «أضف 5 سكر» بلا إعادة
+ذكر العميل.
+
+### محرك سياق نقي (ملف جديد)
+- `lib/intelligence/conversation_context_engine.dart`:
+  - `ConversationContextKind`: enum (empty, lastInvoice, lastClient,
+    lastPayment, lastQuery).
+  - `ConversationContext`: سياق محفوظ (kind, clientName, invoiceNumber,
+    lastAmount, timestamp). `isEmpty`/`hasContext`.
+  - `CommandReference`: نوع مرجع الأمر (explicit, repeatLast,
+    appendToLast, queryLast, modifyLast, none).
+  - `ContextualCommand`: نتيجة التحليل مع السياق (intent, reference,
+    resolvedClient, contextUsed).
+  - `ConversationContextEngine`:
+    - `detectReference(input)`: يكتشف نوع المرجع (كررها، أضف...، كم
+      الإجمالي، غيّر...).
+    - `resolve(input, intent, context)`: يحل الأمر في ضوء السياق —
+      resolvedClient من السياق إن لم يُذكر في الأمر.
+    - `buildContextFrom(command)`: يبني سياقاً جديداً من أمر محلول
+      (lastInvoice / lastPayment / lastClient / empty).
+    - `detectTimeReference(input)`: يكتشف السياق الزمني (اليوم، أمس،
+      الأسبوع الماضي، الشهر الماضي) → Duration. تطبيع الهمزات (أ↔ا).
+  - سيناريوهات محادثة: فاتورة → كررها → كم الإجمالي، دفعة → كررها،
+    فاتورة → أضف 5 سكر.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.41+43 → **0.3.42+44**، و`AppMeta.version` ← 0.3.42.
+
+### الاختبارات (32 جديدة، المجموع 1476)
+- `test/conversation_context_engine_test.dart`:
+  - ConversationContext (2): isEmpty/hasContext.
+  - detectReference (12): explicit, repeatLast (3), appendToLast (2),
+    queryLast (2), modifyLast (2), none, نص فارغ.
+  - resolve (4): explicit لا يستخدم، كررها مع/بلا سياق، explicit يحترم الأمر.
+  - buildContextFrom (4): createInvoice, recordPayment, عميل, empty.
+  - detectTimeReference (7): اليوم, الآن, أمس, البارحة, الأسبوع/الشهر الماضي,
+    لا مرجع.
+  - سيناريوهات محادثة (3): فاتورة→كررها→كم الإجمالي، دفعة→كررها،
+    فاتورة→أضف.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1476 ناجح (1444 الأساس + 32 جديدة)، 0 فشل.
