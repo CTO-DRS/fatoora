@@ -1965,3 +1965,44 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - CI: يُتحقق عند الدفع.
+
+---
+
+## الدفعة 33 — تقارير ضريبية ZATCA مرحلة 2 (2026-12-03)
+
+واحدة وعشرون دفعة من بند 14: محرك تقارير ZATCA مرحلة 2 يبني تقارير XML
+وCSV ونصي للفواتير المختومة مع حالاتها (reported/cleared/cancelled).
+
+### محرك تقارير ZATCA مرحلة 2 (ملف جديد)
+- `lib/zatca/zatca_phase2_report.dart`:
+  - `ZatcaInvoiceStatus`: enum (reported/cleared/cancelled/stampedLocal/
+    failed) مع `label` عربي و`xmlTag` (REPORTED/CANCELLED...).
+  - `ZatcaReportRow`: صف فاتورة (docNumber, docType, date, client, vat,
+    totalWithVat, vatAmount, currency, status, invoiceHash, qr).
+  - `ZatcaPhase2Report`: تقرير كامل (seller, period, rows) مع ملخصات
+    (reportedCount, clearedCount, cancelledCount, totalVatCollected,
+    totalSales — يستثني الملغاة).
+  - `ZatcaPhase2ReportEngine`:
+    - `buildRow(doc, {status, invoiceHash, qr})`: يبني صف من مستند.
+    - `build({sellerName, sellerVat, fromDate, toDate, rows})`: يبني تقرير.
+    - `toXml(report)`: XML متوافق مع متطلبات ZATCA (هرب المحارف الخاصة).
+    - `toCsv(report)`: CSV للتصدير للمحاسب (هرب الفواصل والاقتباسات).
+    - `toTextReport(report)`: تقرير نصي عربي للعرض.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.49+51 → **0.3.50+52**، و`AppMeta.version` ← 0.3.50.
+
+### الاختبارات (17 جديدة، المجموع 1628)
+- `test/zatca_phase2_report_test.dart`:
+  - ZatcaInvoiceStatus (3): labels، xmlTags، القيم المتوقعة.
+  - buildRow (2): من مستند، حالة مخصصة.
+  - build (4): تقرير صحيح، totalVatCollected يستثني الملغاة،
+    totalSales يستثني الملغاة، isEmpty.
+  - toXml (3): بيانات، هرب المحارف، قائمة فارغة.
+  - toCsv (2): ترويسة + بيانات، هرب الفواصل.
+  - toTextReport (2): ملخص، قائمة فارغة.
+  - حتمية (1): نفس المدخلات = نفس XML.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1628 ناجح (1611 الأساس + 17 جديدة)، 0 فشل.
