@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — خدمة الخلص (Clearance) لفواتير B2C.
-  static const String version = '0.3.71';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — زر خلص ZATCA في الشاشة.
+  static const String version = '0.3.72';
 
   /// نص وصف قصير.
   static const String tagline =

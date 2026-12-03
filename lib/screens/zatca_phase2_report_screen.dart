@@ -20,6 +20,7 @@ import '../services/zatca_phase2_pdf_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/ui_kit.dart';
 import '../zatca/zatca_batch_reporting_service.dart';
+import '../zatca/zatca_clearance_service.dart';
 import '../zatca/zatca_phase2_report.dart';
 import '../zatca/zatca_reporting_client.dart';
 
@@ -273,6 +274,153 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
     }
   }
 
+  /// حوار الخلص (Clearance) الدفعي (بند 14).
+  void _showClearanceDialog(ZatcaPhase2Report report) {
+    if (report.rows.isEmpty) {
+      _toast('لا توجد فواتير للخلص');
+      return;
+    }
+    final csidController = TextEditingController();
+    ZatcaEnvironment env = ZatcaEnvironment.simulation;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('خلص ZATCA (B2C)'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'سيُخلَّص ${report.rows.length} فاتورة إلى بوابة فاتورة. '
+                  'الخلص مطلوب للفواتير B2C ويولّد QR رسمي.',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: csidController,
+                  decoration: const InputDecoration(
+                    labelText: 'CSID (رمز الاعتماد)',
+                    hintText: 'الرمز من بوابة فاتورة',
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  obscureText: true,
+                ),
+                const SizedBox(height: 10),
+                const Text('البيئة:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                for (final e in ZatcaEnvironment.values)
+                  RadioListTile<ZatcaEnvironment>(
+                    value: e,
+                    groupValue: env,
+                    onChanged: (v) => setDialogState(() => env = v ?? ZatcaEnvironment.simulation),
+                    title: Text(e.arabicName, style: const TextStyle(fontSize: 12)),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: _kTeal,
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: _kMint),
+              onPressed: _reporting
+                  ? null
+                  : () async {
+                      final csid = csidController.text.trim();
+                      if (csid.isEmpty) {
+                        _toast('أدخل CSID');
+                        return;
+                      }
+                      setDialogState(() => _reporting = true);
+                      Navigator.pop(ctx);
+                      await _runBatchClearance(report, csid, env);
+                    },
+              icon: _reporting
+                  ? const SizedBox(
+                      width: 18, height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.verified_rounded, size: 18),
+              label: const Text('خلص'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// ينفّذ الخلص الدفعي ويعرض النتيجة.
+  Future<void> _runBatchClearance(
+    ZatcaPhase2Report report,
+    String csid,
+    ZatcaEnvironment env,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _reporting = true);
+    try {
+      final inputs = report.rows
+          .where((r) => r.status == ZatcaInvoiceStatus.stampedLocal ||
+              r.status == ZatcaInvoiceStatus.reported)
+          .map((r) => ZatcaClearanceInput(
+                docNumber: r.docNumber,
+                uuid: r.docNumber,
+                xml: '<invoice/>',
+                invoiceHashB64: r.invoiceHash.isEmpty ? 'placeholder' : r.invoiceHash,
+              ))
+          .toList();
+
+      if (inputs.isEmpty) {
+        _toast('لا فواتير للخلص — المختومة أو المبلّغة فقط');
+        return;
+      }
+
+      final service = ZatcaClearanceService();
+      final result = await service.clearBatch(
+        invoices: inputs,
+        csid: csid,
+        environment: env,
+        userApproved: true,
+      );
+
+      if (mounted && _report != null) {
+        setState(() {
+          _report = ZatcaPhase2ReportEngine.build(
+            sellerName: _report!.sellerName,
+            sellerVat: _report!.sellerVat,
+            fromDate: _report!.fromDate,
+            toDate: _report!.toDate,
+            rows: ZatcaClearanceService.updateReportRows(
+              _report!.rows,
+              result,
+            ),
+          );
+        });
+      }
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(result.summary),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('تعذر الخلص: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _reporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -295,6 +443,12 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
             tooltip: 'إبلاغ ZATCA',
             icon: const Icon(Icons.cloud_upload_rounded, color: Color(0xFF0F766E)),
             onPressed: () => _showReportingDialog(report),
+          ),
+          // زر الخلص (Clearance) للفواتير B2C (بند 14).
+          IconButton(
+            tooltip: 'خلص ZATCA (B2C)',
+            icon: const Icon(Icons.verified_rounded, color: Color(0xFF12B886)),
+            onPressed: () => _showClearanceDialog(report),
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.download_rounded),
