@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — فلترة شاشة المساعدة حسب الشاشة.
-  static const String version = '0.3.65';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — إبلاغ ZATCA دفعي بـ CSID.
+  static const String version = '0.3.66';
 
   /// نص وصف قصير.
   static const String tagline =
