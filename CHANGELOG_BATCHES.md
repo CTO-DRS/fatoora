@@ -2124,3 +2124,34 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - CI: يُتحقق عند الدفع.
+
+---
+
+## الدفعة 37 — توسيع CI ليشمل Windows مكتبي (2026-12-03)
+
+خمس وعشرون دفعة من بند 14: إضافة job بناء Windows لـ workflow المكتبي.
+CI الآن يبني التطبيق على كل المنصات المكتبية الثلاث.
+
+### توسيع workflow المكتبي
+- `.github/workflows/build_desktop.yml`: إضافة `build-windows` job:
+  - `runs-on: windows-latest`.
+  - `flutter config --enable-windows-desktop`.
+  - `flutter create --platforms=windows` لتوليد المجلد.
+  - `flutter analyze` + `flutter test` قبل البناء.
+  - `flutter build windows --release`.
+  - رفع artifact `fatoora-windows-x64`.
+  - ربط بالإصدار عند الـ tags (`fatoora.exe`).
+- CI الآن يبني: Linux (ubuntu) + macOS + Windows — كل المنصات المكتبية الثلاث.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.53+55 → **0.3.54+56**، و`AppMeta.version` ← 0.3.54.
+
+### الاختبارات (3 جديدة، المجموع 1664)
+- `test/build_desktop_workflow_test.dart`: إضافة اختبارات للتحقق من:
+  - job بناء Windows (windows-latest، enable-windows-desktop، أمر البناء).
+  - رفع artifact + ربط بالإصدار (fatoora.exe).
+  - كل المنصات الثلاث مغطاة (Linux + macOS + Windows).
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1664 ناجح (1661 الأساس + 3 جديدة)، 0 فشل.

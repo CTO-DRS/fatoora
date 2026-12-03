@@ -109,3 +109,49 @@ jobs:
         with:
           files: |
             build/macos/Build/Products/Release/fatoora.app
+
+  # ---------- Windows ----------
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Prepare project (regenerate platform folders)
+        run: flutter create --platforms=windows --org com.fatoora --project-name fatoora .
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build Windows app
+        run: flutter build windows --release
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatoora-windows-x64
+          path: build/windows/x64/runner/Release/
+
+      - name: Attach Windows app to release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/windows/x64/runner/Release/fatoora.exe

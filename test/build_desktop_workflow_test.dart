@@ -62,5 +62,26 @@ void main() {
       expect(content, contains('permissions:'));
       expect(content, contains('contents: write'));
     });
+
+    test('يحتوي على job لبناء Windows', () {
+      expect(content, contains('build-windows'));
+      expect(content, contains('runs-on: windows-latest'));
+      expect(content, contains('--enable-windows-desktop'));
+      expect(content, contains('flutter build windows --release'));
+    });
+
+    test('Windows: رفع artifact وربط بالإصدار', () {
+      expect(content, contains('fatoora-windows-x64'));
+      expect(content, contains('fatoora.exe'));
+    });
+
+    test('كل المنصات الثلاث (Linux + macOS + Windows) مغطاة', () {
+      expect(content, contains('build-linux'));
+      expect(content, contains('build-macos'));
+      expect(content, contains('build-windows'));
+      expect(content, contains('ubuntu-latest'));
+      expect(content, contains('macos-latest'));
+      expect(content, contains('windows-latest'));
+    });
   });
 }
