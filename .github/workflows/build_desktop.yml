@@ -109,6 +109,8 @@ jobs:
         with:
           files: |
             build/macos/Build/Products/Release/fatoora.app
+          draft: false
+          prerelease: false
 
   # ---------- Windows ----------
   build-windows:

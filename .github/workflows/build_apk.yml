@@ -88,8 +88,36 @@ jobs:
           name: fatoora-app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Generate release notes (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        id: notes
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          cat > release_notes.md << 'NOTES_EOF'
+          ## تطبيق فاتورة — ${{ env.TAG }}
+
+          ### التنزيلات
+          - **APK (Android)**: `app-release.apk`
+
+          ### الميزات
+          - يعمل على Android + Windows + Linux + macOS
+          - فواتير وعروض أسعار ومشتريات ومخزون
+          - ZATCA مرحلة 2 (ختم + إبلاغ)
+          - ودجت Android منزلية قابلة للتحجيم
+          - اختصارات لوحة مفاتيح + وصول (ScreenReader + خطوط)
+          - CI يبني كل المنصات
+
+          ---
+          **المطور:** رشيد الحداد
+          NOTES_EOF
+
       - name: Attach APK to release (on tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: build/app/outputs/flutter-apk/app-release.apk
+          body_path: release_notes.md
+          draft: false
+          prerelease: false
+          generate_release_notes: true
