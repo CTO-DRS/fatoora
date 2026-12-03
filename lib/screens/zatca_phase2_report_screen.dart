@@ -35,6 +35,8 @@ class ZatcaPhase2ReportScreen extends StatefulWidget {
 class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
   ZatcaPhase2Report? _report;
   bool _loading = true;
+  DateTime _fromDate = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _toDate = DateTime.now();
 
   @override
   void initState() {
@@ -49,17 +51,19 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
     for (final doc in docs) {
       if (doc.docType != DocType.invoice) continue;
       if (doc.isDraft || doc.docStatus == DocStatus.cancelled) continue;
+      // فلترة زمنية: من inclusive، إلى inclusive (نهاية اليوم).
+      if (doc.date.isBefore(_fromDate)) continue;
+      if (doc.date.isAfter(DateTime(_toDate.year, _toDate.month, _toDate.day, 23, 59, 59))) continue;
       rows.add(ZatcaPhase2ReportEngine.buildRow(
         doc,
         status: ZatcaInvoiceStatus.stampedLocal,
       ));
     }
-    final now = DateTime.now();
     final report = ZatcaPhase2ReportEngine.build(
       sellerName: settings.org.name.isEmpty ? 'متجر بدون اسم' : settings.org.name,
       sellerVat: settings.org.vatNumber,
-      fromDate: DateTime(now.year, now.month, 1).toIso8601String().substring(0, 10),
-      toDate: now.toIso8601String().substring(0, 10),
+      fromDate: _fromDate.toIso8601String().substring(0, 10),
+      toDate: _toDate.toIso8601String().substring(0, 10),
       rows: rows,
     );
     if (mounted) {
@@ -169,6 +173,32 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // بطاقة اختيار الفترة المخصصة.
+          _PeriodSelectorCard(
+            fromDate: _fromDate,
+            toDate: _toDate,
+            onFromChanged: (d) {
+              setState(() {
+                _fromDate = d;
+                if (!_fromDate.isBefore(_toDate)) {
+                  _toDate = _fromDate;
+                }
+                _loading = true;
+              });
+              _buildReport();
+            },
+            onToChanged: (d) {
+              setState(() {
+                _toDate = d;
+                if (!_toDate.isAfter(_fromDate)) {
+                  _fromDate = _toDate;
+                }
+                _loading = true;
+              });
+              _buildReport();
+            },
+          ),
+          const SizedBox(height: 14),
           _SellerCard(report: report),
           const SizedBox(height: 14),
           const SectionHeader(title: 'الملخص', icon: Icons.summarize_rounded),
@@ -187,6 +217,121 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
               ),
           const SizedBox(height: 16),
         ],
+      ),
+    );
+  }
+}
+
+/// بطاقة اختيار الفترة المخصصة لتقرير ZATCA.
+class _PeriodSelectorCard extends StatelessWidget {
+  const _PeriodSelectorCard({
+    required this.fromDate,
+    required this.toDate,
+    required this.onFromChanged,
+    required this.onToChanged,
+  });
+
+  final DateTime fromDate;
+  final DateTime toDate;
+  final ValueChanged<DateTime> onFromChanged;
+  final ValueChanged<DateTime> onToChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Expanded(
+              child: _dateTile(
+                context,
+                label: 'من تاريخ',
+                date: fromDate,
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: fromDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) onFromChanged(picked);
+                },
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Text('—'),
+            ),
+            Expanded(
+              child: _dateTile(
+                context,
+                label: 'إلى تاريخ',
+                date: toDate,
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: toDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) onToChanged(picked);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dateTile(
+    BuildContext context, {
+    required String label,
+    required DateTime date,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: _kMint.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _kMint.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(Icons.calendar_today_rounded, size: 14, color: _kTeal),
+                const SizedBox(width: 6),
+                Text(
+                  '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: Color(0xFF0F2A24),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
