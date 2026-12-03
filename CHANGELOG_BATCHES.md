@@ -1935,3 +1935,33 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1611 ناجح (1601 الأساس + 10 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 32 — تكامل واجهة المزامنة في الإعدادات (2026-12-03)
+
+عشرون دفعة من بند 14: إضافة قسم «المزامنة الاختيارية» لشاشة الإعدادات
+يوفر واجهة لاختيار قناة المزامنة (Supabase أو البريد) وتكوينها.
+
+### تكامل واجهة المزامنة
+- `lib/screens/settings_screen.dart`:
+  - إضافة `SettingsSection.sync` للـ enum مع `title`/`description`/`icon`/
+    `requiredPermission` (manageBackup).
+  - استيراد `SyncEngine` و`SupabaseConfig` و`EmailSyncSnapshot`.
+  - إضافة `_SyncSettingsSection` widget (StatefulWidget):
+    - **اختيار القناة**: RadioListTile لكل قناة (supabase/email/none)
+      مع label وdescription.
+    - **إعدادات Supabase**: حقول URL + Anon Key + اسم الجدول + زر
+      «تحقق من الإعدادات» (يستخدم `SyncEngine.validateSupabaseConfig`).
+    - **تصدير عبر البريد**: حقل عنوان البريد + زر «بناء اللقطة وإرسالها»
+      يبني `EmailSyncSnapshot` من البيانات ويعرض نص رسالة البريد للنسخ.
+    - **لا مزامنة**: شرح أن التطبيق يعمل بلا إنترنت كاملاً.
+  - حوار `_showEmailDialog`: يعرض رسالة البريد الكاملة للنسخ مع
+    markers BEGIN/END FATOORA SNAPSHOT.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.48+50 → **0.3.49+51**، و`AppMeta.version` ← 0.3.49.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- CI: يُتحقق عند الدفع.
