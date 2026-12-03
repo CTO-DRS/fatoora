@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — مزامنة اختيارية (Supabase + إيميل).
-  static const String version = '0.3.45';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — سيناريوهات تدريب موسّعة + قوالب أنشطة.
+  static const String version = '0.3.46';
 
   /// نص وصف قصير.
   static const String tagline =

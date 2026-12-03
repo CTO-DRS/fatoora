@@ -1800,3 +1800,56 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1553 ناجح (1522 الأساس + 31 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 29 — سيناريوهات تدريب موسّعة + قوالب أنشطة جديدة (2026-12-03)
+
+سابع عشر دفعة من بند 14: توسيع وضع التدريب بسيناريوهات جديدة (مبيعات
+موسمية، عملاء VIP، مخزون منخفض، عملات متعددة، شامل) + إضافة 5 قوالب
+أنشطة جديدة (صيدلية، إلكترونيات، ملابس، مخبز، قرطاسية).
+
+### قوالب أنشطة جديدة
+- `lib/commerce/business_templates.dart`: إضافة 5 قوالب جديدة لـ
+  `kBusinessTemplates` (من 5 إلى 10 قوالب):
+  - **صيدلية ومستلزمات طبية** (7 أصناف).
+  - **إلكترونيات وقطع** (7 أصناف).
+  - **ملابس وأقمشة** (7 أصناف).
+  - **مخبز وحلويات** (6 أصناف).
+  - **قرطاسية ومكتبة** (7 أصناف).
+
+### مولّد سيناريوهات تدريب (ملف جديد)
+- `lib/commerce/training_scenario_builder.dart`:
+  - `TrainingScenario`: enum (seasonal/vipClients/lowStock/multiCurrency/
+    comprehensive) مع `label`/`description` عربية.
+  - `TrainingScenarioSpec`: مواصفة (scenario, docCount, clientCount, itemCount).
+  - `TrainingScenarioBuilder`:
+    - `specFor(scenario)`: مواصفات كل سيناريو (seasonal=20/8/6،
+      vipClients=15/5/8، lowStock=8/6/10، multiCurrency=12/6/5،
+      comprehensive=30/10/12).
+    - `clientsFor`: عملاء السيناريو (VIP، موسمي، نقدي...).
+    - `currenciesFor`: عملات السيناريو (multiCurrency=6 عملات).
+    - `itemsFor`: أصناف السيناريو (حرج، فاخر، متعدد...).
+    - `buildDoc(scenario, index)`: يبني فاتورة تجريبية حتمية — بادئة
+      T-SCENARIO-NNNN، عملاء/أصناف/عملات متناوبة، كميات حسب السيناريو
+      (كبيرة للموسم)، مدفوع جزئي لبعض الفواتير.
+    - `buildDocs(scenario)`: قائمة فواتير كاملة للسيناريو.
+  - حتمية كاملة: نفس السيناريو + نفس المرجع الزمني = نفس الفواتير.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.45+47 → **0.3.46+48**، و`AppMeta.version` ← 0.3.46.
+
+### الاختبارات (25 جديدة، المجموع 1578)
+- `test/training_scenario_builder_test.dart`:
+  - الأسماء والأوصاف (3): label، description، 5 سيناريوهات.
+  - specFor (4): seasonal، vipClients، comprehensive، كل المواصفات.
+  - clientsFor (3): seasonal، vipClients، comprehensive.
+  - currenciesFor (3): multiCurrency، seasonal، comprehensive.
+  - itemsFor (2): seasonal، lowStock.
+  - buildDoc (6): صالحة، كميات كبيرة seasonal، كميات صغيرة vip،
+    عملات متعددة، مدفوع جزئي، prefix مخصص.
+  - buildDocs (4): العدد المتوقع، كل صالحة، حتمية، comprehensive 30.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1578 ناجح (1553 الأساس + 25 جديدة)، 0 فشل.

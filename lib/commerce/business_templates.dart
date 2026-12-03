@@ -75,6 +75,70 @@ const List<BusinessTemplate> kBusinessTemplates = <BusinessTemplate>[
       TemplateItem('دهان', 'جالون'),
     ],
   ),
+  BusinessTemplate(
+    id: 'pharmacy',
+    title: 'صيدلية ومستلزمات طبية',
+    items: [
+      TemplateItem('مسكن ألم', 'علبة'),
+      TemplateItem('مضاد حيوي', 'علبة'),
+      TemplateItem('فيتامينات', 'علبة'),
+      TemplateItem('معدات ضغط', 'جهاز'),
+      TemplateItem('كمامات طبية', 'علبة'),
+      TemplateItem('معقم يدين', 'عبوة'),
+      TemplateItem('ضمادات', 'علبة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'electronics',
+    title: 'إلكترونيات وقطع',
+    items: [
+      TemplateItem('هاتف ذكي', 'جهاز'),
+      TemplateItem('شاحن', 'قطعة'),
+      TemplateItem('سماعة بلوتوث', 'قطعة'),
+      TemplateItem('كابل USB', 'قطعة'),
+      TemplateItem('باور بانك', 'جهاز'),
+      TemplateItem('ذاكرة فلاش', 'قطعة'),
+      TemplateItem('حافظة هاتف', 'قطعة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'clothing',
+    title: 'ملابس وأقمشة',
+    items: [
+      TemplateItem('قميص رجالي', 'حبة'),
+      TemplateItem('ثوب نسائي', 'حبة'),
+      TemplateItem('بنطال', 'حبة'),
+      TemplateItem('طقم أطفال', 'طقم'),
+      TemplateItem('شال', 'حبة'),
+      TemplateItem('حذاء', 'زوج'),
+      TemplateItem('حجاب', 'حبة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'bakery',
+    title: 'مخبز وحلويات',
+    items: [
+      TemplateItem('خبر فرنسي', 'رغيف'),
+      TemplateItem('كعك', 'حبة'),
+      TemplateItem('كيك', 'قالب'),
+      TemplateItem('معمول', 'علبة'),
+      TemplateItem('بقسماط', 'علبة'),
+      TemplateItem('فطائر', 'حبة'),
+    ],
+  ),
+  BusinessTemplate(
+    id: 'stationery',
+    title: 'قرطاسية ومكتبة',
+    items: [
+      TemplateItem('دفتر', 'دفتر'),
+      TemplateItem('قلم جاف', 'علبة'),
+      TemplateItem('ورق A4', 'رزمة'),
+      TemplateItem('مجلد', 'حبة'),
+      TemplateItem('حبر طابعة', 'عبوة'),
+      TemplateItem('مسطرة', 'حبة'),
+      TemplateItem('مقص', 'حبة'),
+    ],
+  ),
 ];
 
 /// أسماء القالب غير الموجودة في الكتالوج (مقارنة بلا حساسية للحالة).
