@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — ودجت Android بملخص اليوم.
-  static const String version = '0.3.61';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — شاشة مساعدة اختصارات.
+  static const String version = '0.3.62';
 
   /// نص وصف قصير.
   static const String tagline =

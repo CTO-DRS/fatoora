@@ -35,6 +35,7 @@ import '../widgets/common.dart';
 import '../widgets/currency_picker.dart';
 import 'zatca_phase2_report_screen.dart';
 import 'zatca_settings_panel.dart';
+import 'shortcuts_help_screen.dart';
 
 enum SettingsSection {
   business,
@@ -2105,6 +2106,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _SyncSettingsSection(),
           const SizedBox(height: 16),
         ],
+        // بطاقة مساعدة الاختصارات (تظهر في كل الأقسام).
+        _ShortcutsHelpCard(),
+        const SizedBox(height: 16),
         if (widget.initialSection == SettingsSection.about) ...[
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -2176,6 +2180,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: section == null
           ? _buildOverview(context)
           : _buildSectionContent(context),
+    );
+  }
+}
+
+/// بطاقة مساعدة الاختصارات — تفتح شاشة شاملة لكل الاختصارات.
+class _ShortcutsHelpCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(Icons.keyboard_rounded, color: const Color(0xFF0F766E), size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'اختصارات لوحة المفاتيح',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  Text(
+                    'عرض كل اختصارات المحرر والتقارير والكاشير والعامة.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ShortcutsHelpScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('عرض'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
