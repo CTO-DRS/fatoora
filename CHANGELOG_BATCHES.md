@@ -2201,3 +2201,41 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1701 ناجح (1664 الأساس + 37 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 39 — تكامل اختصارات لوحة المفاتيح في الشاشات (2026-12-03)
+
+سبع وعشرون دفعة من بند 14: تطبيق `GeneralShortcutsEngine` فعلياً في شاشة
+التقارير + ودجت `KeyboardShortcutsScope` قابل لإعادة الاستخدام.
+
+### ودجت wrapper جديد (ملف جديد)
+- `lib/widgets/keyboard_shortcuts_scope.dart`:
+  - `KeyboardShortcutsScope`: StatefulWidget يلف أي شاشة بـ `HardwareKeyboard`
+    handler، يحوّل الأحداث إلى `GeneralShortcutIntent` ويستدعي `onIntent`.
+    يقبل `screen` اختيارياً لتصفية الاختصارات المتاحة.
+  - `ShortcutsHelpDialog`: حوار مساعدة يعرض اختصارات شاشة معينة ببطاقات
+    مفاتيح نعناعية + Esc لكل شاشة.
+  - `buildShortcutsHelpButton`: زر مساعدة قابل لإعادة الاستخدام.
+
+### التكامل في شاشة التقارير
+- `lib/screens/reports_screen.dart`:
+  - `HardwareKeyboard.instance.addHandler(_handleShortcut)` في `initState`.
+  - `_handleShortcut`: يحل التركيبة ويتحقق أنها متاحة لشاشة التقارير.
+  - `_runShortcut`: ينفذ القصد (back → maybePop، export → _exportCustomPeriod،
+    print → SnackBar توجيه).
+  - زر مساعدة الاختصارات في AppBar.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.55+57 → **0.3.56+58**، و`AppMeta.version` ← 0.3.56.
+
+### الاختبارات (4 جديدة، المجموع 1705)
+- `test/keyboard_shortcuts_scope_test.dart`:
+  - KeyboardShortcutsScope يبني الابن.
+  - ShortcutsHelpDialog يحوي العنوان و Esc و زر حسناً.
+  - لكل شاشة اختصاراتها (4 شاشات).
+  - buildShortcutsHelpButton يبني زر لوحة المفاتيح.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1705 ناجح (1701 الأساس + 4 جديدة)، 0 فشل.

@@ -4,6 +4,9 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../intelligence/general_shortcuts.dart';
+import '../widgets/keyboard_shortcuts_scope.dart';
+
 import '../services/pdf_service.dart' show PdfTemplateOptions;
 import '../services/custom_period_pdf_service.dart';
 import '../services/smart_report_pdf_service.dart';
@@ -89,6 +92,57 @@ class _ReportsScreenState extends State<ReportsScreen> {
     super.initState();
     _refreshTrialBalance(PeriodRange.all);
     _refreshStatements(PeriodRange.all);
+    HardwareKeyboard.instance.addHandler(_handleShortcut);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleShortcut);
+    super.dispose();
+  }
+
+  /// معالج اختصارات لوحة المفاتيح لشاشة التقارير (بند 14).
+  bool _handleShortcut(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final ctrl = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    final intent = GeneralShortcutsEngine.resolve(
+      event.logicalKey,
+      ctrl,
+      shift,
+    );
+    if (intent == null) return false;
+    // تحقق أن القصد متاح لشاشة التقارير.
+    final available = GeneralShortcutsEngine.bindingsFor(ShortcutScreen.reports);
+    final isAvailable = available.any((b) => b.intent == intent) ||
+        intent == GeneralShortcutIntent.back;
+    if (!isAvailable) return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runShortcut(intent));
+    return true;
+  }
+
+  void _runShortcut(GeneralShortcutIntent intent) {
+    if (!mounted) return;
+    switch (intent) {
+      case GeneralShortcutIntent.back:
+        Navigator.of(context).maybePop();
+        break;
+      case GeneralShortcutIntent.export:
+        // تصدير تقرير الفترة المخصص.
+        _exportCustomPeriod();
+        break;
+      case GeneralShortcutIntent.search:
+        // التمرير لأعلى للبحث (لا حقل بحث صريح هنا — نتركه للوحة القيادة).
+        break;
+      case GeneralShortcutIntent.print:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('استخدم زر «تصدير PDF» في القسم المطلوب')),
+        );
+        break;
+      default:
+        break;
+    }
   }
 
   /// تحميل حركات الدفتر للقوائم المالية — نفس فاصل النطاق الشامل (من، إلى].
@@ -225,6 +279,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: const Text('التقارير المحاسبية'),
           backgroundColor: scheme.surface,
           foregroundColor: scheme.onSurface,
+          actions: [
+            buildShortcutsHelpButton(context, ShortcutScreen.reports),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
