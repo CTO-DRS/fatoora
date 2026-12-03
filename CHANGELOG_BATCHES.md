@@ -1565,3 +1565,50 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1404 ناجح (1368 الأساس + 36 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 24 — سياسة قفل ذكية ومسح ذاكرة (2026-12-03)
+
+ثاني عشر دفعة من بند 14: محرك سياسة قفل ذكي يوفر مهلاً قابلة للضبط
+(فوري/1د/5د/15د/30د/يدوي)، قفل فوري عند تبديل التطبيق، مسح الحافظة
+تلقائياً، وتتبع محاولات PIN الفاشلة بتأخير تصاعدي.
+
+### محرك سياسة نقي (ملف جديد)
+- `lib/security/security_policy_engine.dart`:
+  - `AutoLockTimeout`: enum بـ 6 مهلات مع `duration`/`label`/`description`/
+    `locksInstantly`/`hasAutoLock`.
+  - `FailedPinPolicy`: نتيجة تقييم المحاولات الفاشلة (attempts,
+    requiredDelay, shouldLockout).
+  - `SecurityPolicyEngine`:
+    - `evaluateFailedAttempts(attempts, {maxAttempts})`: تأخير تصاعدي
+      (5 محاولات → 1د، 7 → 5د، 10 → 15د، 15 → 60د). أدنى تأخير دقيقة
+      عند تجاوز الحد.
+    - `shouldClearClipboard`: هل يجب مسح الحافظة بعد 30 ثانية؟
+    - `shouldLock`: قفل فوري عند appSwitched + immediate، أو بعد المهلة.
+    - `timeUntilLock`: الوقت المتبقي قبل القفل (null لـ never).
+    - `securityScore`: نسبة أمان 0..1 (immediate=1.0, never=0.0).
+    - `recommend`: توصية بناءً على البيانات المالية والجهاز المشترك.
+  - ثوابت: `defaultMaxAttempts=5`، `defaultClipboardClearDelay=30ث`،
+    `escalatingDelays` بـ 4 مستويات.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.40+42 → **0.3.41+43**، و`AppMeta.version` ← 0.3.41.
+
+### الاختبارات (40 جديدة، المجموع 1444)
+- `test/security_policy_engine_test.dart`:
+  - AutoLockTimeout (11): labels، descriptions، durations، locksInstantly،
+    hasAutoLock.
+  - evaluateFailedAttempts (7): أقل من الحد، عند الحد، 7/10/15/20 محاولة،
+    حد مخصص.
+  - shouldClearClipboard (4): بعد/قبل/عند المهلة، مهلة مخصصة.
+  - shouldLock (6): immediate+switched، immediate بدون، 5د+3د، 5د+6د،
+    never، oneMinute+switched.
+  - timeUntilLock (3): never=null، متبقي، صفر.
+  - securityScore (3): immediate=1، never=0، تصاعدي.
+  - recommend (4): مشترك، مالية+شخصي، لا مالية+شخصي، مشترك يقدم.
+  - ثوابت (3): maxAttempts، clipboardDelay، escalatingDelays.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1444 ناجح (1404 الأساس + 40 جديدة)، 0 فشل.
