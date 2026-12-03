@@ -2006,3 +2006,49 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1628 ناجح (1611 الأساس + 17 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 34 — تحسينات وصول (ScreenReader + أحجام خطوط) (2026-12-03)
+
+اثنتان وعشرون دفعة من بند 14: محرك تحسينات وصول شامل يوفر أحجام خطوط
+قابلة للضبط، تسميات قارئ الشاشة، تباين عالٍ، وتقليل الحركة.
+
+### محرك الوصول (ملف جديد)
+- `lib/utils/accessibility_engine.dart`:
+  - `FontSizeLevel`: enum (extraSmall/small/normal/large/extraLarge) مع
+    `scale` (0.85/0.92/1.0/1.15/1.3)، `label`/`description`/`iconKey`.
+  - `AccessibilitySettings`: إعدادات كاملة (fontSizeLevel, highContrast,
+    reduceMotion, screenReaderLabels). `defaults`، `textScaler`، `scale`،
+    `isLargeText`، `copyWith`.
+  - `AccessibilityEngine`:
+    - `buildScreenReaderLabel`: تسمية قارئ شاشة (label + action + hint).
+    - `buildIconButtonLabel`: تسمية لأيقونة بلا نص (action + context).
+    - `buildCardLabel`: تسمية لبطاقة (title + subtitle + amount).
+    - `scaleFor`, `needsLargerTouchTargets`, `touchTargetSize` (48/52/56dp),
+      `iconScaleFor` (0.9-1.25).
+    - `transitionDuration`: Duration.zero عند تقليل الحركة.
+    - `disableDecorativeAnimations`.
+    - `recommend({isDesktop, isOlderUser})`: توصية ذكية (كبير في السن →
+      خط كبير + تباين عالٍ + تقليل حركة).
+
+### الإصدار
+- `pubspec.yaml`: 0.3.50+52 → **0.3.51+53**، و`AppMeta.version` ← 0.3.51.
+
+### الاختبارات (33 جديدة، المجموع 1661)
+- `test/accessibility_engine_test.dart`:
+  - FontSizeLevel (4): scale، labels، descriptions، ترتيب تصاعدي.
+  - AccessibilitySettings (5): defaults، scale، isLargeText، copyWith.
+  - buildScreenReaderLabel (5): بسيط، بإجراء، بتلميح، كامل، فارغ.
+  - buildIconButtonLabel (2): إجراء فقط، مع سياق.
+  - buildCardLabel (3): عنوان، مع وصف، مع مبلغ.
+  - scale و touch targets (4): scaleFor، needsLargerTouchTargets،
+    touchTargetSize يزيد، 48 للعادي.
+  - iconScaleFor (3): 1.0 للعادي، يزيد مع الخط، يقل للصغير.
+  - transitionDuration (2): عادي، صفر مع تقليل الحركة.
+  - disableDecorativeAnimations (2).
+  - recommend (3): كبير في السن، مكتبي، افتراضي.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1661 ناجح (1628 الأساس + 33 جديدة)، 0 فشل.
