@@ -33,6 +33,7 @@ import '../utils/app_meta.dart';
 import '../utils/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/currency_picker.dart';
+import 'zatca_phase2_report_screen.dart';
 import 'zatca_settings_panel.dart';
 
 enum SettingsSection {
@@ -871,6 +872,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'بوسوم 1-9)، والإبلاغ الاختياري لبوابة فاتورة بموافقة صريحة '
                 'لكل فاتورة. الاسم والرقم الضريبي يُقرآن من الملف التجاري.',
             child: const ZatcaSettingsPanel(),
+          ),
+          const SizedBox(height: 16),
+          _Section(
+            title: 'تقرير ZATCA مرحلة 2',
+            subtitle:
+                'عرض وتصدير تقرير الفواتير المختومة بحالاتها (مُبلّغ/مُخلّص/ملغى) '
+                'وصيغ XML و CSV للمحاسب.',
+            child: Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Icon(Icons.assessment_rounded, color: const Color(0xFF0F766E), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'تقرير الفواتير المختومة',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                          Text(
+                            'ملخص ضريبي + تفاصيل كل فاتورة + تصدير XML/CSV.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F766E),
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ZatcaPhase2ReportScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: const Text('فتح'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
         if (widget.initialSection == SettingsSection.business) ...[

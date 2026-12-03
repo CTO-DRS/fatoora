@@ -1,0 +1,476 @@
+/// شاشة تقرير ZATCA مرحلة 2 للعرض والتصدير (البند 14).
+///
+/// تعرض تقرير [ZatcaPhase2Report] بملخصه وتفاصيل فواتيره، مع أزرار
+/// تصدير XML و CSV و نصي. تُبنى من قائمة المستندات المختومة.
+///
+/// ألوان النعناعي #12B886 والتيل #0F766E بلا ذهبي.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../models/invoice.dart';
+import '../services/invoices_provider.dart';
+import '../services/settings_provider.dart';
+import '../utils/formatters.dart';
+import '../widgets/ui_kit.dart';
+import '../zatca/zatca_phase2_report.dart';
+
+const Color _kMint = Color(0xFF12B886);
+const Color _kTeal = Color(0xFF0F766E);
+
+class ZatcaPhase2ReportScreen extends StatefulWidget {
+  const ZatcaPhase2ReportScreen({super.key});
+
+  @override
+  State<ZatcaPhase2ReportScreen> createState() =>
+      _ZatcaPhase2ReportScreenState();
+}
+
+class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
+  ZatcaPhase2Report? _report;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _buildReport();
+  }
+
+  void _buildReport() {
+    final docs = context.read<InvoicesProvider>().allInvoices;
+    final settings = context.read<SettingsProvider>();
+    final rows = <ZatcaReportRow>[];
+    for (final doc in docs) {
+      if (doc.docType != DocType.invoice) continue;
+      if (doc.isDraft || doc.docStatus == DocStatus.cancelled) continue;
+      rows.add(ZatcaPhase2ReportEngine.buildRow(
+        doc,
+        status: ZatcaInvoiceStatus.stampedLocal,
+      ));
+    }
+    final now = DateTime.now();
+    final report = ZatcaPhase2ReportEngine.build(
+      sellerName: settings.org.name.isEmpty ? 'متجر بدون اسم' : settings.org.name,
+      sellerVat: settings.org.vatNumber,
+      fromDate: DateTime(now.year, now.month, 1).toIso8601String().substring(0, 10),
+      toDate: now.toIso8601String().substring(0, 10),
+      rows: rows,
+    );
+    if (mounted) {
+      setState(() {
+        _report = report;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _copyToClipboard(String text, String label) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم نسخ $label')),
+    );
+  }
+
+  Future<void> _shareText(String text, String filename) async {
+    try {
+      await Share.share(text, subject: filename);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر المشاركة')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final report = _report;
+    if (report == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('تقرير ZATCA مرحلة 2')),
+        body: const Center(child: Text('لا يمكن بناء التقرير')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('تقرير ZATCA مرحلة 2'),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.download_rounded),
+            tooltip: 'تصدير',
+            onSelected: (value) {
+              switch (value) {
+                case 'xml':
+                  _copyToClipboard(
+                    ZatcaPhase2ReportEngine.toXml(report),
+                    'XML',
+                  );
+                  break;
+                case 'csv':
+                  _shareText(
+                    ZatcaPhase2ReportEngine.toCsv(report),
+                    'zatca_phase2_report.csv',
+                  );
+                  break;
+                case 'text':
+                  _copyToClipboard(
+                    ZatcaPhase2ReportEngine.toTextReport(report),
+                    'التقرير النصي',
+                  );
+                  break;
+              }
+            },
+            itemBuilder: (ctx) => [
+              const PopupMenuItem(value: 'xml', child: Text('نسخ XML')),
+              const PopupMenuItem(value: 'csv', child: Text('مشاركة CSV')),
+              const PopupMenuItem(value: 'text', child: Text('نسخ التقرير النصي')),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _SellerCard(report: report),
+          const SizedBox(height: 14),
+          const SectionHeader(title: 'الملخص', icon: Icons.summarize_rounded),
+          const SizedBox(height: 10),
+          _SummaryCard(report: report),
+          const SizedBox(height: 14),
+          const SectionHeader(title: 'الفواتير', icon: Icons.receipt_long_rounded),
+          const SizedBox(height: 10),
+          if (report.rows.isEmpty)
+            _EmptyCard(message: 'لا توجد فواتير مختومة في هذه الفترة.')
+          else
+            for (var i = 0; i < report.rows.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _InvoiceRowCard(row: report.rows[i], index: i + 1),
+              ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+}
+
+class _SellerCard extends StatelessWidget {
+  const _SellerCard({required this.report});
+  final ZatcaPhase2Report report;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.store_rounded, color: _kTeal, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    report.sellerName,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'الرقم الضريبي: ${report.sellerVat.isEmpty ? "غير محدد" : report.sellerVat}',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'الفترة: ${report.fromDate} — ${report.toDate}',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.report});
+  final ZatcaPhase2Report report;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                _StatTile(
+                  label: 'الفواتير',
+                  value: '${report.rows.length}',
+                  icon: Icons.receipt_long_rounded,
+                ),
+                _StatTile(
+                  label: 'مُبلّغ عنها',
+                  value: '${report.reportedCount}',
+                  icon: Icons.check_circle_outline_rounded,
+                ),
+                _StatTile(
+                  label: 'مُخلّصة',
+                  value: '${report.clearedCount}',
+                  icon: Icons.verified_rounded,
+                ),
+                _StatTile(
+                  label: 'ملغاة',
+                  value: '${report.cancelledCount}',
+                  icon: Icons.cancel_outlined,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _StatTile(
+                  label: 'إجمالي الضريبة',
+                  value: fmtMoney(report.totalVatCollected),
+                  icon: Icons.percent_rounded,
+                  emphasized: true,
+                ),
+                _StatTile(
+                  label: 'إجمالي المبيعات',
+                  value: fmtMoney(report.totalSales),
+                  icon: Icons.payments_rounded,
+                  emphasized: true,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsetsDirectional.only(end: 6),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: emphasized ? _kMint.withValues(alpha: 0.1) : scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+          borderRadius: BorderRadius.circular(8),
+          border: emphasized ? Border.all(color: _kMint.withValues(alpha: 0.4)) : null,
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 16, color: _kTeal),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: scheme.onSurface,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InvoiceRowCard extends StatelessWidget {
+  const _InvoiceRowCard({required this.row, required this.index});
+  final ZatcaReportRow row;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final statusColor = _statusColor(row.status);
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: Text(
+                  '$index',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: statusColor,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.docNumber,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    '${row.clientName} — ${row.dateIso.substring(0, 10)}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${fmtMoney(row.totalWithVat)} ${row.currency}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                Text(
+                  'ضريبة: ${fmtMoney(row.vatAmount)}',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                row.status.label,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  color: statusColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _statusColor(ZatcaInvoiceStatus s) {
+    switch (s) {
+      case ZatcaInvoiceStatus.reported:
+        return _kTeal;
+      case ZatcaInvoiceStatus.cleared:
+        return _kMint;
+      case ZatcaInvoiceStatus.cancelled:
+        return Colors.red.shade700;
+      case ZatcaInvoiceStatus.stampedLocal:
+        return Colors.orange.shade700;
+      case ZatcaInvoiceStatus.failed:
+        return Colors.red.shade900;
+    }
+  }
+}
+
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Icon(Icons.inbox_rounded, size: 48, color: scheme.onSurfaceVariant.withValues(alpha: 0.4)),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
