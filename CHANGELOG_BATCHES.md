@@ -1896,3 +1896,42 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1601 ناجح (1578 الأساس + 23 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 31 — توسيع CI ليشمل بناء Linux/macOS مكتبي (2026-12-03)
+
+تاسع عشر دفعة من بند 14: إضافة workflow جديد يبني التطبيق على Linux
+وmacOS بجانب Android. CI الآن يغطي كل المنصات المكتوبة.
+
+### workflow جديد (ملف جديد)
+- `.github/workflows/build_desktop.yml`:
+  - **job `build-linux`** (ubuntu-latest):
+    - تثبيت تبعيات GTK + ninja + clang + cmake.
+    - `flutter config --enable-linux-desktop`.
+    - `flutter create --platforms=linux` لتوليد المجلد.
+    - `flutter analyze` + `flutter test` قبل البناء.
+    - `flutter build linux --release`.
+    - رفع artifact `fatoora-linux-x64`.
+    - ربط بالإصدار عند الـ tags.
+  - **job `build-macos`** (macos-latest):
+    - `flutter config --enable-macos-desktop`.
+    - `flutter create --platforms=macos` لتوليد المجلد.
+    - `flutter analyze` + `flutter test` قبل البناء.
+    - `flutter build macos --release`.
+    - رفع artifact `fatoora-macos`.
+    - ربط بالإصدار عند الـ tags.
+  - يُشغّل على push/PR/dispatch. permissions: contents: write.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.47+49 → **0.3.48+50**، و`AppMeta.version` ← 0.3.48.
+
+### الاختبارات (10 جديدة، المجموع 1611)
+- `test/build_desktop_workflow_test.dart`: التحقق من بنية الـ workflow —
+  وجود الملف، job بناء Linux (تبعيات GTK/ninja، أمر البناء)، job بناء
+  macOS، تفعيل desktop، توليد المجلدات، analyze+test قبل البناء، رفع
+  artifacts، ربط بالإصدارات، التشغيل على push/PR/dispatch، permissions.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1611 ناجح (1601 الأساس + 10 جديدة)، 0 فشل.
