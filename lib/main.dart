@@ -271,6 +271,15 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
           theme: AppTheme.light,
           darkTheme: AppTheme.darkWith(theme.darkProfile),
           themeMode: theme.mode,
+          // تطبيق مقياس الخط من إعدادات الوصول (بند 14 — دفعة 23).
+          builder: (context, child) {
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: theme.textScaler,
+              ),
+              child: child!,
+            );
+          },
           home: _locked ? _LockScreen(onUnlock: _unlock) : const _StartupHome(),
         );
       },

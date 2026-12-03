@@ -2052,3 +2052,45 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1661 ناجح (1628 الأساس + 33 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 35 — تكامل محرك الوصول في الواجهة (2026-12-03)
+
+ثلاث وعشرون دفعة من بند 14: تطبيق أحجام الخطوط فعلياً عبر MediaQuery +
+بطاقة إعدادات الوصول في شاشة الإعدادات.
+
+### توسيع ThemeProvider بإعدادات الوصول
+- `lib/services/theme_provider.dart`:
+  - حقول جديدة: `_fontSizeLevel`, `_highContrast`, `_reduceMotion`,
+    `_screenReaderLabels` (مفاتيح SharedPreferences: `a11yFontSize` إلخ).
+  - getters: `fontSizeLevel`, `highContrast`, `reduceMotion`,
+    `screenReaderLabels`, `accessibilitySettings`, `fontScale`, `textScaler`,
+    `isLargeText`.
+  - setters: `setFontSizeLevel`, `setHighContrast`, `setReduceMotion`,
+    `setScreenReaderLabels`, `resetAccessibility` (كلها تحفظ بين الجلسات).
+  - `load()` يحمّل إعدادات الوصول المحفوظة.
+
+### تطبيق مقياس الخط فعلياً
+- `lib/main.dart`: `MaterialApp.builder` يطبّق `MediaQuery.copyWith(
+  textScaler: theme.textScaler)` — كل النصوص في التطبيق تتكبر/تصغر حسب
+  الإعداد المختار.
+
+### بطاقة إعدادات الوصول في الإعدادات
+- `lib/screens/settings_screen.dart`:
+  - `_AccessibilitySettingsCard`: بطاقة في قسم المظهر تعرض:
+    - **حجم الخط**: رقائق اختيار لـ 5 مستويات (صغير جداً → كبير جداً)
+      مع معاينة الحجم فعلياً (`fontSize: 12 * level.scale`).
+    - **تباين عالٍ**: SwitchListTile.
+    - **تقليل الحركة**: SwitchListTile.
+    - **تسميات قارئ الشاشة**: SwitchListTile.
+    - زر **إعادة الضبط** للافتراضي.
+  - `_FontSizeChip`: رقيقة اختيار بحجم خط متغير (معاينة حية).
+  - ألوان النعناعي #12B886 والتيل #0F766E.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.51+53 → **0.3.52+54**، و`AppMeta.version` ← 0.3.52.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- CI: يُتحقق عند الدفع.
