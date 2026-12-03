@@ -3,5 +3,8 @@
     <string name="widget_title">فاتورة</string>
     <string name="widget_subtitle">فتح سريع</string>
     <string name="widget_icon_desc">أيقونة تطبيق فاتورة</string>
-    <string name="widget_description">ودجت سريعة لفتح تطبيق فاتورة من الشاشة الرئيسية</string>
+    <string name="widget_description">ودجت سريعة لفتح تطبيق فاتورة من الشاشة الرئيسية مع ملخص اليوم</string>
+    <string name="widget_today_label">اليوم</string>
+    <string name="widget_today_count_format">%1$d فاتورة</string>
+    <string name="widget_today_sales_format">%1$s ر.س</string>
 </resources>

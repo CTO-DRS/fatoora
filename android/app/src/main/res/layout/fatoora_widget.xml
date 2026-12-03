@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- تخطيط ودجت الشاشة الرئيسية لتطبيق فاتورة (بند 14).
-     زر بسيط يفتح التطبيق عند النقر بهوية النعناعي/التيل. -->
+     يعرض ملخص اليوم (عدد الفواتير + المبيعات) ويفتح التطبيق عند النقر. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,11 +11,11 @@
 
     <ImageView
         android:id="@+id/widget_icon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:src="@mipmap/ic_launcher"
         android:contentDescription="@string/widget_icon_desc"
-        android:layout_marginBottom="6dp" />
+        android:layout_marginBottom="4dp" />
 
     <TextView
         android:id="@+id/widget_title"
@@ -23,16 +23,36 @@
         android:layout_height="wrap_content"
         android:text="@string/widget_title"
         android:textColor="#0F2A24"
-        android:textSize="14sp"
+        android:textSize="13sp"
         android:textStyle="bold"
+        android:layout_marginBottom="6dp" />
+
+    <!-- ملخص اليوم -->
+    <TextView
+        android:id="@+id/widget_today_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_today_label"
+        android:textColor="#0F766E"
+        android:textSize="10sp"
         android:layout_marginBottom="2dp" />
 
     <TextView
-        android:id="@+id/widget_subtitle"
+        android:id="@+id/widget_today_count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/widget_subtitle"
-        android:textColor="#0F766E"
-        android:textSize="11sp" />
+        android:text="--"
+        android:textColor="#0F2A24"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_today_sales"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="--"
+        android:textColor="#12B886"
+        android:textSize="11sp"
+        android:layout_marginTop="2dp" />
 
 </LinearLayout>

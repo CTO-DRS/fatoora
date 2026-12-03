@@ -11,7 +11,8 @@ void main() {
       expect(content, contains('LinearLayout'));
       expect(content, contains('widget_icon'));
       expect(content, contains('widget_title'));
-      expect(content, contains('widget_subtitle'));
+      expect(content, contains('widget_today_count'));
+      expect(content, contains('widget_today_sales'));
     });
 
     test('ملف إعدادات الودجت موجود', () {
