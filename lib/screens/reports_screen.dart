@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/pdf_service.dart' show PdfTemplateOptions;
+import '../services/custom_period_pdf_service.dart';
 import '../services/smart_report_pdf_service.dart';
 
 import '../accounting/financial_statements.dart';
@@ -67,6 +68,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
   PeriodRange _range = PeriodRange.thisMonth;
   PeriodRange _vatRange = PeriodRange.thisMonth;
   String? _statementCustomer;
+
+  // ---------- تقرير فترة مخصص (بند 14) ----------
+  DateTime _customFrom = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _customTo = DateTime(DateTime.now().year, DateTime.now().month + 1, 1);
+  bool _exportingCustom = false;
 
   // ---------- ميزان المراجعة (جديد 2.1.1) ----------
   PeriodRange _tbRange = PeriodRange.all;
@@ -494,6 +500,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     cur,
                   ),
                 ),
+            const SizedBox(height: 8),
+
+            // ---------- تقرير فترة مخصص (بند 14) ----------
+            SectionHeader(
+              title: 'تقرير فترة مخصص',
+              icon: Icons.date_range_rounded,
+            ),
+            const SizedBox(height: 10),
+            _buildCustomPeriodCard(context),
             const SizedBox(height: 8),
 
             // ---------- تقرير ضريبة القيمة المضافة (تصدير للمحاسب) ----------
@@ -1478,6 +1493,193 @@ class _ReportsScreenState extends State<ReportsScreen> {
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  // ---------- تقرير فترة مخصص (بند 14) ----------
+
+  Widget _buildCustomPeriodCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.event_note_rounded, color: const Color(0xFF0F766E), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'حدّد فترة زمنية مخصصة وصدّر تقرير PDF بهوية متجرك',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _dateTile(
+                    context,
+                    label: 'من تاريخ',
+                    date: _customFrom,
+                    onTap: () => _pickDate(isFrom: true),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('—'),
+                ),
+                Expanded(
+                  child: _dateTile(
+                    context,
+                    label: 'إلى تاريخ',
+                    date: _customTo,
+                    onTap: () => _pickDate(isFrom: false),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F766E),
+                ),
+                onPressed: _exportingCustom ? null : _exportCustomPeriod,
+                icon: _exportingCustom
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                label: const Text('تصدير PDF'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dateTile(
+    BuildContext context, {
+    required String label,
+    required DateTime date,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF12B886).withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: const Color(0xFF12B886).withValues(alpha: 0.3),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(
+                  Icons.calendar_today_rounded,
+                  size: 14,
+                  color: const Color(0xFF0F766E),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: Color(0xFF0F2A24),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDate({required bool isFrom}) async {
+    final initial = isFrom ? _customFrom : _customTo;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() {
+      if (isFrom) {
+        _customFrom = picked;
+        // ضمان أن «من» قبل «إلى».
+        if (!_customFrom.isBefore(_customTo)) {
+          _customTo = DateTime(_customFrom.year, _customFrom.month, _customFrom.day + 1);
+        }
+      } else {
+        _customTo = picked;
+        if (!_customTo.isAfter(_customFrom)) {
+          _customFrom = DateTime(_customTo.year, _customTo.month, _customTo.day - 1);
+        }
+      }
+    });
+  }
+
+  Future<void> _exportCustomPeriod() async {
+    setState(() => _exportingCustom = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final docs = context.read<InvoicesProvider>().allInvoices;
+      final settings = context.read<SettingsProvider>();
+      final org = settings.org;
+      final options = PdfTemplateOptions(
+        logoBytes: settings.logoBytes,
+        headerColorInt: 0xFF0F766E,
+      );
+      final bytes = await CustomPeriodPdfService.buildReport(
+        docs,
+        from: _customFrom,
+        to: _customTo,
+        org: org,
+        options: options,
+      );
+      final fileName = CustomPeriodPdfService.fileName(_customFrom, _customTo);
+      await Printing.sharePdf(bytes: bytes, filename: fileName);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر تصدير PDF — حاول مجدداً')),
+      );
+    } finally {
+      if (mounted) setState(() => _exportingCustom = false);
+    }
   }
 
   /// بيانات الرسم: حصص الشرائح بألوانها.
