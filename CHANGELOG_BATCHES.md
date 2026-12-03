@@ -1521,3 +1521,47 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1368 ناجح (1356 الأساس + 12 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 23 — ودجت اختصارات سريعة قابلة للتخصيص (2026-12-03)
+
+حادي عشر دفعة من بند 14: محرك اختصارات سريعة قابلة للتخصيص يسمح للمستخدم
+بإضافة وحذف وترتيب اختصاراته في الشريط السريع بالشاشة الرئيسية.
+
+### محرك نقي (ملف جديد)
+- `lib/intelligence/quick_shortcuts_engine.dart`:
+  - `QuickShortcutId`: enum بـ 10 اختصارات (newInvoice, newQuotation,
+    pos, scanInvoice, reports, expenses, commandCenter, inventory,
+    customers, salesPeak) مع `label` و`description` عربية لكل منها.
+  - `QuickShortcutsEngine`:
+    - `defaultShortcuts`: 4 اختصارات افتراضية (فاتورة، كاشير، مسح، تقارير).
+    - `maxVisible` = 6، `minVisible` = 0.
+    - `isValid`: لا تكرار، ضمن الحدود.
+    - `add`/`remove`: إضافة وحذف آمنة (تحترم الحد، لا تكرار).
+    - `moveUp`/`moveDown`: إعادة ترتيب.
+    - `resetToDefault`: إعادة للافتراضي (قائمة غير قابلة للتعديل).
+    - `availableToAdd`: الاختصارات غير الموجودة (للعرض في حوار الإضافة).
+    - `fromIndices`/`toIndices`: تسلسل للفهارس للحفظ في التفضيلات
+      (تسامح مع الفهارس خارج النطاق — يُتخطى).
+
+### الإصدار
+- `pubspec.yaml`: 0.3.39+41 → **0.3.40+42**، و`AppMeta.version` ← 0.3.40.
+
+### الاختبارات (36 جديدة، المجموع 1404)
+- `test/quick_shortcuts_engine_test.dart`:
+  - الأسماء والأوصاف (4): label، description، القيم المتوقعة، لا تكرار.
+  - defaultShortcuts (3): العدد، البداية، الصلاحية.
+  - isValid (5): فارغة، ضمن الحد، بالحد الأقصى، تتجاوز الحد، تكرار.
+  - add (3): جديد، موجود، عند الحد.
+  - remove (3): موجود، غير موجود، من فارغة.
+  - moveUp/moveDown (5): للأعلى، للعنصر الأول، للأسفل، للأخير، غير موجود.
+  - resetToDefault (2): الافتراضي، غير قابل للتعديل.
+  - availableToAdd (3): غير موجود، فارغة، كاملة.
+  - fromIndices/toIndices (5): دورة كاملة، فارغة، فهرس خارج النطاق،
+    سالب، حتمية.
+  - حدود (3): maxVisible، minVisible، allAvailable.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1404 ناجح (1368 الأساس + 36 جديدة)، 0 فشل.
