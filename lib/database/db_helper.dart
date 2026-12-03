@@ -107,11 +107,15 @@ class DbHelper {
     }
   }
 
-  /// Windows لا يملك تنفيذ sqflite الأصلي؛ يستخدم FFI لهذا الهدف فقط.
-  /// لا يتغير مسار Android ولا مصنع قاعدة البيانات الخاص بإضافته.
+  /// الأجهزة المكتبية (Windows/Linux/macOS) لا تملك تنفيذ sqflite الأصلي؛
+  /// تستخدم FFI. لا يتغير مسار Android/iOS ولا مصنع قاعدة البيانات الخاص
+  /// بإضافته. منذ بند 14: يدعم Linux وmacOS بجانب Windows.
   static void _configureWindowsDatabaseFactory() {
-    if (defaultTargetPlatform != TargetPlatform.windows ||
-        _windowsDatabaseFactoryInitialized) {
+    // كشف المنصة المكتبية الموحد (Windows + Linux + macOS).
+    final isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+    if (!isDesktop || _windowsDatabaseFactoryInitialized) {
       return;
     }
     sqflite_ffi.sqfliteFfiInit();
@@ -120,7 +124,11 @@ class DbHelper {
   }
 
   static Future<String> _databasePath() async {
-    if (defaultTargetPlatform == TargetPlatform.windows) {
+    // الأجهزة المكتبية تستخدم مجلد دعم التطبيق (مستقل عن منصة sqflite).
+    final isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+    if (isDesktop) {
       final supportDirectory = await getApplicationSupportDirectory();
       final databaseDirectory = Directory(
         p.join(supportDirectory.path, 'databases'),

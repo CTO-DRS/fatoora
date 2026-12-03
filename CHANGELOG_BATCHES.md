@@ -1662,3 +1662,56 @@
 ### التحقق
 - `flutter analyze`: نظيف (0 مسألة).
 - `flutter test`: 1476 ناجح (1444 الأساس + 32 جديدة)، 0 فشل.
+
+---
+
+## الدفعة 26 — دعم Linux وmacOS للمكتبيات (2026-12-03)
+
+رابع عشر دفعة من بند 14: توسيع دعم الأجهزة المكتبية ليشمل Linux وmacOS
+بجانب Windows. التطبيق الآن يعمل على كل الأجهزة المكتبية الشائعة.
+
+### كاشف المنصة (ملف جديد)
+- `lib/utils/platform_detector.dart`:
+  - `PlatformDetector`: كشف موحد للمنصات. getters ساكنة للمنصة الحالية
+    (isAndroid/isIOS/isWindows/isLinux/isMacOS/isDesktop/isMobile/usesFfi/
+    platformLabel/supportsCamera/supportsSpeechToText/supportsMlKit/
+    supportsBiometrics/supportsShare).
+  - دوال نقية `For(TargetPlatform)` قابلة للاختبار بمعزل:
+    platformLabelFor, isDesktopFor, isMobileFor, usesFfiFor,
+    supportsCameraFor, supportsBiometricsFor.
+  - خصائص:
+    - الأجهزة المكتبية (Windows/Linux/macOS): تستخدم sqflite_common_ffi،
+      لا كاميرا افتراضياً، لا ML Kit، بصمة على Windows/macOS فقط.
+    - الأجهزة المحمولة (Android/iOS): تستخدم sqflite الأصلي، كاميرا،
+      ML Kit على Android.
+
+### توسيع db_helper للأجهزة المكتبية
+- `lib/database/db_helper.dart`:
+  - `_configureWindowsDatabaseFactory` (أعيدت تسميتها ضمنياً لتشمل كل
+    الأجهزة المكتبية): تستخدم FFI على Windows + Linux + macOS.
+  - `_databasePath`: مجلد دعم التطبيق على كل الأجهزة المكتبية.
+
+### مجلدات المنصة الجديدة
+- `linux/`: مجلد Linux الكامل (CMakeLists, runner, flutter) — مُولّد
+  تلقائياً عبر `flutter create --platforms=linux`.
+- `macos/`: مجلد macOS الكامل (Runner.xcodeproj, Runner.xcworkspace,
+  Flutter, RunnerTests) — مُولّد تلقائياً.
+- `flutter config --enable-linux-desktop` و`--enable-macos-desktop` مفعّلة.
+
+### الإصدار
+- `pubspec.yaml`: 0.3.42+44 → **0.3.43+45**، و`AppMeta.version` ← 0.3.43.
+
+### الاختبارات (35 جديدة، المجموع 1511)
+- `test/platform_detector_test.dart`:
+  - platformLabelFor (6): كل المنصات الخمس + Fuchsia.
+  - isDesktopFor (5): Windows/Linux/macOS true، Android/iOS false.
+  - isMobileFor (4): Android/iOS true، Windows/Linux false.
+  - usesFfiFor (5): المكتبية true، المحمولة false.
+  - supportsCameraFor (5): المحمولة true، المكتبية false.
+  - supportsBiometricsFor (5): Android/iOS/Windows/macOS true، Linux false.
+  - getters المنصة الحالية (5): currentPlatform، platformLabel،
+    isDesktop XOR isMobile، usesFfi=isDesktop، supportsShare دائماً true.
+
+### التحقق
+- `flutter analyze`: نظيف (0 مسألة).
+- `flutter test`: 1511 ناجح (1476 الأساس + 35 جديدة)، 0 فشل.
