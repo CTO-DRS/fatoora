@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — تكامل WidgetUpdateService في لوحة القيادة.
-  static const String version = '0.3.64';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — فلترة شاشة المساعدة حسب الشاشة.
+  static const String version = '0.3.65';
 
   /// نص وصف قصير.
   static const String tagline =

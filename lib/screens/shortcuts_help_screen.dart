@@ -22,6 +22,7 @@ class ShortcutsHelpScreen extends StatefulWidget {
 
 class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
   String _query = '';
+  ShortcutScreen? _selectedScreen; // null = كل الشاشات.
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +35,7 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
         children: [
           // حقل البحث.
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
               onChanged: (v) => setState(() => _query = v.trim()),
               decoration: InputDecoration(
@@ -45,6 +46,19 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
                 ),
                 isDense: true,
               ),
+            ),
+          ),
+          // رقائق فلترة الشاشة.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _filterChip('الكل', null),
+                for (final s in ShortcutScreen.values)
+                  _filterChip(s.label, s),
+              ],
             ),
           ),
           // القائمة.
@@ -62,13 +76,19 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
   List<Widget> _buildSections(ColorScheme scheme) {
     final sections = <Widget>[];
 
-    // قسم عام (GeneralShortcuts).
-    sections.add(_sectionHeader('اختصارات عامة', scheme));
+    // قسم عام (GeneralShortcuts) — يُفلتر حسب الشاشة المختارة.
+    if (_selectedScreen == null) {
+      sections.add(_sectionHeader('اختصارات عامة', scheme));
+    }
     for (final screen in ShortcutScreen.values) {
+      // إن كانت شاشة محددة، اعرض فقط تلك الشاشة.
+      if (_selectedScreen != null && screen != _selectedScreen) continue;
       final bindings = GeneralShortcutsEngine.bindingsFor(screen);
       final filtered = _filterGeneral(bindings);
       if (filtered.isEmpty) continue;
-      sections.add(_subHeader('${screen.label} (${filtered.length})', scheme));
+      if (_selectedScreen == null) {
+        sections.add(_subHeader('${screen.label} (${filtered.length})', scheme));
+      }
       for (final b in filtered) {
         sections.add(_shortcutTile(
           b.label,
@@ -78,17 +98,20 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
         ));
       }
     }
-    // Escape.
-    if (_matches('Esc', 'رجوع', 'إغلاق')) {
+    // Escape — يظهر في كل الشاشات.
+    if (_matches('Esc', 'رجوع', 'إغلاق') &&
+        (_selectedScreen == null || true)) {
       sections.add(_shortcutTile('Esc', 'رجوع', 'إغلاق الحوار أو الرجوع', scheme));
     }
 
-    // قسم الكاشير (PosShortcuts).
-    final posFiltered = _filterPos();
-    if (posFiltered.isNotEmpty) {
-      sections.add(_sectionHeader('كاشير سريع', scheme));
-      for (final d in posFiltered) {
-        sections.add(_shortcutTile(d.keyLabel, d.label, d.description, scheme));
+    // قسم الكاشير (PosShortcuts) — يُفلتر حسب الشاشة المختارة.
+    if (_selectedScreen == null) {
+      final posFiltered = _filterPos();
+      if (posFiltered.isNotEmpty) {
+        sections.add(_sectionHeader('كاشير سريع', scheme));
+        for (final d in posFiltered) {
+          sections.add(_shortcutTile(d.keyLabel, d.label, d.description, scheme));
+        }
       }
     }
 
@@ -100,6 +123,38 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
     return bindings.where((b) {
       return _matches(b.label, b.intent.label, b.intent.description);
     }).toList();
+  }
+
+  /// رقيقة فلترة الشاشة.
+  Widget _filterChip(String label, ShortcutScreen? screen) {
+    final isSelected = _selectedScreen == screen;
+    return Material(
+      color: isSelected ? const Color(0xFF0F766E) : Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => setState(() => _selectedScreen = screen),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF0F766E)
+                  : const Color(0xFF12B886).withValues(alpha: 0.4),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : const Color(0xFF0F766E),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   List<ShortcutDescription> _filterPos() {
