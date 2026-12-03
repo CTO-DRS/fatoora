@@ -6,6 +6,8 @@
     <string name="widget_description">ودجت سريعة لفتح تطبيق فاتورة من الشاشة الرئيسية مع ملخص اليوم</string>
     <string name="widget_description_resizable">ودجت قابلة للتحجيم تعرض ملخص اليوم وإجراءات سريعة — تكبر لعرض مزيد من البيانات</string>
     <string name="widget_today_label">اليوم</string>
+    <string name="widget_week_label">الأسبوع</string>
+    <string name="widget_top_item_label">أعلى صنف</string>
     <string name="widget_today_count_format">%1$d فاتورة</string>
     <string name="widget_today_sales_format">%1$s ر.س</string>
 </resources>

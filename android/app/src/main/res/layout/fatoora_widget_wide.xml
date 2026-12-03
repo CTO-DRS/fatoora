@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- تخطيط ودجت عريض لتطبيق فاتورة (بند 14).
-     يُستخدم عندما يكبر الودجت لعرض مزيد من البيانات (محصّل + آجل). -->
+     يعرض ملخص اليوم + ملخص الأسبوع + أعلى صنف + إجراءات سريعة. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -86,6 +86,59 @@
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp" />
 
+    <!-- القسم الأوسط 2: ملخص الأسبوع + أعلى صنف -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_week_label"
+            android:textColor="#0F766E"
+            android:textSize="10sp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/widget_week_sales"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--"
+            android:textColor="#0F2A24"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_top_item_label"
+            android:textColor="#0F766E"
+            android:textSize="9sp"
+            android:layout_marginTop="6dp" />
+
+        <TextView
+            android:id="@+id/widget_top_item"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--"
+            android:textColor="#0F2A24"
+            android:textSize="11sp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:maxWidth="80dp" />
+    </LinearLayout>
+
+    <!-- فاصل -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="#12B886"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp" />
+
     <!-- القسم الأيسر: إجراءات سريعة -->
     <LinearLayout
         android:layout_width="wrap_content"
@@ -122,3 +175,4 @@
     </LinearLayout>
 
 </LinearLayout>
+
