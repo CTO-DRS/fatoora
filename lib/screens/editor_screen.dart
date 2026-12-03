@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../intelligence/error_guard.dart';
+import '../intelligence/general_shortcuts.dart';
 import '../models/invoice.dart';
 import '../services/editor_provider.dart';
 import '../services/settings_provider.dart';
 import '../widgets/header_form.dart';
+import '../widgets/keyboard_shortcuts_scope.dart';
 import '../widgets/payment_sheet.dart';
 import '../widgets/item_card.dart';
 import '../widgets/items_toolbar.dart';
@@ -34,8 +37,70 @@ class EditorScreen extends StatelessWidget {
   }
 }
 
-class _EditorScaffold extends StatelessWidget {
+class _EditorScaffold extends StatefulWidget {
   const _EditorScaffold();
+
+  @override
+  State<_EditorScaffold> createState() => _EditorScaffoldState();
+}
+
+class _EditorScaffoldState extends State<_EditorScaffold> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleShortcut);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleShortcut);
+    super.dispose();
+  }
+
+  /// معالج اختصارات لوحة المفاتيح لشاشة المحرر (بند 14).
+  bool _handleShortcut(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final ctrl = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    final intent = GeneralShortcutsEngine.resolve(
+      event.logicalKey,
+      ctrl,
+      shift,
+    );
+    if (intent == null) return false;
+    // تحقق أن القصد متاح لشاشة المحرر.
+    final available = GeneralShortcutsEngine.bindingsFor(ShortcutScreen.editor);
+    final isAvailable = available.any((b) => b.intent == intent) ||
+        intent == GeneralShortcutIntent.back;
+    if (!isAvailable) return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runShortcut(intent));
+    return true;
+  }
+
+  void _runShortcut(GeneralShortcutIntent intent) {
+    if (!mounted) return;
+    final editor = context.read<EditorProvider>();
+    switch (intent) {
+      case GeneralShortcutIntent.save:
+        _save(context, editor);
+        break;
+      case GeneralShortcutIntent.print:
+        _openPdf(context, editor);
+        break;
+      case GeneralShortcutIntent.delete:
+        _toast(context, 'استخدم زر الحذف على السطر المطلوب');
+        break;
+      case GeneralShortcutIntent.addItem:
+        editor.addItem();
+        break;
+      case GeneralShortcutIntent.back:
+        Navigator.of(context).maybePop();
+        break;
+      default:
+        break;
+    }
+  }
 
   void _toast(BuildContext context, String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -341,6 +406,7 @@ class _EditorScaffold extends StatelessWidget {
                   onPressed: () =>
                       showWhatsAppInvoiceSheet(context, editor.doc),
                 ),
+                buildShortcutsHelpButton(context, ShortcutScreen.editor),
               ],
             ),
             // قائمة مبنية بترفيل (ListView.builder) لدعم مئات الصفوف
