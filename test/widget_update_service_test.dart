@@ -31,5 +31,35 @@ void main() {
     test('isSupported يعيد true (المحاولة آمنة)', () {
       expect(WidgetUpdateService.isSupported, isTrue);
     });
+
+    test('updateFullSummary يعيد false على منصة غير مدعومة', () async {
+      final result = await WidgetUpdateService.updateFullSummary(
+        todayCount: 5,
+        todaySales: '500',
+        weekSales: '2500',
+        topItem: 'سكر',
+      );
+      expect(result, isFalse);
+    });
+
+    test('updateFullSummary ببيانات صفرية', () async {
+      final result = await WidgetUpdateService.updateFullSummary(
+        todayCount: 0,
+        todaySales: '0',
+        weekSales: '0',
+        topItem: '--',
+      );
+      expect(result, isFalse);
+    });
+
+    test('updateFullSummary ببيانات كبيرة', () async {
+      final result = await WidgetUpdateService.updateFullSummary(
+        todayCount: 999,
+        todaySales: '999999',
+        weekSales: '4999999',
+        topItem: 'صنف فاخر',
+      );
+      expect(result, isFalse);
+    });
   });
 }

@@ -35,7 +35,29 @@ class WidgetUpdateService {
       });
       return true;
     } catch (_) {
-      // المنصة لا تدعم الودجت أو القناة غير متاحة.
+      return false;
+    }
+  }
+
+  /// يحدّث بيانات الودجت بملخص اليوم + الأسبوع + أعلى صنف (بند 14 — دفعة 44).
+  ///
+  /// [todayCount] فواتير اليوم. [todaySales] مبيعات اليوم.
+  /// [weekSales] مبيعات الأسبوع. [topItem] أعلى صنف مبيعاً.
+  static Future<bool> updateFullSummary({
+    required int todayCount,
+    required String todaySales,
+    required String weekSales,
+    required String topItem,
+  }) async {
+    try {
+      await _channel.invokeMethod<void>('updateWidget', {
+        'todayCount': todayCount,
+        'todaySales': todaySales,
+        'weekSales': weekSales,
+        'topItem': topItem,
+      });
+      return true;
+    } catch (_) {
       return false;
     }
   }

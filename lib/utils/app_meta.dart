@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — زر خلص ZATCA في الشاشة.
-  static const String version = '0.3.72';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — WidgetUpdateService ببيانات الأسبوع.
+  static const String version = '0.3.73';
 
   /// نص وصف قصير.
   static const String tagline =

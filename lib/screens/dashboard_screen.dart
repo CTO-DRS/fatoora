@@ -835,7 +835,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  /// يحدّث ودجت Android بملخص اليوم (بند 14 — دفعة 35).
+  /// يحدّث ودجت Android بملخص اليوم + الأسبوع + أعلى صنف (بند 14).
   /// يستخدم addPostFrameCallback لتفادي التحديث أثناء البناء.
   static int? _lastSyncedCount;
   static void _syncWidget(InvoicesProvider invoices) {
@@ -844,10 +844,15 @@ class DashboardScreen extends StatelessWidget {
     // تحديث فقط عند تغير عدد الفواتير اليوم (تجنّب التحديث الزائد).
     if (_lastSyncedCount == today.count) return;
     _lastSyncedCount = today.count;
+    // حساب بيانات الأسبوع + أعلى صنف.
+    final week = WeeklySummary.of(docs);
+    final topItem = week.topItems.isNotEmpty ? week.topItems.first.key : '--';
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      WidgetUpdateService.updateTodaySummary(
+      WidgetUpdateService.updateFullSummary(
         todayCount: today.count,
         todaySales: today.total.toStringAsFixed(0),
+        weekSales: week.total.toStringAsFixed(0),
+        topItem: topItem,
       );
     });
   }
