@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — ZATCA PDF للفترة المخصصة.
-  static const String version = '0.3.63';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — تكامل WidgetUpdateService في لوحة القيادة.
+  static const String version = '0.3.64';
 
   /// نص وصف قصير.
   static const String tagline =

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -8,6 +9,7 @@ import '../services/intelligence_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../services/theme_provider.dart';
+import '../services/widget_update_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/formatters.dart';
 import '../utils/today_summary.dart';
@@ -28,12 +30,16 @@ import 'settings_screen.dart';
 /// لوحة القيادة 2.0 — الصفحة الرئيسية الذكية:
 /// ترويسة ترحيبية بتدرج زمردي، بطاقة الإيراد الكبرى، حلقة الصحة،
 /// شبكة إجراءات سريعة، تنبؤ ورؤى استباقية، وآخر المستندات.
+///
+/// منذ بند 14 (دفعة 35): يحدّث ودجت Android بملخص اليوم عند تغير البيانات.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final invoices = context.watch<InvoicesProvider>();
+    // تحديث ودجت Android عند تغير البيانات (بند 14).
+    _syncWidget(invoices);
     final intelligence = context.watch<IntelligenceProvider>();
     final org = context.watch<SettingsProvider>().org;
     final report = intelligence.report;
@@ -827,6 +833,23 @@ class DashboardScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// يحدّث ودجت Android بملخص اليوم (بند 14 — دفعة 35).
+  /// يستخدم addPostFrameCallback لتفادي التحديث أثناء البناء.
+  static int? _lastSyncedCount;
+  static void _syncWidget(InvoicesProvider invoices) {
+    final docs = invoices.allInvoices;
+    final today = TodaySummary.of(docs);
+    // تحديث فقط عند تغير عدد الفواتير اليوم (تجنّب التحديث الزائد).
+    if (_lastSyncedCount == today.count) return;
+    _lastSyncedCount = today.count;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      WidgetUpdateService.updateTodaySummary(
+        todayCount: today.count,
+        todaySales: today.total.toStringAsFixed(0),
+      );
+    });
   }
 }
 
