@@ -55,4 +55,24 @@
         android:textSize="11sp"
         android:layout_marginTop="2dp" />
 
+    <!-- ملخص الأسبوع (بند 14 — دفعة 53) -->
+    <TextView
+        android:id="@+id/widget_week_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_week_label"
+        android:textColor="#0F766E"
+        android:textSize="9sp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="1dp" />
+
+    <TextView
+        android:id="@+id/widget_week_sales"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="--"
+        android:textColor="#0F2A24"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
 </LinearLayout>
