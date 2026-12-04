@@ -75,4 +75,26 @@
         android:textSize="12sp"
         android:textStyle="bold" />
 
+    <!-- أعلى صنف (بند 14 — دفعة 57) -->
+    <TextView
+        android:id="@+id/widget_top_item_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_top_item_label"
+        android:textColor="#0F766E"
+        android:textSize="9sp"
+        android:layout_marginTop="3dp"
+        android:layout_marginBottom="1dp" />
+
+    <TextView
+        android:id="@+id/widget_top_item"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="--"
+        android:textColor="#0F2A24"
+        android:textSize="10sp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:maxWidth="100dp" />
+
 </LinearLayout>
