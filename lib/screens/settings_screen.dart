@@ -27,6 +27,7 @@ import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../intelligence/dark_theme_tuner.dart';
 import '../utils/accessibility_engine.dart';
+import '../utils/extended_accessibility_engine.dart';
 import '../services/theme_provider.dart';
 import '../sync/sync_engine.dart';
 import '../utils/app_meta.dart';
@@ -2334,6 +2335,54 @@ class _AccessibilitySettingsCard extends StatelessWidget {
                 onChanged: (v) => theme.setScreenReaderLabels(v),
                 activeColor: const Color(0xFF0F766E),
               ),
+              // حركة لونية (بند 14 — دفعة 52).
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(Icons.palette_rounded, color: scheme.primary),
+                title: const Text(
+                  'حركة لونية',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                subtitle: Text(
+                  'تدرجات لونية وحركات تزيينية — عطّلها لواجهة أبسط.',
+                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                ),
+                value: theme.colorMotion,
+                onChanged: (v) => theme.setColorMotion(v),
+                activeColor: const Color(0xFF0F766E),
+              ),
+              // نمط الأيقونات (بند 14 — دفعة 52).
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.style_rounded, size: 18, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'نمط الأيقونات',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final style in IconStyle.values)
+                    _IconStyleChip(
+                      style: style,
+                      selected: theme.iconStyle == style,
+                      onTap: () => theme.setIconStyle(style),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
@@ -2347,6 +2396,50 @@ class _AccessibilitySettingsCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// رقيقة اختيار نمط أيقونات (بند 14).
+class _IconStyleChip extends StatelessWidget {
+  const _IconStyleChip({
+    required this.style,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? const Color(0xFF0F766E) : Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFF0F766E)
+                  : const Color(0xFF12B886).withValues(alpha: 0.4),
+            ),
+          ),
+          child: Text(
+            style.label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
