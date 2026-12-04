@@ -5,8 +5,8 @@ class AppMeta {
   /// اسم التطبيق المعروض.
   static const String appName = 'فاتورة';
 
-  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — ودجت Android ببيانات الأسبوع في Kotlin.
-  static const String version = '0.4.3';
+  /// إصدار التطبيق الحالي (يطابق pubspec.yaml) — إبلاغ وخلص متزامن ZATCA.
+  static const String version = '0.4.4';
 
   /// نص وصف قصير.
   static const String tagline =
