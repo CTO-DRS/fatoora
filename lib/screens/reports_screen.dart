@@ -41,6 +41,7 @@ import 'deferred_customers_screen.dart';
 import 'loyalty_screen.dart';
 import 'open_editor.dart';
 import 'purchase_edit_screen.dart';
+import 'advanced_bi_screen.dart';
 import 'business_intelligence_screen.dart';
 import 'sales_peak_screen.dart';
 import '../security/access_control.dart';
@@ -287,7 +288,57 @@ class _ReportsScreenState extends State<ReportsScreen> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            // ---------- الذكاء التجاري (بند 14 — دفعة 56) ----------
+            // ---------- الذكاء التجاري المتقدم (بند 14) ----------
+            SectionHeader(
+              title: 'الذكاء التجاري المتقدم',
+              icon: Icons.auto_awesome_rounded,
+            ),
+            const SizedBox(height: 10),
+            SoftCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const AdvancedBIScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF12B886).withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.auto_awesome_rounded,
+                          color: Color(0xFF0F766E)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'توصيات استباقية + ربحية + توقعات + تسعير ديناميكي + RFM',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                          Text(
+                            'تنبيهات ذكية، ربحية الأصناف، توقعات المبيعات، '
+                            'تسعير حسب الطلب والموسم، تحليل سلوك العملاء.',
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            // ---------- الذكاء التجاري الأساسي (بند 14 — دفعة 56) ----------
             SectionHeader(
               title: 'الذكاء التجاري',
               icon: Icons.psychology_rounded,
