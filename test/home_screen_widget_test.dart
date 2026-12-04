@@ -45,13 +45,20 @@ void main() {
       expect(content, contains('widget_description'));
     });
 
-    test('Kotlin AppWidgetProvider موجود', () {
+    test('Kotlin AppWidgetProvider موجود ويدعم بيانات الأسبوع', () {
       final file = File('android/app/src/main/kotlin/com/fatoora/fatoora/FatooraAppWidgetProvider.kt');
       expect(file.existsSync(), isTrue);
       final content = file.readAsStringSync();
       expect(content, contains('AppWidgetProvider'));
       expect(content, contains('FatooraAppWidgetProvider'));
       expect(content, contains('MainActivity'));
+      // بيانات الأسبوع (بند 14 — دفعة 48).
+      expect(content, contains('KEY_WEEK_SALES'));
+      expect(content, contains('KEY_TOP_ITEM'));
+      expect(content, contains('widget_week_sales'));
+      expect(content, contains('widget_top_item'));
+      // setTextViewIfExists (آمن للتخطيطات المختلفة).
+      expect(content, contains('setTextViewIfExists'));
     });
 
     test('AndroidManifest يسجّل الودجت (متسامح مع CI)', () {
