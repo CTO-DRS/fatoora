@@ -41,6 +41,7 @@ import 'deferred_customers_screen.dart';
 import 'loyalty_screen.dart';
 import 'open_editor.dart';
 import 'purchase_edit_screen.dart';
+import 'business_intelligence_screen.dart';
 import 'sales_peak_screen.dart';
 import '../security/access_control.dart';
 import '../security/access_gate.dart';
@@ -286,6 +287,56 @@ class _ReportsScreenState extends State<ReportsScreen> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
+            // ---------- الذكاء التجاري (بند 14 — دفعة 56) ----------
+            SectionHeader(
+              title: 'الذكاء التجاري',
+              icon: Icons.psychology_rounded,
+            ),
+            const SizedBox(height: 10),
+            SoftCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const BusinessIntelligenceScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF12B886).withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.psychology_rounded,
+                          color: Color(0xFF0F766E)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'تسعير ذكي + تنبؤ + شذوذ + توصيات',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                          Text(
+                            'خوارزميات ذكاء تجاري: اقتراح أسعار، تنبؤ إعادة طلب، '
+                            'كشف شذوذ، توصية عملاء، أنماط موسمية.',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
             // ---------- تحليل ذروة المبيعات (جديد بند 14) ----------
             SectionHeader(
               title: 'تحليل ذروة المبيعات',
