@@ -72,7 +72,10 @@ void main() {
 
     test('Windows: رفع artifact وربط بالإصدار', () {
       expect(content, contains('fatoora-windows-x64'));
-      expect(content, contains('fatoora.exe'));
+      expect(content, contains('fatoora-windows-x64.zip'),
+          reason: 'الإصدار يرفق حزمة مضغوطة (exe + DLLs) لا الملف التنفيذي وحده');
+      expect(content, contains('Compress-Archive'),
+          reason: 'ضغط مجلد Release كاملاً قبل الإرفاق');
     });
 
     test('كل المنصات الثلاث (Linux + macOS + Windows) مغطاة', () {
