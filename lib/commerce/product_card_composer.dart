@@ -228,7 +228,7 @@ class ProductCardComposer {
     _drawText(
       canvas,
       store.name.isEmpty ? 'متجر' : store.name,
-      Offset(textStartX.toDouble(), headerTop + 24),
+      const Offset(68, headerTop + 24),
       maxWidth: (textStartX - 68).toDouble().clamp(120, width - 180),
       style: TextStyle(
         color: dark,
@@ -242,7 +242,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         store.phone,
-        Offset(textStartX.toDouble(), headerTop + 74),
+        const Offset(68, headerTop + 74),
         maxWidth: (textStartX - 68).toDouble().clamp(120, width - 180),
         style: TextStyle(
           color: dark.withValues(alpha: 0.85),
@@ -253,10 +253,10 @@ class ProductCardComposer {
       );
     }
 
-    // 4) صورة المنتج في المنتصف (مربع بإطار).
-    const imageTop = 200.0;
-    final imageSize = (width - 120).toDouble(); // هامش 60 من كل جانب
-    final imageRect = Rect.fromLTWH(60, imageTop, imageSize, imageSize);
+    // 4) صورة المنتج في المنتصف (مربع بإطار) بمقاس يترك مجالاً للنصوص والسعر.
+    const imageTop = 190.0;
+    final imageSize = (width - 360).toDouble();
+    final imageRect = Rect.fromLTWH(180, imageTop, imageSize, imageSize);
     // خلفية رمادية فاتحة للصورة (احتياطية).
     canvas.drawRRect(
       RRect.fromRectAndRadius(imageRect, const Radius.circular(28)),
@@ -305,7 +305,7 @@ class ProductCardComposer {
     }
 
     // 5) الاسم ورقم الصنف والتصنيف أسفل الصورة.
-    final nameTop = imageTop + imageSize + 32;
+    final nameTop = imageTop + imageSize + 28;
     // شارة التصنيف (إن وُجدت) على اليمين.
     if (product.category.isNotEmpty && options.showCategory) {
       final catPainter = TextPainter(
@@ -342,7 +342,7 @@ class ProductCardComposer {
     _drawText(
       canvas,
       product.name,
-      Offset(60.0, nameTop + 56),
+      Offset(60.0, nameTop + 54),
       maxWidth: width - 120,
       style: TextStyle(
         color: const Color(0xFF1F2937),
@@ -360,7 +360,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         'رقم الصنف: ${product.code}',
-        Offset(60.0, nameTop + 56 + 110),
+        Offset(60.0, nameTop + 160),
         maxWidth: width - 120,
         style: TextStyle(
           color: dark.withValues(alpha: 0.7),
@@ -373,7 +373,7 @@ class ProductCardComposer {
 
     // 6) كتلة السعر في الأسفل.
     if (options.showPrice) {
-      const priceBottom = 110.0;
+      const priceBottom = 92.0;
       final priceText = product.price != null
           ? _formatPrice(product.price!, product.currency)
           : 'السعر عند الطلب';
@@ -382,7 +382,7 @@ class ProductCardComposer {
           text: priceText,
           style: TextStyle(
             color: Colors.white,
-            fontSize: product.price != null ? 56 : 40,
+            fontSize: product.price != null ? 48 : 36,
             fontWeight: FontWeight.w900,
             fontFamily: 'NotoSansArabic',
           ),
@@ -416,7 +416,7 @@ class ProductCardComposer {
     _drawText(
       canvas,
       'أُنشئ بواسطة فاتورة',
-      Offset(0.0, height - 50),
+      Offset(0.0, height - 58),
       maxWidth: width.toDouble(),
       style: TextStyle(
         color: dark.withValues(alpha: 0.5),
@@ -504,7 +504,7 @@ class ProductCardComposer {
     _drawText(
       canvas,
       store.name.isEmpty ? 'متجر' : store.name,
-      Offset(textStartX.toDouble(), headerTop + 24),
+      const Offset(70, headerTop + 24),
       maxWidth: (textStartX - 70).toDouble().clamp(120, width - 180),
       style: TextStyle(
         color: accent,
@@ -518,7 +518,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         store.phone,
-        Offset(textStartX.toDouble(), headerTop + 74),
+        const Offset(70, headerTop + 74),
         maxWidth: (textStartX - 70).toDouble().clamp(120, width - 180),
         style: const TextStyle(
           color: Colors.white70,
@@ -529,10 +529,10 @@ class ProductCardComposer {
       );
     }
 
-    // صورة المنتج بإطار مضيء بلون المتجر.
-    const imageTop = 210.0;
-    final imageSize = (width - 160).toDouble();
-    final imageRect = Rect.fromLTWH(80, imageTop, imageSize, imageSize);
+    // صورة المنتج بإطار مضيء بلون المتجر (مقاس يترك مجالاً للنصوص والسعر).
+    const imageTop = 196.0;
+    final imageSize = (width - 340).toDouble();
+    final imageRect = Rect.fromLTWH(170, imageTop, imageSize, imageSize);
     canvas.drawRRect(
       RRect.fromRectAndRadius(imageRect, const Radius.circular(30)),
       Paint()..color = cardBg,
@@ -554,7 +554,7 @@ class ProductCardComposer {
     );
 
     // شارة التصنيف.
-    final nameTop = imageTop + imageSize + 34;
+    final nameTop = imageTop + imageSize + 24;
     if (product.category.isNotEmpty && options.showCategory) {
       _drawCenteredBadge(
         canvas,
@@ -571,7 +571,7 @@ class ProductCardComposer {
     _drawText(
       canvas,
       product.name,
-      Offset(70.0, nameTop + 58),
+      Offset(70.0, nameTop + 54),
       maxWidth: width - 140,
       style: const TextStyle(
         color: Colors.white,
@@ -589,7 +589,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         'رقم الصنف: ${product.code}',
-        Offset(70.0, nameTop + 168),
+        Offset(70.0, nameTop + 156),
         maxWidth: width - 140,
         style: TextStyle(
           color: accent.withValues(alpha: 0.9),
@@ -609,14 +609,15 @@ class ProductCardComposer {
         height: height,
         fill: accent,
         textColor: Colors.white,
-        bottom: 108,
+        bottom: 84,
+        fontSize: 48,
       );
     }
 
     _drawText(
       canvas,
       'أُنشئ بواسطة فاتورة',
-      Offset(0.0, height - 52),
+      Offset(0.0, height - 62),
       maxWidth: width.toDouble(),
       style: const TextStyle(
         color: Colors.white38,
@@ -667,10 +668,10 @@ class ProductCardComposer {
       align: TextAlign.center,
     );
 
-    // صورة المنتج كبيرة.
-    const imageTop = 128.0;
-    final imageSize = (width - 96).toDouble();
-    final imageRect = Rect.fromLTWH(48, imageTop, imageSize, imageSize);
+    // صورة المنتج كبيرة مع ترك مجال للاسم وشارة السعر.
+    const imageTop = 120.0;
+    final imageSize = (width - 280).toDouble();
+    final imageRect = Rect.fromLTWH(140, imageTop, imageSize, imageSize);
     canvas.drawRRect(
       RRect.fromRectAndRadius(imageRect, const Radius.circular(28)),
       Paint()..color = accent.withValues(alpha: 0.06),
@@ -685,7 +686,7 @@ class ProductCardComposer {
     );
 
     // اسم المنتج أسفل الصورة.
-    final nameTop = imageTop + imageSize + 26;
+    final nameTop = imageTop + imageSize + 24;
     _drawText(
       canvas,
       product.name,
@@ -712,7 +713,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         metaParts.join('  •  '),
-        Offset(60.0, nameTop + 108),
+        Offset(60.0, nameTop + 96),
         maxWidth: width - 120,
         style: TextStyle(
           color: dark.withValues(alpha: 0.7),
@@ -732,7 +733,7 @@ class ProductCardComposer {
         height: height,
         fill: accent,
         textColor: Colors.white,
-        bottom: 92,
+        bottom: 80,
         fontSize: 64,
       );
     }
@@ -741,7 +742,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         store.phone,
-        Offset(0.0, height - 52),
+        Offset(0.0, height - 58),
         maxWidth: width.toDouble(),
         style: TextStyle(
           color: dark.withValues(alpha: 0.5),
