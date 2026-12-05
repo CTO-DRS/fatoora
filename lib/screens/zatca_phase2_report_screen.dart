@@ -20,10 +20,8 @@ import '../services/zatca_phase2_pdf_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/ui_kit.dart';
 import '../zatca/zatca_batch_reporting_service.dart';
-import '../zatca/zatca_clearance_service.dart';
 import '../zatca/zatca_phase2_report.dart';
 import '../zatca/zatca_reporting_client.dart';
-import '../zatca/zatca_sync_report_service.dart';
 
 const Color _kMint = Color(0xFF12B886);
 const Color _kTeal = Color(0xFF0F766E);
@@ -58,9 +56,17 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
       // فلترة زمنية: من inclusive، إلى inclusive (نهاية اليوم).
       if (doc.date.isBefore(_fromDate)) continue;
       if (doc.date.isAfter(DateTime(_toDate.year, _toDate.month, _toDate.day, 23, 59, 59))) continue;
+      // إصلاح المرحلة 0: التقرير والإبلاغ للفواتير الموقّعة فقط — الفاتورة
+      // بلا ختم محلي (QR + UUID) لا تدخل التقرير أصلاً، والمختومة منها تُعرض
+      // بحالتها الفعلية (مختومة محلياً أو مُبلّغة للبوابة).
+      if (!doc.isZatcaStamped) continue;
       rows.add(ZatcaPhase2ReportEngine.buildRow(
         doc,
-        status: ZatcaInvoiceStatus.stampedLocal,
+        status: doc.isZatcaReported
+            ? ZatcaInvoiceStatus.reported
+            : ZatcaInvoiceStatus.stampedLocal,
+        invoiceHash: doc.zatcaHash,
+        qr: doc.zatcaQr,
       ));
     }
     final report = ZatcaPhase2ReportEngine.build(
@@ -148,8 +154,9 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'سيُبلَّغ عن ${report.rows.length} فاتورة مختومة إلى بوابة فاتورة. '
-                  'كل فاتورة تُبلَّغ على حدة — فشل واحدة لا يوقف البقية.',
+                  'سيُبلَّغ عن الفواتير الموقّعة (XML كامل + بصمة + UUID) إلى '
+                  'بوابة فاتورة. كل فاتورة تُبلَّغ على حدة — فشل واحدة لا يوقف '
+                  'البقية، والفواتير غير الموقّعة تُتخطى وتُبلَّغ بعد ختمها.',
                   style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 12),
@@ -220,20 +227,24 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _reporting = true);
     try {
-      // بناء مدخلات الإبلاغ من صفوف التقرير.
-      final inputs = report.rows
-          .where((r) => r.status == ZatcaInvoiceStatus.stampedLocal)
-          .map((r) => ZatcaBatchReportInput(
-                docNumber: r.docNumber,
-                uuid: r.docNumber, // مبسّط — في التطبيق الفعلي يُولّد UUID.
-                xml: '<invoice/>', // مبسّط — في التطبيق الفعلي يُولّد XML.
-                invoiceHashB64: r.invoiceHash.isEmpty ? 'placeholder' : r.invoiceHash,
-              ))
-          .toList();
+      // إصلاح المرحلة 0: بيانات الإبلاغ من الختم الحقيقي فقط (XML + UUID +
+      // بصمة SHA-256) — لا placeholder إطلاقاً، والفواتير غير الموقّعة تُتخطى.
+      final collected = _collectSignedInputs(
+        report.rows.where((r) => r.status == ZatcaInvoiceStatus.stampedLocal),
+      );
+      final inputs = collected.inputs;
 
       if (inputs.isEmpty) {
-        _toast('لا فواتير محلية مختومة للإبلاغ');
+        _toast(collected.unsigned.isEmpty
+            ? 'لا فواتير موقّعة للإبلاغ'
+            : 'لا يمكن الإبلاغ — الفواتير غير موقّعة بعد (الختم المحلي أولاً)');
         return;
+      }
+      if (collected.unsigned.isNotEmpty) {
+        _toast(
+          'تُخطى ${collected.unsigned.length} فاتورة غير موقّعة — '
+          'التوقيع (الختم المحلي) مطلوب قبل الإبلاغ',
+        );
       }
 
       final service = ZatcaBatchReportingService();
@@ -275,275 +286,63 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
     }
   }
 
-  /// حوار الخلص (Clearance) الدفعي (بند 14).
-  void _showClearanceDialog(ZatcaPhase2Report report) {
-    if (report.rows.isEmpty) {
-      _toast('لا توجد فواتير للخلص');
-      return;
-    }
-    final csidController = TextEditingController();
-    ZatcaEnvironment env = ZatcaEnvironment.simulation;
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('خلص ZATCA (B2C)'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'سيُخلَّص ${report.rows.length} فاتورة إلى بوابة فاتورة. '
-                  'الخلص مطلوب للفواتير B2C ويولّد QR رسمي.',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: csidController,
-                  decoration: const InputDecoration(
-                    labelText: 'CSID (رمز الاعتماد)',
-                    hintText: 'الرمز من بوابة فاتورة',
-                    isDense: true,
-                    border: OutlineInputBorder(),
-                  ),
-                  obscureText: true,
-                ),
-                const SizedBox(height: 10),
-                const Text('البيئة:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                for (final e in ZatcaEnvironment.values)
-                  RadioListTile<ZatcaEnvironment>(
-                    value: e,
-                    groupValue: env,
-                    onChanged: (v) => setDialogState(() => env = v ?? ZatcaEnvironment.simulation),
-                    title: Text(e.arabicName, style: const TextStyle(fontSize: 12)),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    activeColor: _kTeal,
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: _kMint),
-              onPressed: _reporting
-                  ? null
-                  : () async {
-                      final csid = csidController.text.trim();
-                      if (csid.isEmpty) {
-                        _toast('أدخل CSID');
-                        return;
-                      }
-                      setDialogState(() => _reporting = true);
-                      Navigator.pop(ctx);
-                      await _runBatchClearance(report, csid, env);
-                    },
-              icon: _reporting
-                  ? const SizedBox(
-                      width: 18, height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.verified_rounded, size: 18),
-              label: const Text('خلص'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// ينفّذ الخلص الدفعي ويعرض النتيجة.
-  Future<void> _runBatchClearance(
-    ZatcaPhase2Report report,
-    String csid,
-    ZatcaEnvironment env,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _reporting = true);
-    try {
-      final inputs = report.rows
-          .where((r) => r.status == ZatcaInvoiceStatus.stampedLocal ||
-              r.status == ZatcaInvoiceStatus.reported)
-          .map((r) => ZatcaClearanceInput(
-                docNumber: r.docNumber,
-                uuid: r.docNumber,
-                xml: '<invoice/>',
-                invoiceHashB64: r.invoiceHash.isEmpty ? 'placeholder' : r.invoiceHash,
-              ))
-          .toList();
-
-      if (inputs.isEmpty) {
-        _toast('لا فواتير للخلص — المختومة أو المبلّغة فقط');
-        return;
+  /// يجمع مدخلات الإبلاغ من الصفوف المختارة مستعيناً ببيانات الختم الحقيقية
+  /// من المستندات المحلية: XML الكامل + UUID + بصمة SHA-256 (Base64).
+  ///
+  /// إصلاح المرحلة 0: لا placeholder إطلاقاً — أي فاتورة تفتقد أحد مكونات
+  /// التوقيع الثلاثة تُتخطى ويُسجَّل رقمها في [unsigned] بدل إرسال بيانات
+  /// وهمية إلى البوابة.
+  ({List<ZatcaBatchReportInput> inputs, List<String> unsigned})
+      _collectSignedInputs(Iterable<ZatcaReportRow> rows) {
+    final docs = context.read<InvoicesProvider>().allInvoices;
+    final byNumber = <String, InvoiceDoc>{
+      for (final d in docs) d.docNumber: d,
+    };
+    final inputs = <ZatcaBatchReportInput>[];
+    final unsigned = <String>[];
+    for (final r in rows) {
+      final doc = byNumber[r.docNumber];
+      final xml = doc?.zatcaXml.trim() ?? '';
+      final hash = doc?.zatcaHash.trim() ?? '';
+      final uuid = doc?.zatcaUuid.trim() ?? '';
+      if (doc == null || xml.isEmpty || hash.isEmpty || uuid.isEmpty) {
+        unsigned.add(r.docNumber);
+        continue;
       }
-
-      final service = ZatcaClearanceService();
-      final result = await service.clearBatch(
-        invoices: inputs,
-        csid: csid,
-        environment: env,
-        userApproved: true,
-      );
-
-      if (mounted && _report != null) {
-        setState(() {
-          _report = ZatcaPhase2ReportEngine.build(
-            sellerName: _report!.sellerName,
-            sellerVat: _report!.sellerVat,
-            fromDate: _report!.fromDate,
-            toDate: _report!.toDate,
-            rows: ZatcaClearanceService.updateReportRows(
-              _report!.rows,
-              result,
-            ),
-          );
-        });
-      }
-
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(result.summary),
-          duration: const Duration(seconds: 5),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('تعذر الخلص: $e')),
-      );
-    } finally {
-      if (mounted) setState(() => _reporting = false);
-    }
-  }
-
-  /// حوار الإبلاغ + الخلص المتزامن (بند 14 — دفعة 51).
-  void _showSyncDialog(ZatcaPhase2Report report) {
-    if (report.rows.isEmpty) {
-      _toast('لا توجد فواتير');
-      return;
-    }
-    final csidController = TextEditingController();
-    ZatcaEnvironment env = ZatcaEnvironment.simulation;
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('إبلاغ + خلص تلقائي'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'سيُبلَّغ عن ${report.rows.length} فاتورة ثم تُخلَّص '
-                  'المُبلّغة منها تلقائياً — تدفق واحد بضغطة.',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: csidController,
-                  decoration: const InputDecoration(
-                    labelText: 'CSID',
-                    isDense: true,
-                    border: OutlineInputBorder(),
-                  ),
-                  obscureText: true,
-                ),
-                const SizedBox(height: 10),
-                for (final e in ZatcaEnvironment.values)
-                  RadioListTile<ZatcaEnvironment>(
-                    value: e,
-                    groupValue: env,
-                    onChanged: (v) => setDialogState(() => env = v ?? ZatcaEnvironment.simulation),
-                    title: Text(e.arabicName, style: const TextStyle(fontSize: 12)),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    activeColor: _kTeal,
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: _kTeal),
-              onPressed: _reporting
-                  ? null
-                  : () async {
-                      final csid = csidController.text.trim();
-                      if (csid.isEmpty) { _toast('أدخل CSID'); return; }
-                      setDialogState(() => _reporting = true);
-                      Navigator.pop(ctx);
-                      await _runSyncReport(report, csid, env);
-                    },
-              icon: _reporting
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.sync_rounded, size: 18),
-              label: const Text('إبلاغ + خلص'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// ينفّذ الإبلاغ + الخلص المتزامن.
-  Future<void> _runSyncReport(ZatcaPhase2Report report, String csid, ZatcaEnvironment env) async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _reporting = true);
-    try {
-      final inputs = report.rows
-          .where((r) => r.status == ZatcaInvoiceStatus.stampedLocal)
-          .map((r) => ZatcaBatchReportInput(
-                docNumber: r.docNumber,
-                uuid: r.docNumber,
-                xml: '<invoice/>',
-                invoiceHashB64: r.invoiceHash.isEmpty ? 'placeholder' : r.invoiceHash,
-              ))
-          .toList();
-
-      if (inputs.isEmpty) { _toast('لا فواتير محلية للإبلاغ'); return; }
-
-      final service = ZatcaSyncReportService();
-      final result = await service.reportAndClear(
-        invoices: inputs,
-        csid: csid,
-        environment: env,
-        userApproved: true,
-      );
-
-      if (mounted && _report != null) {
-        setState(() {
-          _report = ZatcaPhase2ReportEngine.build(
-            sellerName: _report!.sellerName,
-            sellerVat: _report!.sellerVat,
-            fromDate: _report!.fromDate,
-            toDate: _report!.toDate,
-            rows: ZatcaSyncReportService.updateReportRows(_report!.rows, result),
-          );
-        });
-      }
-
-      messenger.showSnackBar(SnackBar(
-        content: Text(result.summary),
-        duration: const Duration(seconds: 5),
+      inputs.add(ZatcaBatchReportInput(
+        docNumber: r.docNumber,
+        uuid: uuid,
+        xml: xml,
+        invoiceHashB64: hash,
       ));
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('تعذر: $e')));
-    } finally {
-      if (mounted) setState(() => _reporting = false);
     }
+    return (inputs: inputs, unsigned: unsigned);
+  }
+
+  /// حوار توضيحي: الخلص (Clearance) والإبلاغ المتزامن معطّلان حتى جهوز
+  /// endpoint الخلص الرسمي والاعتماد الكامل (CSID + شهادة توقيع رسمية).
+  ///
+  /// إصلاح المرحلة 0: كان الزر يرسل بيانات placeholder ويعرض QR فارغاً —
+  /// لا يجوز عرض نتيجة خلص غير حقيقية للمستخدم.
+  void _showClearanceUnavailableDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('الخلص (Clearance) غير متاح بعد'),
+        content: const Text(
+          'الخلص الرسمي للفواتير المبسطة (B2C) يتطلب ربط بوابة فاتورة ببيئة '
+          'الإنتاج: CSID معتمد وشهادة توقيع رسمية وendpoint الخلص الرسمي.\n\n'
+          'المتاح اليوم: الإبلاغ الدفعي (Reporting) للفواتير الموقّعة فقط — '
+          'استخدم زر الإبلاغ أعلى الشاشة.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -563,23 +362,19 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
       appBar: AppBar(
         title: const Text('تقرير ZATCA مرحلة 2'),
         actions: [
-          // زر الإبلاغ + الخلص المتزامن (بند 14 — دفعة 51).
-          IconButton(
-            tooltip: 'إبلاغ + خلص تلقائي',
-            icon: const Icon(Icons.sync_rounded, color: Color(0xFF0F766E)),
-            onPressed: () => _showSyncDialog(report),
-          ),
-          // زر الإبلاغ الدفعي (بند 14).
+          // زر الإبلاغ الدفعي (بند 14) — الفواتير الموقّعة فقط.
           IconButton(
             tooltip: 'إبلاغ ZATCA',
             icon: const Icon(Icons.cloud_upload_rounded, color: Color(0xFF0F766E)),
             onPressed: () => _showReportingDialog(report),
           ),
-          // زر الخلص (Clearance) للفواتير B2C (بند 14).
+          // إصلاح المرحلة 0: زر الخلص (Clearance) معطّل — خدمة الخلص الحالية
+          // تستدعي endpoint الإبلاغ ولا تستلم QR رسمياً، فلا يجوز عرض نتيجة
+          // خلص وهمية. يُفعَّل عند ربط endpoint الخلص الرسمي (المرحلة 4).
           IconButton(
-            tooltip: 'خلص ZATCA (B2C)',
-            icon: const Icon(Icons.verified_rounded, color: Color(0xFF12B886)),
-            onPressed: () => _showClearanceDialog(report),
+            tooltip: 'خلص ZATCA (B2C) — غير متاح بعد',
+            icon: Icon(Icons.verified_rounded, color: Colors.grey.shade400),
+            onPressed: _showClearanceUnavailableDialog,
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.download_rounded),

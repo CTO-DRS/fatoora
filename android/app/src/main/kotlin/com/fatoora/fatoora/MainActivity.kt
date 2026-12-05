@@ -48,7 +48,11 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 try {
                     val provider = call.argument<String>("provider")
-                    if (provider !in listOf("gemini", "openrouter")) {
+                    // القائمة البيضاء: مزودا الذكاء الاصطناعي + مفتاحا ختم
+                    // ZATCA ('zatca' لمادة التوقيع و'zatca_csid' لرمز الاعتماد
+                    // CSID). إصلاح المرحلة 0: كان الرفض هنا يفشل قناة الخزنة
+                    // عند طلب مفاتيح ZATCA فيتعطل التوقيع والإبلاغ على أندرويد.
+                    if (provider !in listOf("gemini", "openrouter", "zatca", "zatca_csid")) {
                         result.error("invalid_provider", "Unsupported provider", null)
                         return@setMethodCallHandler
                     }
