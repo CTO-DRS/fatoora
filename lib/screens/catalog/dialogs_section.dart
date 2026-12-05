@@ -371,7 +371,7 @@ extension _CatalogDialogs on _CatalogScreenState {
                           if (sheetCtx.mounted) {
                             await showDialog<void>(
                               context: sheetCtx,
-                              builder: (_) => _CardPreviewDialog(
+                              builder: (_) => CardPreviewDialog(
                                 bytes: card.bytes,
                                 productName: nameCtrl.text.trim(),
                               ),
@@ -444,7 +444,7 @@ extension _CatalogDialogs on _CatalogScreenState {
                               if (mounted) {
                                 await showDialog<void>(
                                   context: context,
-                                  builder: (_) => _CardPreviewDialog(
+                                  builder: (_) => CardPreviewDialog(
                                     bytes: card.bytes,
                                     productName: name,
                                   ),

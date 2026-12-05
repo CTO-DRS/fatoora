@@ -15,6 +15,7 @@ import '../models/invoice.dart';
 import '../scanning/product_classifier_service.dart';
 import '../services/brand_identity_service.dart';
 import '../services/card_prefs_service.dart';
+import '../services/card_save_service.dart';
 import '../services/file_service.dart';
 import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';

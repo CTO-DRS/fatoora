@@ -86,19 +86,26 @@ class PosterCardComposer {
         ),
     );
 
-    // زخرفة بوكيه على اليسار.
+    // زخرفة إسلامية في الزوايا + بوكيه ذهبي على اليسار.
+    _geoCorner(c, const Offset(0, 0), 330, pal.mid.withValues(alpha: 0.20),
+        flipX: false, flipY: false);
+    _geoCorner(c, Offset(0, h), 330, pal.mid.withValues(alpha: 0.12),
+        flipX: false, flipY: true);
     final rnd = math.Random(11);
-    for (var i = 0; i < 34; i++) {
-      final cx = rnd.nextDouble() * w * 0.30;
-      final cy = h * 0.18 + rnd.nextDouble() * h * 0.50;
-      final r = 6 + rnd.nextDouble() * 26;
+    for (var i = 0; i < 46; i++) {
+      final cx = rnd.nextDouble() * w * 0.26;
+      final cy = h * 0.20 + rnd.nextDouble() * h * 0.46;
+      final r = 5 + rnd.nextDouble() * 30;
       _softOval(
         c,
-        Rect.fromCenter(center: Offset(cx, cy), width: r * 2.6, height: r * 2.6),
-        pal.light,
-        0.08 + rnd.nextDouble() * 0.2,
+        Rect.fromCenter(center: Offset(cx, cy), width: r * 2.8, height: r * 2.8),
+        i.isEven ? pal.light : pal.mid,
+        0.10 + rnd.nextDouble() * 0.28,
       );
     }
+    // خطوط ذهبية منحنية في الأعلى والأسفل.
+    _swoosh(c, Offset(w * 0.55, 0), Offset(w, 205), Offset(w * 0.9, 20), 14, pal);
+    _swoosh(c, Offset(w * 0.40, h), Offset(w, h - 150), Offset(w * 0.85, h - 20), 16, pal);
 
     // أشعة الإضاءة من الأعلى نحو المنصة.
     for (final dx in [-170.0, 0.0, 170.0]) {
@@ -115,7 +122,7 @@ class PosterCardComposer {
             const Offset(0, 300),
             const Offset(0, 880),
             [
-              Colors.white.withValues(alpha: 0.20),
+              Colors.white.withValues(alpha: 0.30),
               Colors.white.withValues(alpha: 0.0),
             ],
           ),
@@ -177,6 +184,16 @@ class PosterCardComposer {
 
     // المنصة تحت النافذة.
     _podium(c, Offset(w * 0.5 - 14, 836), 330, pal);
+    _sparkle(c, Offset(win.left - 6, win.top + 10), 20, Colors.white);
+    _sparkle(c, Offset(win.right + 4, win.top + 150), 14, pal.light);
+    _sparkle(c, Offset(win.right - 30, win.bottom + 28), 18, Colors.white);
+    _sparkle(c, Offset(w * 0.5 - 330, 770), 12, pal.light);
+    // خطان ذهبيان حول الشعار اللفظي.
+    final lineP = Paint()
+      ..strokeWidth = 3
+      ..shader = pal.metal(Rect.fromLTWH(0, 220, w, 4));
+    c.drawLine(const Offset(70, 228), Offset(w * 0.5 - 190, 228), lineP);
+    c.drawLine(Offset(w * 0.5 + 190, 228), Offset(w - 250, 228), lineP);
 
     // شارات السعر والعدد والرقم على اليمين.
     var py = 510.0;
@@ -377,7 +394,12 @@ class PosterCardComposer {
       Colors.black,
       0.28,
     );
+    _geoCorner(c, Offset(w, h), 300, pal.mid.withValues(alpha: 0.16),
+        flipX: true, flipY: true);
     _photoWindow(c, photo, win, 40, x.options.enhanceImage, pal, false);
+    _sparkle(c, Offset(win.left - 8, win.top + 20), 20, pal.mid);
+    _sparkle(c, Offset(win.right + 6, win.bottom - 40), 16, pal.mid);
+    _sparkle(c, Offset(win.right - 60, win.top - 8), 12, Colors.white);
 
     // اسم المنتج.
     _fit(
@@ -463,6 +485,62 @@ class PosterCardComposer {
         ..strokeWidth = 7
         ..shader = pal.metal(r),
     );
+  }
+
+  /// شريط ذهبي منحنٍ مدبّب الطرفين (مثل الخطوط الذهبية في البوستر المرجعي).
+  static void _swoosh(Canvas c, Offset a, Offset b, Offset ctrl, double thick,
+      _Palette pal) {
+    final n = Offset(-(b.dy - a.dy), b.dx - a.dx);
+    final len = n.distance == 0 ? 1.0 : n.distance;
+    final off = Offset(n.dx / len * thick, n.dy / len * thick);
+    final p = Path()
+      ..moveTo(a.dx, a.dy)
+      ..quadraticBezierTo(ctrl.dx, ctrl.dy, b.dx, b.dy)
+      ..quadraticBezierTo(ctrl.dx + off.dx, ctrl.dy + off.dy, a.dx, a.dy)
+      ..close();
+    c.drawPath(p, Paint()..shader = pal.metal(p.getBounds()));
+  }
+
+  /// نجمة لمعان رباعية.
+  static void _sparkle(Canvas c, Offset o, double r, Color color) {
+    final p = Path()
+      ..moveTo(o.dx, o.dy - r)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx + r, o.dy)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy + r)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx - r, o.dy)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy - r)
+      ..close();
+    c.drawPath(p, Paint()..color = color);
+    _softOval(c, Rect.fromCenter(center: o, width: r * 3, height: r * 3), color, 0.35);
+  }
+
+  /// زخرفة إسلامية: شبكة نجوم ثمانية خطوطها رفيعة، تُقصّ على الربع.
+  static void _geoCorner(Canvas c, Offset corner, double size, Color color,
+      {required bool flipX, required bool flipY}) {
+    c.save();
+    c.translate(corner.dx, corner.dy);
+    c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    c.clipRect(Rect.fromLTWH(0, 0, size, size));
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = color;
+    const cell = 92.0;
+    for (var gx = 0; gx < 4; gx++) {
+      for (var gy = 0; gy < 4; gy++) {
+        final o = Offset(gx * cell, gy * cell);
+        final s = Path();
+        for (var i = 0; i < 16; i++) {
+          final a = math.pi / 8 * i;
+          final r = i.isEven ? cell * 0.48 : cell * 0.27;
+          final pt = o + Offset(r * math.cos(a), r * math.sin(a));
+          i == 0 ? s.moveTo(pt.dx, pt.dy) : s.lineTo(pt.dx, pt.dy);
+        }
+        s.close();
+        c.drawPath(s, line);
+      }
+    }
+    c.restore();
   }
 
   /// توهّج ناعم بتدرج شعاعي (بديل MaskFilter.blur غير الموثوق على الجهاز).

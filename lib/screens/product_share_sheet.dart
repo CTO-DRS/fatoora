@@ -19,6 +19,7 @@ import '../commerce/product_card_composer.dart';
 import '../intelligence/registry_engine.dart';
 import '../services/brand_identity_service.dart';
 import '../services/card_prefs_service.dart';
+import '../services/card_save_service.dart';
 import '../services/file_service.dart';
 import '../services/product_image_service.dart';
 import '../services/settings_provider.dart';
@@ -165,24 +166,19 @@ class _ProductShareSheetState extends State<_ProductShareSheet> {
   Future<void> _saveToFiles() async {
     final bytes = _cardBytes;
     if (bytes == null) return;
-    try {
-      final path = await FileService.saveBytes(
-        bytes,
-        'product_card_${DateTime.now().millisecondsSinceEpoch}.png',
-        folder: 'Fatoora_Cards',
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('حُفظت البطاقة: $path')));
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('تعذر حفظ البطاقة.')));
-      }
-    }
+    final r = await CardSaveService.save(bytes);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          r.inGallery
+              ? 'تم حفظ البطاقة في معرض الصور (ألبوم Fatoora) ✓'
+              : r.path != null
+              ? 'حُفظت داخل التطبيق فقط: ${r.path}'
+              : 'تعذر حفظ البطاقة.',
+        ),
+      ),
+    );
   }
 
   @override

@@ -200,24 +200,41 @@ class _CardOptionsEditor extends StatelessWidget {
 }
 
 /// حوار معاينة البطاقة المركّبة مع مشاركة وحفظ.
-class _CardPreviewDialog extends StatelessWidget {
-  const _CardPreviewDialog({required this.bytes, required this.productName});
+class CardPreviewDialog extends StatefulWidget {
+  const CardPreviewDialog({
+    super.key,
+    required this.bytes,
+    required this.productName,
+    this.saver,
+  });
 
   final Uint8List bytes;
   final String productName;
 
-  Future<void> _share(BuildContext context) async {
+  /// حاقن للاختبار؛ الافتراضي الحفظ الفعلي في المعرض.
+  final Future<CardSaveResult> Function(Uint8List bytes)? saver;
+
+  @override
+  State<CardPreviewDialog> createState() => CardPreviewDialogStateX();
+}
+
+class CardPreviewDialogStateX extends State<CardPreviewDialog> {
+  bool _saving = false;
+  String? _status;
+  bool _statusOk = true;
+
+  Future<void> _share() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final path = await FileService.saveBytes(
-        bytes,
+        widget.bytes,
         'product_card_${DateTime.now().millisecondsSinceEpoch}.png',
         folder: 'Fatoora_Cards',
       );
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(path)],
-          text: 'بطاقة منتج: $productName',
+          text: 'بطاقة منتج: ${widget.productName}',
           title: 'مشاركة بطاقة المنتج',
         ),
       );
@@ -228,20 +245,25 @@ class _CardPreviewDialog extends StatelessWidget {
     }
   }
 
-  Future<void> _save(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final path = await FileService.saveBytes(
-        bytes,
-        'product_card_${DateTime.now().millisecondsSinceEpoch}.png',
-        folder: 'Fatoora_Cards',
-      );
-      messenger.showSnackBar(SnackBar(content: Text('حُفظت البطاقة: $path')));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تعذر حفظ البطاقة.')),
-      );
-    }
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _status = null;
+    });
+    final r = await (widget.saver ?? (b) => CardSaveService.save(b))(
+      widget.bytes,
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _statusOk = r.ok;
+      _status = r.inGallery
+          ? 'تم الحفظ في معرض الصور (ألبوم Fatoora) ✓'
+          : r.path != null
+          ? 'حُفظت داخل التطبيق فقط (تعذر المعرض): ${r.path}'
+          : 'تعذر حفظ البطاقة.';
+    });
   }
 
   @override
@@ -255,7 +277,7 @@ class _CardPreviewDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'بطاقة «$productName»',
+              'بطاقة «${widget.productName}»',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
             const SizedBox(height: 12),
@@ -266,7 +288,7 @@ class _CardPreviewDialog extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: Image.memory(
-                  bytes,
+                  widget.bytes,
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Padding(
                     padding: EdgeInsets.all(24),
@@ -275,12 +297,25 @@ class _CardPreviewDialog extends StatelessWidget {
                 ),
               ),
             ),
+            if (_status != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _status!,
+                key: const Key('card_save_status'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: _statusOk ? teal : Colors.red.shade700,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () => _share(context),
+                    onPressed: _share,
                     icon: const Icon(Icons.share_rounded, size: 18),
                     label: const Text('مشاركة'),
                     style: FilledButton.styleFrom(backgroundColor: teal),
@@ -289,8 +324,15 @@ class _CardPreviewDialog extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _save(context),
-                    icon: const Icon(Icons.save_alt_rounded, size: 18),
+                    key: const Key('card_save_button'),
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_alt_rounded, size: 18),
                     label: const Text('حفظ'),
                     style: OutlinedButton.styleFrom(foregroundColor: teal),
                   ),
@@ -493,7 +535,7 @@ extension _CatalogAutoCard on _CatalogScreenState {
       if (!sheetCtx.mounted) return;
       await showDialog<void>(
         context: sheetCtx,
-        builder: (_) => _CardPreviewDialog(
+        builder: (_) => CardPreviewDialog(
           bytes: card.bytes,
           productName: name.trim().isEmpty ? 'الصنف' : name.trim(),
         ),

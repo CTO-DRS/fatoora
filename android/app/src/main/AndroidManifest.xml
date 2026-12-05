@@ -8,6 +8,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- إشعارات محلية فورية (تذكيرات الملخص الأسبوعي والنسخ الاحتياطي المستحق) — Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <application
         android:label="فاتورة"
         android:name="${applicationName}"
