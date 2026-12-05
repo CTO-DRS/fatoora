@@ -9,7 +9,7 @@
 ///
 /// منطق الختم نفسه لا يلمس قاعدة البيانات ولا واجهات Flutter ويُختبر
 /// نقياً (خزنة الذاكرة)، والحفظ الفعلي يبقى على مسار حفظ المستند المعتاد؛
-/// مصنع `ZatcaSecretVault.android()` وحده يستورد قناة المنصة.
+/// مصانع `ZatcaSecretVault.android()` و`forPlatform()` وحدهما تستوردان قناة المنصة.
 library;
 
 import '../models/invoice.dart';
@@ -188,6 +188,13 @@ class ZatcaSecretVault {
   factory ZatcaSecretVault.android() => ZatcaSecretVault(
     keyStore: androidZatcaKeyStore(),
     csidStore: androidZatcaKeyStore(provider: 'zatca_csid'),
+  );
+
+  /// الخزنة المناسبة للمنصة الحالية (المرحلة 3 — المخاطرة 9):
+  /// القناة المشفرة على Android، وخزنة ملفات مشفرة على الأجهزة المكتبية.
+  factory ZatcaSecretVault.forPlatform() => ZatcaSecretVault(
+    keyStore: zatcaKeyStoreForPlatform(),
+    csidStore: zatcaKeyStoreForPlatform(provider: 'zatca_csid'),
   );
 
   /// تنفيذ ذاكرة للاختبارات والمحاكاة.

@@ -68,7 +68,7 @@ class _AssistantTabState extends State<_AssistantTab> {
     final localAnswer = intel.lastLocalAnswer;
     if (question.isEmpty || localAnswer.isEmpty) return;
 
-    const vault = AndroidKeystoreApiKeyVault();
+    final vault = ApiKeyVault.forPlatform();
     final settings = AiSettingsRepository(vault: vault);
     late final AiProviderKind provider;
     late final String model;

@@ -63,7 +63,7 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
     super.dispose();
   }
 
-  ZatcaSecretVault _vault() => ZatcaSecretVault.android();
+  ZatcaSecretVault _vault() => ZatcaSecretVault.forPlatform();
 
   Future<void> _refreshSecretState() async {
     try {

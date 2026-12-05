@@ -97,12 +97,39 @@ class OcrInvoiceParser {
   };
 
   /// التطبيع القوي لسطر OCR.
+  ///
+  /// يشمل طيّ الفواصل العربية: الفاصل العشري ٫ (U+066B) إلى نقطة،
+  /// وفاصل الآلاف ٬ (U+066C) إلى فاصلة لاتينية — تُفك لاحقاً في
+  /// [_parseNumber] (المرحلة 3 — المخاطرة 4).
   static String _clean(String s) {
     var t = s
+        .replaceAll('٬', ',')
+        .replaceAll('٫', '.')
         .replaceAll(RegExp('[|_«»"\'`]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     return t;
+  }
+
+  /// نمط الرقم المشترك: مع فواصل آلاف (1,250.50 / ١٢,٥٠٠) أو عشري
+  /// بسيط (12.5) — بعد طيّ ٫ و٬ في [_clean].
+  static const String _numPattern =
+      '[0-9\u0660-\u0669\u06F0-\u06F9]{1,3}'
+      '(?:,[0-9\u0660-\u0669\u06F0-\u06F9]{3})+'
+      '(?:\\.[0-9\u0660-\u0669\u06F0-\u06F9]+)?'
+      '|[0-9\u0660-\u0669\u06F0-\u06F9]+'
+      '(?:\\.[0-9\u0660-\u0669\u06F0-\u06F9]+)?';
+
+  static final RegExp _numberToken = RegExp(_numPattern);
+
+  /// تحويل مقطع رقم مُلتقط إلى قيمة عشرية (يفك الأرقام الهندية
+  /// والفارسية ويزيل فواصل الآلاف).
+  static double? _parseNumber(String raw) {
+    final n = normalizeDigits(raw)
+        .replaceAll('٬', ',')
+        .replaceAll('٫', '.')
+        .replaceAll(',', '');
+    return double.tryParse(n);
   }
 
   /// حذف ترقيم الصفوف من بداية الاسم: «1. سكر» / «٣- سكر» / «01) سكر».
@@ -119,9 +146,12 @@ class OcrInvoiceParser {
     for (final h in _headerWords) {
       if (n == normalizeArabic(h)) return true;
     }
-    // سطر يتكون كله من كلمات رأس معروفة.
+    // سطر يتكون كله من كلمات رأس معروفة — بشرط ألا تحوي كلمة رقماً:
+    // «الإجمالي 375» سطر قيمة وليس رأس جدول (المرحلة 3 — معايرة OCR).
     final words = n.split(' ').where((w) => w.isNotEmpty).toList();
-    if (words.isNotEmpty && words.length <= 8) {
+    if (words.isNotEmpty &&
+        words.length <= 8 &&
+        !words.any((w) => RegExp('[0-9\\u0660-\\u0669\\u06F0-\\u06F9]').hasMatch(w))) {
       var headerCount = 0;
       for (final w in words) {
         for (final h in _headerWords) {
@@ -136,12 +166,14 @@ class OcrInvoiceParser {
     return false;
   }
 
-  /// تحويل تاريخ عربي نصي إلى ISO (2026/05/01 أو 01-05-2026 أو 2026.05.01).
+  /// تحويل تاريخ عربي نصي إلى ISO (2026/05/01 أو 01-05-2026 أو 2026.05.01)،
+  /// مع فك الأرقام الهندية أولاً (٠١/٠٥/٢٠٢٦) — المرحلة 3.
   static String parseDate(String s) {
+    // فك الأرقام الهندية/الفارسية أولاً كي يصبح النمط لاتينياً خالصاً.
     final m = RegExp(
       r'(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})|'
       r'(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})',
-    ).firstMatch(s);
+    ).firstMatch(normalizeDigits(s));
     if (m == null) return '';
     if (m.group(1) != null) {
       final y = m.group(1)!;
@@ -160,7 +192,8 @@ class OcrInvoiceParser {
   static String extractInvoiceNumber(String text) {
     final patterns = [
       RegExp(r'(?:فاتورة\s*رقم|رقم\s*الفاتورة|فاتورة|رقم)[:\s#]*([A-Za-z0-9\u0660-\u0669\-\/]{2,20})'),
-      RegExp(r'(?:invoice|no|number)[:\s#]*([A-Za-z0-9\-\/]{2,20})', caseSensitive: false),
+      // الإنجليزية: الأطول أولاً كي لا يُلتقط «No» من «Invoice No».
+      RegExp(r'(?:invoice\s*no|invoice\s*number|invoice|number|no)[:\s#]*([A-Za-z0-9\-\/]{2,20})', caseSensitive: false),
     ];
     for (final p in patterns) {
       final m = p.firstMatch(text);
@@ -217,38 +250,60 @@ class OcrInvoiceParser {
   }
 
   /// استخراج الأرقام من نص سطر (مرتبة).
+  ///
+  /// يدعم فواصل الآلاف (1,250.50) والفاصل العشري العربي ٫ والأرقام
+  /// الهندية/الفارسية — المقاطع غير القابلة للفك تُتخطى بدل قراءتها صفراً.
   static List<double> numbersIn(String s) {
-    final matches = RegExp(
-      r'[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,][0-9\u0660-\u0669\u06F0-\u06F9]+)?',
-    ).allMatches(s);
-    return [
-      for (final m in matches)
-        double.tryParse(
-          normalizeDigits(m.group(0)!).replaceAll(',', ''),
-        ) ?? 0,
-    ].where((v) => v >= 0).toList();
+    final folded = s.replaceAll('٬', ',').replaceAll('٫', '.');
+    final out = <double>[];
+    for (final m in _numberToken.allMatches(folded)) {
+      final v = _parseNumber(m.group(0)!);
+      if (v != null && v >= 0) out.add(v);
+    }
+    return out;
   }
 
-  /// استخراج الوحدة من سطر.
+  /// كلمات الوحدات المعروفة (تُستخدم في الاستخراج وتجريدها من الاسم).
+  /// لا تُضف كلمات من حرفين — تتسرب داخل كلمات أخرى (مثل «مل» داخل «عامل»).
+  static const List<String> _unitWords = [
+    'كرتون', 'كراتين', 'باكت', 'علبة', 'علب', 'كيس', 'درزن', 'صندوق',
+    'حبة', 'حبات', 'قطعة', 'قطع', 'متر', 'كيلو', 'كيلوجرام', 'كجم',
+    'لتر', 'ليتر', 'طن', 'شنطة', 'عبوة', 'شريط', 'وحدة', 'لوح', 'لفة',
+  ];
+
+  /// استخراج الوحدة من سطر — بمطابقة كلمة كاملة (بعد قص علامات الترقيم
+  /// وتطبيع الحروف) كي لا تتسرب داخل كلمات أخرى («فلتر» تحوي «لتر»).
   static String extractUnit(String s) {
-    for (final u in [
-      'كرتون', 'كراتين', 'باكت', 'علبة', 'علب', 'كيس', 'درزن', 'صندوق',
-      'حبة', 'حبات', 'قطعة', 'قطع', 'متر', 'كيلو', 'كيلوجرام', 'كجم',
-      'لتر', 'ليتر', 'طن', 'شنطة',
-    ]) {
-      if (s.contains(u)) {
-        switch (u) {
-          case 'كراتين': return 'كرتون';
-          case 'علبة': case 'علب': return 'باكت';
-          case 'حبات': return 'حبة';
-          case 'قطع': return 'قطعة';
-          case 'كيلوجرام': case 'كجم': return 'كيلو';
-          case 'ليتر': return 'لتر';
-          default: return u;
+    for (final w in s.split(RegExp(r'\s+'))) {
+      final nw = normalizeArabic(w.replaceAll(RegExp(r'[،.,؛:()\[\]]+$'), ''));
+      for (final u in _unitWords) {
+        if (nw == normalizeArabic(u)) {
+          switch (u) {
+            case 'كراتين': return 'كرتون';
+            case 'علبة': case 'علب': return 'باكت';
+            case 'حبات': return 'حبة';
+            case 'قطع': return 'قطعة';
+            case 'كيلوجرام': case 'كجم': return 'كيلو';
+            case 'ليتر': return 'لتر';
+            default: return u;
+          }
         }
       }
     }
     return '';
+  }
+
+  /// تجريد كلمات الوحدات من اسم الصنف كي لا تلوثه
+  /// («سكر أبيض كيس» → «سكر أبيض») — المرحلة 3.
+  /// مطابقة كلمة-كلمة بعد التطبيع كي لا تُفسد أسماء تحوي مقاطع وحدات
+  /// («فلتر» تحوي «لتر»)، وتُجرد كل كلمات الوحدات الموجودة.
+  static String _stripUnitWords(String name) {
+    final units = _unitWords.map(normalizeArabic).toSet();
+    final kept = name
+        .split(' ')
+        .where((w) => w.isNotEmpty && !units.contains(normalizeArabic(w)))
+        .toList();
+    return kept.join(' ');
   }
 
   /// المحلل الرئيسي لنص فاتورة كامل.
@@ -282,13 +337,13 @@ class OcrInvoiceParser {
     final warnings = <String>[];
 
     final totalRe = RegExp(
-      r'(?:الإجمالي\s*النهائي|الاجمالي\s*النهائي|الإجمالي\s*الكلي|الاجمالي\s*الكلي|الإجمالي|الاجمالي|المجموع|النهائي)\s*[:\s]*([0-9\u0660-\u0669\u06F0-\u06F9]+(?:\.[0-9\u0660-\u0669]+)?)',
+      '(?:الإجمالي\\s*النهائي|الاجمالي\\s*النهائي|الإجمالي\\s*الكلي|الاجمالي\\s*الكلي|الإجمالي\\s*المستحق|الاجمالي\\s*المستحق|الصافي|الإجمالي|الاجمالي|المجموع|النهائي|Total|total)\\s*[:\\s]*($_numPattern)',
     );
     final vatRe = RegExp(
-      r'(?:ضريبة\s*القيمة\s*المضافة|الضريبة|VAT)\s*(?:\(?([0-9\u0660-\u0669]+)\s*(?:٪|%)\)?)?\s*[:\s]*([0-9\u0660-\u0669\u06F0-\u06F9]+(?:\.[0-9]+)?)',
+      '(?:ضريبة\\s*القيمة\\s*المضافة|الضريبة|VAT)\\s*(?:\\(?([0-9\\u0660-\\u0669]+)\\s*(?:٪|%)\\)?)?\\s*[:\\s]*($_numPattern)',
     );
     final discRe = RegExp(
-      r'(?:الخصم|خصم)\s*[:\s]*([0-9\u0660-\u0669\u06F0-\u06F9]+(?:\.[0-9]+)?)',
+      '(?:الخصم|خصم)\\s*[:\\s]*($_numPattern)',
     );
     // تخزين التظاهرات للفلترة لاحقاً في حلقة الأسطر.
     String? totalRaw;
@@ -296,10 +351,17 @@ class OcrInvoiceParser {
     String? discRaw;
     for (final line in lines) {
       if (isHeaderText(line)) continue;
+      // سطر «المجموع قبل الضريبة: 100» أو «الإجمالي قبل الخصم: 300» —
+      // لا تُقرأ الضريبة ولا الخصم منه كي لا تُلتقط قيمة المجموع الفرعي
+      // (المرحلة 3 — معايرة OCR).
+      final summaryGuard =
+          line.contains('قبل الضريبة') ||
+          line.contains('قبل الخصم') ||
+          line.contains('قبل احتساب');
       if (total == null) {
         final m = totalRe.firstMatch(line);
         if (m != null) {
-          final v = double.tryParse(normalizeDigits(m.group(1)!));
+          final v = _parseNumber(m.group(1)!);
           if (v != null && v > 0) {
             total = v;
             totalRaw = m.group(0);
@@ -307,20 +369,20 @@ class OcrInvoiceParser {
           }
         }
       }
-      if (vat == null) {
+      if (vat == null && !summaryGuard) {
         final m = vatRe.firstMatch(line);
         if (m != null) {
-          vat = double.tryParse(normalizeDigits(m.group(2) ?? m.group(1) ?? ''));
+          vat = _parseNumber(m.group(2) ?? m.group(1) ?? '');
           final r = m.group(1);
           if (r != null) vatRate = double.tryParse(normalizeDigits(r));
           vatRaw = m.group(0);
           confidence['vat'] = 0.8;
         }
       }
-      if (discount == null) {
+      if (discount == null && !summaryGuard) {
         final m = discRe.firstMatch(line);
         if (m != null) {
-          discount = double.tryParse(normalizeDigits(m.group(1)!));
+          discount = _parseNumber(m.group(1)!);
           discRaw = m.group(0);
           confidence['discount'] = 0.8;
         }
@@ -339,8 +401,10 @@ class OcrInvoiceParser {
       if (totalRaw != null && line.contains(totalRaw)) continue;
       if (vatRaw != null && line.contains(vatRaw)) continue;
       if (discRaw != null && line.contains(discRaw)) continue;
-      // إزالة ترقيم الصف قبل استخراج الأرقام كي لا يختل العمود الأول.
-      final workLine = stripRowNumber(line);
+      // إزالة ترقيم الصف قبل استخراج الأرقام كي لا يختل العمود الأول،
+      // مع حذف مقاطع الوقت (14:30) كي لا تُقرأ كمية وسعراً — المرحلة 3.
+      final timeRe = RegExp(r'(?:^| )\d{1,2}:\d{2}(?= |$)');
+      final workLine = stripRowNumber(line).replaceAll(timeRe, ' ');
       final nums = numbersIn(workLine);
       final unit = extractUnit(line);
       final noRowNum = workLine;
@@ -376,10 +440,10 @@ class OcrInvoiceParser {
           }
         }
         var name = noRowNum;
-        // إزالة الأرقام من الاسم.
-        name = name.replaceAll(
-          RegExp(r'[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,][0-9]+)?'), ' ',
-        ).replaceAll(RegExp(r'\s+'), ' ').trim();
+        // إزالة الأرقام من الاسم (بما فيها فواصل الآلاف والعشري) وكلمة الوحدة.
+        name = _stripUnitWords(
+          name.replaceAll(_numberToken, ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+        );
         if (name.isEmpty || isHeaderText(name)) continue;
 
         // كشف التكرار: نفس الاسم والكمية والسعر.
@@ -405,10 +469,13 @@ class OcrInvoiceParser {
         // سطر يحمل كمية ووحدة بلا سعر — غير مؤكد.
         items.add(OcrLine(
           raw: line,
-          model: stripRowNumber(
-            line.replaceAll(
-              RegExp(r'[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,][0-9]+)?'), ' ',
-            ).replaceAll(RegExp(r'\s+'), ' ').trim(),
+          model: _stripUnitWords(
+            stripRowNumber(
+              line
+                  .replaceAll(_numberToken, ' ')
+                  .replaceAll(RegExp(r'\s+'), ' ')
+                  .trim(),
+            ),
           ),
           quantity: nums[0],
           unit: unit,

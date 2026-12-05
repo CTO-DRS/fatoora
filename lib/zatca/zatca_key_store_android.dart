@@ -9,6 +9,8 @@ library;
 
 import 'package:flutter/services.dart';
 
+import '../security/desktop_api_key_vault.dart';
+import '../utils/platform_detector.dart';
 import 'zatca_key_store.dart';
 
 /// خزنة Android المشفرة لسر من أسرار ZATCA (مفتاح توقيع أو رمز CSID).
@@ -50,3 +52,13 @@ class AndroidZatcaKeyStore implements ZatcaKeyStore {
 /// اختصار لبناء خزنة Android لمزود محدد.
 AndroidZatcaKeyStore androidZatcaKeyStore({String provider = 'zatca'}) =>
     AndroidZatcaKeyStore(provider: provider);
+
+/// الخزنة المناسبة للمنصة الحالية (المرحلة 3 — المخاطرة 9):
+/// Android → القناة المشفرة، الأجهزة المكتبية → ملفات مشفرة AES-256-GCM
+/// في مجلد بيانات المستخدم بنفس ضمانات خزنة مفاتيح الذكاء السحابي.
+ZatcaKeyStore zatcaKeyStoreForPlatform({String provider = 'zatca'}) {
+  if (PlatformDetector.isDesktop) {
+    return DesktopFileZatcaKeyStore(provider: provider);
+  }
+  return AndroidZatcaKeyStore(provider: provider);
+}

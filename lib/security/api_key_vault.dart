@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 
 import '../ai/ai_provider_kind.dart';
+import '../utils/platform_detector.dart';
+import 'desktop_api_key_vault.dart';
 
 /// مخزن مفاتيح API. لا تستخدم SharedPreferences أو ملفات نصية للأسرار.
 abstract interface class ApiKeyVault {
@@ -8,6 +10,14 @@ abstract interface class ApiKeyVault {
   Future<String?> readKey(AiProviderKind provider);
   Future<bool> hasKey(AiProviderKind provider);
   Future<void> deleteKey(AiProviderKind provider);
+
+  /// الخزنة المناسبة للمنصة الحالية (المرحلة 3 — المخاطرة 9):
+  /// Android → قناة Keystore المشفرة، الأجهزة المكتبية → خزنة ملفات
+  /// مشفرة AES-256-GCM في مجلد بيانات المستخدم.
+  static ApiKeyVault forPlatform() {
+    if (PlatformDetector.isDesktop) return DesktopFileApiKeyVault();
+    return const AndroidKeystoreApiKeyVault();
+  }
 }
 
 /// Android: تشفير AES-GCM بمفتاح غير قابل للتصدير داخل Android Keystore.

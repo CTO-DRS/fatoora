@@ -37,7 +37,24 @@ import '../utils/formatters.dart';
 /// آمن يحافظ على كل بيانات الإصدارات السابقة.
 class DbHelper {
   DbHelper._internal();
-  static final DbHelper instance = DbHelper._internal();
+
+  /// الخطاف الاختباري: الشاشات تستخدم `DbHelper.instance` مباشرة، فلا
+  /// يمكن اختبارها بالودجت على قاعدة معزولة إلا بتبديل المرجع مؤقتاً.
+  /// لا يُضبط في كود الإنتاج إطلاقاً (المرحلة 3 — المخاطرة 26).
+  static DbHelper? _instanceOverride;
+
+  /// تبديل المرجع للاختبارات فقط — استدعِ `clearInstanceForTesting` بعد انتهاء الاختبار.
+  @visibleForTesting
+  static void setInstanceForTesting(DbHelper helper) => _instanceOverride = helper;
+
+  /// إعادة المرجع الافتراضي بعد الاختبار.
+  @visibleForTesting
+  static void clearInstanceForTesting() => _instanceOverride = null;
+
+  /// المرجع الموحد: التخطي الاختباري إن وُجد وإلا النسخة الفعلية.
+  static DbHelper get instance => _instanceOverride ?? _default;
+
+  static final DbHelper _default = DbHelper._internal();
 
   /// يفتح قاعدة معزولة لاختبارات التكامل دون لمس قاعدة التطبيق الفعلية.
   static Future<DbHelper> openForTesting({String path = ':memory:'}) async {

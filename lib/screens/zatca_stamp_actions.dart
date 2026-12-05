@@ -92,7 +92,7 @@ abstract final class ZatcaStampActions {
       const SnackBar(content: Text('جارٍ الختم محلياً…'), duration: Duration(seconds: 2)),
     );
     try {
-      final vault = ZatcaSecretVault.android();
+      final vault = ZatcaSecretVault.forPlatform();
       final key = await vault.ensureKey();
       final uuid = editor.doc.zatcaUuid.trim().isEmpty
           ? zatcaNewUuid()
@@ -278,7 +278,7 @@ abstract final class ZatcaStampActions {
       ),
     );
     try {
-      final vault = ZatcaSecretVault.android();
+      final vault = ZatcaSecretVault.forPlatform();
       final csid = await vault.readCsid();
       final client = ZatcaReportingClient();
       final result = await client.report(

@@ -15,7 +15,7 @@ class AiProviderSettingsSection extends StatefulWidget {
 
 class _AiProviderSettingsSectionState extends State<AiProviderSettingsSection> {
   late final AiSettingsRepository _settings = AiSettingsRepository(
-    vault: const AndroidKeystoreApiKeyVault(),
+    vault: ApiKeyVault.forPlatform(),
   );
   final TextEditingController _model = TextEditingController();
   final TextEditingController _key = TextEditingController();
