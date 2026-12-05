@@ -29,10 +29,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('سجل القوالب', () {
-    test('أربعة قوالب بمعرفات فريدة وأسماء عربية غير فارغة', () {
-      expect(ProductCardTemplates.all.length, 4);
+    test('ستة قوالب بمعرفات فريدة وأسماء عربية غير فارغة', () {
+      expect(ProductCardTemplates.all.length, 6);
       final ids = ProductCardTemplates.all.map((t) => t.id).toSet();
-      expect(ids.length, 4);
+      expect(ids.length, 6);
       for (final t in ProductCardTemplates.all) {
         expect(t.nameAr, isNotEmpty);
         expect(t.taglineAr, isNotEmpty);

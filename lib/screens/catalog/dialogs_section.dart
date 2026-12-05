@@ -31,7 +31,9 @@ extension _CatalogDialogs on _CatalogScreenState {
         existing?.record?.key ??
         (existing == null ? '' : 't:${existing.name.toLowerCase()}');
     var cardOptions = itemKey.isEmpty
-        ? const ProductCardOptions()
+        ? ProductCardOptions(
+            templateId: await CardPrefsService.lastTemplate(),
+          )
         : await CardPrefsService.forItem(itemKey);
     var previewingCard = false;
     await showModalBottomSheet<void>(
@@ -78,6 +80,17 @@ extension _CatalogDialogs on _CatalogScreenState {
                             }
                             imagePath = p;
                             setSheetState(() {});
+                            if (isNew) {
+                              await _autoCardAfterPhoto(
+                                sheetCtx: sheetCtx,
+                                name: nameCtrl.text,
+                                code: codeCtrl.text,
+                                category: categoryCtrl.text,
+                                priceText: priceCtrl.text,
+                                imagePath: imagePath,
+                                options: cardOptions,
+                              );
+                            }
                           }
                         },
                         onPickCamera: () async {
@@ -92,6 +105,17 @@ extension _CatalogDialogs on _CatalogScreenState {
                             }
                             imagePath = p;
                             setSheetState(() {});
+                            if (isNew) {
+                              await _autoCardAfterPhoto(
+                                sheetCtx: sheetCtx,
+                                name: nameCtrl.text,
+                                code: codeCtrl.text,
+                                category: categoryCtrl.text,
+                                priceText: priceCtrl.text,
+                                imagePath: imagePath,
+                                options: cardOptions,
+                              );
+                            }
                           }
                         },
                         onRemove: () async {

@@ -14,6 +14,21 @@ class CardPrefsService {
   /// سقف السجلات المحفوظة (حماية من النمو بلا حد).
   static const int maxEntries = 500;
 
+  static const String _lastTemplateKey = 'card_last_template_v1';
+
+  /// آخر قالب استُخدم — يبدأ به الصنف الجديد (القالب الأول إن لم يوجد).
+  static Future<String> lastTemplate() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = prefs.getString(_lastTemplateKey);
+    final known = ProductCardTemplates.all.any((t) => t.id == id);
+    return known ? id! : const ProductCardOptions().templateId;
+  }
+
+  static Future<void> _rememberTemplate(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastTemplateKey, id);
+  }
+
   static Future<Map<String, ProductCardOptions>> _read() async {
     final prefs = await SharedPreferences.getInstance();
     return ProductCardOptions.decodeMap(prefs.getString(_prefsKey));
@@ -31,6 +46,7 @@ class CardPrefsService {
     ProductCardOptions options,
   ) async {
     if (itemKey.isEmpty) return;
+    await _rememberTemplate(options.templateId);
     final all = await _read();
     all[itemKey] = options;
     // عند تجاوز السقف نسقط الأقدم إدراجاً (الخريطة مرتبة بالإدراج).

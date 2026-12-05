@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'poster_card_composer.dart';
 import 'product_card_templates.dart';
 
 /// بيانات هوية المتجر اللازمة لتركيب البطاقة.
@@ -106,6 +107,16 @@ class ProductCardComposer {
     int height = defaultHeight,
   }) async {
     final template = options.template;
+    if (template.id == ProductCardTemplates.royalPosterId ||
+        template.id == ProductCardTemplates.marblePosterId) {
+      return PosterCardComposer.compose(
+        product: product,
+        store: store,
+        options: options,
+        width: width,
+        height: height,
+      );
+    }
     if (template.id == ProductCardTemplates.darkLuxe.id) {
       return _composeDarkLuxe(
         product: product,

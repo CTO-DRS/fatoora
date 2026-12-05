@@ -149,6 +149,10 @@ class _CardOptionsEditor extends StatelessWidget {
             ),
           ],
         ),
+        if (ProductCardTemplates.isPoster(options.templateId)) ...[
+          const SizedBox(height: 10),
+          _PosterFieldsEditor(options: options, onChanged: onChanged),
+        ],
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
@@ -354,5 +358,141 @@ extension _CatalogCardOps on _CatalogScreenState {
       store: store,
       options: options,
     );
+  }
+}
+
+/// حقول البوستر: العدد، الشعار، نص الشارة، ومميزات المنتج (سطر لكل ميزة).
+class _PosterFieldsEditor extends StatefulWidget {
+  const _PosterFieldsEditor({required this.options, required this.onChanged});
+
+  final ProductCardOptions options;
+  final ValueChanged<ProductCardOptions> onChanged;
+
+  @override
+  State<_PosterFieldsEditor> createState() => _PosterFieldsEditorState();
+}
+
+class _PosterFieldsEditorState extends State<_PosterFieldsEditor> {
+  late final TextEditingController _qty;
+  late final TextEditingController _tag;
+  late final TextEditingController _badge;
+  late final TextEditingController _hl;
+  late final TextEditingController _ft;
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.options;
+    _qty = TextEditingController(text: o.quantity);
+    _tag = TextEditingController(text: o.tagline);
+    _badge = TextEditingController(text: o.badgeText);
+    _hl = TextEditingController(text: o.highlights.join('\n'));
+    _ft = TextEditingController(text: o.features.join('\n'));
+  }
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _tag.dispose();
+    _badge.dispose();
+    _hl.dispose();
+    _ft.dispose();
+    super.dispose();
+  }
+
+  List<String> _lines(String s, int max) => s
+      .split('\n')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .take(max)
+      .toList();
+
+  void _emit() => widget.onChanged(
+    widget.options.copyWith(
+      quantity: _qty.text.trim(),
+      tagline: _tag.text.trim(),
+      badgeText: _badge.text.trim(),
+      highlights: _lines(_hl.text, 3),
+      features: _lines(_ft.text, 4),
+    ),
+  );
+
+  Widget _field(
+    TextEditingController c,
+    String label, {
+    int lines = 1,
+    String? hint,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(
+        controller: c,
+        minLines: lines,
+        maxLines: lines,
+        onChanged: (_) => _emit(),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          isDense: true,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _field(_qty, 'العدد (مثال: 12 حبة)'),
+        _field(_tag, 'الشعار تحت اسم المتجر'),
+        _field(_badge, 'نص الشارة'),
+        _field(
+          _hl,
+          'مميزات في الدوائر (سطر لكل ميزة، حتى 3)',
+          lines: 3,
+        ),
+        _field(
+          _ft,
+          'صف المميزات السفلي (سطر لكل ميزة، حتى 4)',
+          lines: 4,
+        ),
+      ],
+    );
+  }
+}
+
+/// توليد تلقائي لبطاقة الصنف فور إضافة صورته (كاميرا/معرض).
+extension _CatalogAutoCard on _CatalogScreenState {
+  Future<void> _autoCardAfterPhoto({
+    required BuildContext sheetCtx,
+    required String name,
+    required String code,
+    required String category,
+    required String priceText,
+    required String imagePath,
+    required ProductCardOptions options,
+  }) async {
+    if (imagePath.isEmpty) return;
+    try {
+      final card = await _composeFromFields(
+        name: name,
+        code: code,
+        category: category,
+        priceText: priceText,
+        imagePath: imagePath,
+        options: options,
+      );
+      if (!sheetCtx.mounted) return;
+      await showDialog<void>(
+        context: sheetCtx,
+        builder: (_) => _CardPreviewDialog(
+          bytes: card.bytes,
+          productName: name.trim().isEmpty ? 'الصنف' : name.trim(),
+        ),
+      );
+    } catch (_) {
+      // فشل التوليد التلقائي لا يمنع المتابعة؛ المعاينة اليدوية تبقى متاحة.
+    }
   }
 }
