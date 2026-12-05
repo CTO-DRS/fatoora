@@ -26,6 +26,14 @@ extension _CatalogDialogs on _CatalogScreenState {
     // نسخة محلية من مسار الصورة حتى الحفظ — لا نكتب في القاعدة إلا عند التأكيد.
     String imagePath = existing?.record?.imagePath ?? '';
     final isNew = existing == null;
+    // تفضيلات بطاقة المنتج: المحفوظة للصنف القائم أو الافتراضية للجديد.
+    final itemKey =
+        existing?.record?.key ??
+        (existing == null ? '' : 't:${existing.name.toLowerCase()}');
+    var cardOptions = itemKey.isEmpty
+        ? const ProductCardOptions()
+        : await CardPrefsService.forItem(itemKey);
+    var previewingCard = false;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -62,8 +70,11 @@ extension _CatalogDialogs on _CatalogScreenState {
                           if (p != null) {
                             // حذف الصورة القديمة إن كانت مؤقتة لهذا التعديل.
                             if (imagePath.isNotEmpty &&
-                                imagePath != (existing?.record?.imagePath ?? '')) {
-                              await ProductImageService.deleteIfPossible(imagePath);
+                                imagePath !=
+                                    (existing?.record?.imagePath ?? '')) {
+                              await ProductImageService.deleteIfPossible(
+                                imagePath,
+                              );
                             }
                             imagePath = p;
                             setSheetState(() {});
@@ -73,8 +84,11 @@ extension _CatalogDialogs on _CatalogScreenState {
                           final p = await ProductImageService.pickFromCamera();
                           if (p != null) {
                             if (imagePath.isNotEmpty &&
-                                imagePath != (existing?.record?.imagePath ?? '')) {
-                              await ProductImageService.deleteIfPossible(imagePath);
+                                imagePath !=
+                                    (existing?.record?.imagePath ?? '')) {
+                              await ProductImageService.deleteIfPossible(
+                                imagePath,
+                              );
                             }
                             imagePath = p;
                             setSheetState(() {});
@@ -82,22 +96,26 @@ extension _CatalogDialogs on _CatalogScreenState {
                         },
                         onRemove: () async {
                           if (imagePath.isNotEmpty &&
-                              imagePath != (existing?.record?.imagePath ?? '')) {
-                            await ProductImageService.deleteIfPossible(imagePath);
+                              imagePath !=
+                                  (existing?.record?.imagePath ?? '')) {
+                            await ProductImageService.deleteIfPossible(
+                              imagePath,
+                            );
                           }
                           imagePath = '';
                           setSheetState(() {});
                         },
                         onSuggest: () async {
                           if (imagePath.isEmpty) return;
-                          final file =
-                              await ProductImageService.resolveFile(imagePath);
+                          final file = await ProductImageService.resolveFile(
+                            imagePath,
+                          );
                           if (file == null) return;
                           final messenger = ScaffoldMessenger.of(sheetCtx);
                           try {
-                            final result =
-                                await ProductClassifierService.instance
-                                    .classifyImage(file.path);
+                            final result = await ProductClassifierService
+                                .instance
+                                .classifyImage(file.path);
                             if (result.isEmpty) {
                               messenger.showSnackBar(
                                 const SnackBar(
@@ -122,9 +140,9 @@ extension _CatalogDialogs on _CatalogScreenState {
                                 content: Text(
                                   topLabel.hasArabic
                                       ? 'اقترحت: ${topLabel.labelAr} '
-                                          '(${(topLabel.confidence * 100).toStringAsFixed(0)}%)'
+                                            '(${(topLabel.confidence * 100).toStringAsFixed(0)}%)'
                                       : 'اقترحت: ${topLabel.labelEn} '
-                                          '(${(topLabel.confidence * 100).toStringAsFixed(0)}%)',
+                                            '(${(topLabel.confidence * 100).toStringAsFixed(0)}%)',
                                 ),
                                 duration: const Duration(seconds: 3),
                               ),
@@ -245,16 +263,24 @@ extension _CatalogDialogs on _CatalogScreenState {
                           child: Builder(
                             builder: (bCtx) {
                               final piecePrice = parseFlexible(priceCtrl.text);
-                              final dozenPrice = parseFlexible(dozenPriceCtrl.text);
-                              final suggested = piecePrice != null && piecePrice > 0
-                                  ? DozenPricingEngine.suggestDozenPrice(piecePrice)
+                              final dozenPrice = parseFlexible(
+                                dozenPriceCtrl.text,
+                              );
+                              final suggested =
+                                  piecePrice != null && piecePrice > 0
+                                  ? DozenPricingEngine.suggestDozenPrice(
+                                      piecePrice,
+                                    )
                                   : null;
-                              final savings = (piecePrice != null &&
+                              final savings =
+                                  (piecePrice != null &&
                                       piecePrice > 0 &&
                                       dozenPrice != null &&
                                       dozenPrice > 0)
                                   ? DozenPricingEngine.savingsPercent(
-                                      piecePrice, dozenPrice)
+                                      piecePrice,
+                                      dozenPrice,
+                                    )
                                   : null;
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,7 +288,9 @@ extension _CatalogDialogs on _CatalogScreenState {
                                   if (suggested != null)
                                     InkWell(
                                       onTap: () {
-                                        dozenPriceCtrl.text = plainNum(suggested);
+                                        dozenPriceCtrl.text = plainNum(
+                                          suggested,
+                                        );
                                         setSheetState(() {});
                                       },
                                       child: Text(
@@ -299,6 +327,43 @@ extension _CatalogDialogs on _CatalogScreenState {
                       ],
                     ),
                     const SizedBox(height: 14),
+                    // قسم بطاقة المنتج: قالب + تعديل + معاينة قبل الحفظ.
+                    _CardOptionsEditor(
+                      options: cardOptions,
+                      previewing: previewingCard,
+                      onChanged: (o) => setSheetState(() => cardOptions = o),
+                      onPreview: () async {
+                        setSheetState(() => previewingCard = true);
+                        final messenger = ScaffoldMessenger.of(sheetCtx);
+                        try {
+                          final card = await _composeFromFields(
+                            name: nameCtrl.text,
+                            code: codeCtrl.text,
+                            category: categoryCtrl.text,
+                            priceText: priceCtrl.text,
+                            imagePath: imagePath,
+                            options: cardOptions,
+                          );
+                          if (sheetCtx.mounted) {
+                            await showDialog<void>(
+                              context: sheetCtx,
+                              builder: (_) => _CardPreviewDialog(
+                                bytes: card.bytes,
+                                productName: nameCtrl.text.trim(),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          messenger.showSnackBar(
+                            SnackBar(content: Text('تعذر تركيب البطاقة: $e')),
+                          );
+                        }
+                        if (sheetCtx.mounted) {
+                          setSheetState(() => previewingCard = false);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -310,7 +375,8 @@ extension _CatalogDialogs on _CatalogScreenState {
                           }
                           final provider = sheetCtx.read<InvoicesProvider>();
                           final key =
-                              existing?.record?.key ?? 't:${name.toLowerCase()}';
+                              existing?.record?.key ??
+                              't:${name.toLowerCase()}';
                           final ok = await provider.saveCatalogItem(
                             CatalogItemRecord(
                               id: existing?.record?.id,
@@ -332,8 +398,38 @@ extension _CatalogDialogs on _CatalogScreenState {
                               updatedAtIso: existing?.record?.updatedAtIso,
                             ),
                           );
+                          if (ok) {
+                            await CardPrefsService.saveForItem(
+                              key,
+                              cardOptions,
+                            );
+                          }
                           if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                           _toast(ok ? 'تم حفظ الصنف' : 'تعذر الحفظ');
+                          // البطاقة تتولد تلقائياً بعد الحفظ وتُفتح للمشاركة.
+                          if (ok && mounted) {
+                            try {
+                              final card = await _composeFromFields(
+                                name: name,
+                                code: codeCtrl.text,
+                                category: categoryCtrl.text,
+                                priceText: priceCtrl.text,
+                                imagePath: imagePath,
+                                options: cardOptions,
+                              );
+                              if (mounted) {
+                                await showDialog<void>(
+                                  context: context,
+                                  builder: (_) => _CardPreviewDialog(
+                                    bytes: card.bytes,
+                                    productName: name,
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              // فشل توليد البطاقة لا يلغي حفظ الصنف.
+                            }
+                          }
                         },
                         icon: const Icon(Icons.save_rounded),
                         label: const Text('حفظ'),
@@ -479,8 +575,7 @@ class _ProductImagePreviewState extends State<_ProductImagePreview> {
                     height: 132,
                     fit: BoxFit.cover,
                     gaplessPlayback: true,
-                    errorBuilder: (context, error, stack) =>
-                        _placeholder(),
+                    errorBuilder: (context, error, stack) => _placeholder(),
                   ),
                 )
               : _placeholder(),
@@ -511,8 +606,7 @@ class _ProductImagePreviewState extends State<_ProductImagePreview> {
             ],
           ],
         ),
-        if (widget.relativePath.isNotEmpty &&
-            widget.onSuggest != null) ...[
+        if (widget.relativePath.isNotEmpty && widget.onSuggest != null) ...[
           const SizedBox(height: 8),
           _actionChip(
             icon: Icons.auto_awesome_rounded,

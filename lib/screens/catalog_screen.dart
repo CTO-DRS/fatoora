@@ -1,14 +1,21 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../commerce/product_card_composer.dart';
+import '../commerce/product_card_templates.dart';
 import '../intelligence/registry_engine.dart';
 import '../inventory/stock_engine.dart';
 import '../commerce/dozen_pricing_engine.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
 import '../scanning/product_classifier_service.dart';
+import '../services/brand_identity_service.dart';
+import '../services/card_prefs_service.dart';
+import '../services/file_service.dart';
 import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/product_image_service.dart';
@@ -24,6 +31,7 @@ import '../security/access_control.dart';
 import '../security/access_gate.dart';
 
 part 'catalog/cards_section.dart';
+part 'catalog/card_section.dart';
 part 'catalog/dialogs_section.dart';
 
 /// شاشة كتالوج الأصناف: بحث + بطاقات أصناف بأسعارها وإحصاءات
@@ -57,9 +65,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     var out = all;
     if (_activeCategory != null && _activeCategory!.isNotEmpty) {
       final cat = _activeCategory!;
-      out = out
-          .where((s) => (s.record?.category ?? '').trim() == cat)
-          .toList();
+      out = out.where((s) => (s.record?.category ?? '').trim() == cat).toList();
     }
     if (query.isEmpty) return out;
     return out
@@ -97,7 +103,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final inventory = context.watch<InventoryProvider>();
     final stockMap = <String, StockStatus>{};
     if (inventory.loaded) {
-      for (final s in inventory.statuses(provider.invoices, provider.catalogRecords)) {
+      for (final s in inventory.statuses(
+        provider.invoices,
+        provider.catalogRecords,
+      )) {
         stockMap[s.key] = s;
       }
     }
@@ -129,9 +138,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
             : list.isEmpty && _search.text.isEmpty && _activeCategory == null
             ? EmptyState(
                 title: 'الكتالوج فارغ',
-                message: 'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
-                      'إضافتها يدوياً أو استيرادها من ملف Excel '
-                      'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.',
+                message:
+                    'أصنافك تُبنى تلقائياً من مستنداتك، ويمكنك '
+                    'إضافتها يدوياً أو استيرادها من ملف Excel '
+                    'أو CSV أو PDF أو صورة عبر الاستيراد الذكي.',
                 icon: Icons.inventory_2_outlined,
                 actionLabel: 'إضافة صنف',
                 onAction: () => _editItemSheet(),
@@ -144,21 +154,25 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       child: TextField(
                         controller: _search,
                         onChanged: (_) => setState(() {}),
-                        decoration: AppTheme.fieldOf(
-                          context,
-                          'ابحث بالاسم أو الكود أو التصنيف أو الباركود',
-                          icon: Icons.search_rounded,
-                        ).copyWith(
-                          suffixIcon: _search.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.close_rounded, size: 18),
-                                  onPressed: () {
-                                    _search.clear();
-                                    setState(() {});
-                                  },
-                                ),
-                        ),
+                        decoration:
+                            AppTheme.fieldOf(
+                              context,
+                              'ابحث بالاسم أو الكود أو التصنيف أو الباركود',
+                              icon: Icons.search_rounded,
+                            ).copyWith(
+                              suffixIcon: _search.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                      ),
+                                      onPressed: () {
+                                        _search.clear();
+                                        setState(() {});
+                                      },
+                                    ),
+                            ),
                       ),
                     ),
                   ),
@@ -167,8 +181,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       child: _CategoryChipsBar(
                         categories: cats,
                         active: _activeCategory,
-                        onSelect: (c) =>
-                            setState(() => _activeCategory = c),
+                        onSelect: (c) => setState(() => _activeCategory = c),
                       ),
                     ),
                   if (list.isEmpty)

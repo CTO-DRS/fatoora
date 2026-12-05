@@ -12,6 +12,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'product_card_templates.dart';
+
 /// بيانات هوية المتجر اللازمة لتركيب البطاقة.
 class StoreCardIdentity {
   const StoreCardIdentity({
@@ -70,7 +72,11 @@ class ProductCardData {
 
 /// نتيجة تركيب البطاقة.
 class ComposedProductCard {
-  const ComposedProductCard({required this.bytes, required this.width, required this.height});
+  const ComposedProductCard({
+    required this.bytes,
+    required this.width,
+    required this.height,
+  });
 
   /// صورة PNG الناتجة.
   final Uint8List bytes;
@@ -95,8 +101,54 @@ class ProductCardComposer {
   static Future<ComposedProductCard> compose({
     required ProductCardData product,
     required StoreCardIdentity store,
+    ProductCardOptions options = const ProductCardOptions(),
     int width = defaultWidth,
     int height = defaultHeight,
+  }) async {
+    final template = options.template;
+    if (template.id == ProductCardTemplates.darkLuxe.id) {
+      return _composeDarkLuxe(
+        product: product,
+        store: store,
+        options: options,
+        width: width,
+        height: height,
+      );
+    }
+    if (template.id == ProductCardTemplates.priceBadge.id) {
+      return _composePriceBadge(
+        product: product,
+        store: store,
+        options: options,
+        width: width,
+        height: height,
+      );
+    }
+    if (template.id == ProductCardTemplates.minimal.id) {
+      return _composeMinimal(
+        product: product,
+        store: store,
+        options: options,
+        width: width,
+        height: height,
+      );
+    }
+    return _composeLight(
+      product: product,
+      store: store,
+      options: options,
+      width: width,
+      height: height,
+    );
+  }
+
+  /// التخطيط الافتراضي (فاتح بإطار بلون المتجر) — التصميم الأصلي للبطاقة.
+  static Future<ComposedProductCard> _composeLight({
+    required ProductCardData product,
+    required StoreCardIdentity store,
+    required ProductCardOptions options,
+    required int width,
+    required int height,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -155,7 +207,12 @@ class ProductCardComposer {
         );
         canvas.drawImageRect(
           logoImg,
-          Rect.fromLTWH(0, 0, logoImg.width.toDouble(), logoImg.height.toDouble()),
+          Rect.fromLTWH(
+            0,
+            0,
+            logoImg.width.toDouble(),
+            logoImg.height.toDouble(),
+          ),
           Rect.fromLTWH(logoX, logoY, logoSize, logoSize),
           Paint(),
         );
@@ -165,7 +222,9 @@ class ProductCardComposer {
     }
 
     // اسم المتجر والهاتف على يسار الشعار (RTL: النص يبدأ من اليمين).
-    final textStartX = logoDrawn ? (width - 40 - 28 - 84 - 20) : (width - 40 - 28);
+    final textStartX = logoDrawn
+        ? (width - 40 - 28 - 84 - 20)
+        : (width - 40 - 28);
     _drawText(
       canvas,
       store.name.isEmpty ? 'متجر' : store.name,
@@ -179,7 +238,7 @@ class ProductCardComposer {
       ),
       align: TextAlign.right,
     );
-    if (store.phone.isNotEmpty) {
+    if (store.phone.isNotEmpty && options.showPhone) {
       _drawText(
         canvas,
         store.phone,
@@ -213,7 +272,10 @@ class ProductCardComposer {
     );
 
     if (product.imageBytes != null) {
-      final prodImg = await _decodeImage(product.imageBytes!, target: imageSize.toInt());
+      final prodImg = await _decodeImage(
+        product.imageBytes!,
+        target: imageSize.toInt(),
+      );
       if (prodImg != null) {
         // رسم الصورة مع اقتصاص لتناسب المربع (cover fit).
         final src = _coverSrcRect(
@@ -231,7 +293,7 @@ class ProductCardComposer {
           prodImg,
           src,
           imageRect,
-          Paint(),
+          _imagePaint(enhance: options.enhanceImage),
         );
         canvas.restore();
         prodImg.dispose();
@@ -245,7 +307,7 @@ class ProductCardComposer {
     // 5) الاسم ورقم الصنف والتصنيف أسفل الصورة.
     final nameTop = imageTop + imageSize + 32;
     // شارة التصنيف (إن وُجدت) على اليمين.
-    if (product.category.isNotEmpty) {
+    if (product.category.isNotEmpty && options.showCategory) {
       final catPainter = TextPainter(
         text: TextSpan(
           text: product.category,
@@ -263,18 +325,16 @@ class ProductCardComposer {
       final catW = catPainter.width + catPad.horizontal;
       const catH = 40.0;
       final catRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          width - 60 - catW,
-          nameTop,
-          catW,
-          catH,
-        ),
+        Rect.fromLTWH(width - 60 - catW, nameTop, catW, catH),
         const Radius.circular(20),
       );
       canvas.drawRRect(catRect, Paint()..color = accent);
       catPainter.paint(
         canvas,
-        Offset(width - 60 - catW + (catW - catPainter.width) / 2, nameTop + (catH - catPainter.height) / 2),
+        Offset(
+          width - 60 - catW + (catW - catPainter.width) / 2,
+          nameTop + (catH - catPainter.height) / 2,
+        ),
       );
     }
 
@@ -296,7 +356,7 @@ class ProductCardComposer {
     );
 
     // رقم الصنف (إن وُجد) أسفل الاسم.
-    if (product.code.isNotEmpty) {
+    if (product.code.isNotEmpty && options.showCode) {
       _drawText(
         canvas,
         'رقم الصنف: ${product.code}',
@@ -312,43 +372,45 @@ class ProductCardComposer {
     }
 
     // 6) كتلة السعر في الأسفل.
-    const priceBottom = 110.0;
-    final priceText = product.price != null
-        ? _formatPrice(product.price!, product.currency)
-        : 'السعر عند الطلب';
-    final pricePainter = TextPainter(
-      text: TextSpan(
-        text: priceText,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: product.price != null ? 56 : 40,
-          fontWeight: FontWeight.w900,
-          fontFamily: 'NotoSansArabic',
+    if (options.showPrice) {
+      const priceBottom = 110.0;
+      final priceText = product.price != null
+          ? _formatPrice(product.price!, product.currency)
+          : 'السعر عند الطلب';
+      final pricePainter = TextPainter(
+        text: TextSpan(
+          text: priceText,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: product.price != null ? 56 : 40,
+            fontWeight: FontWeight.w900,
+            fontFamily: 'NotoSansArabic',
+          ),
         ),
-      ),
-      textDirection: ui.TextDirection.rtl,
-      textAlign: TextAlign.center,
-    )..layout(maxWidth: width - 120);
-    final pricePad = const EdgeInsets.symmetric(horizontal: 40, vertical: 18);
-    final priceW = pricePainter.width + pricePad.horizontal;
-    final priceH = pricePainter.height + pricePad.vertical;
-    final priceRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        (width - priceW) / 2,
-        height - priceBottom - priceH,
-        priceW,
-        priceH,
-      ),
-      const Radius.circular(32),
-    );
-    canvas.drawRRect(priceRect, Paint()..color = accent);
-    pricePainter.paint(
-      canvas,
-      Offset(
-        (width - priceW) / 2 + (priceW - pricePainter.width) / 2,
-        height - priceBottom - priceH + (priceH - pricePainter.height) / 2,
-      ),
-    );
+        textDirection: ui.TextDirection.rtl,
+        textAlign: TextAlign.center,
+      )..layout(maxWidth: width - 120);
+      final pricePad = const EdgeInsets.symmetric(horizontal: 40, vertical: 18);
+      final priceW = pricePainter.width + pricePad.horizontal;
+      final priceH = pricePainter.height + pricePad.vertical;
+      final priceRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          (width - priceW) / 2,
+          height - priceBottom - priceH,
+          priceW,
+          priceH,
+        ),
+        const Radius.circular(32),
+      );
+      canvas.drawRRect(priceRect, Paint()..color = accent);
+      pricePainter.paint(
+        canvas,
+        Offset(
+          (width - priceW) / 2 + (priceW - pricePainter.width) / 2,
+          height - priceBottom - priceH + (priceH - pricePainter.height) / 2,
+        ),
+      );
+    }
 
     // 7) شريط سفلي صغير: "أُنشئ بواسطة فاتورة".
     _drawText(
@@ -364,6 +426,472 @@ class ProductCardComposer {
       align: TextAlign.center,
     );
 
+    return _finish(recorder, width, height);
+  }
+
+  /// داكن فاخر: خلفية داكنة، ترويسة بلون المتجر، صورة بإطار مضيء،
+  /// اسم أبيض وشارة سعر بلون المتجر. مزاج الأمثلة الفاخرة لكن بهوية المتجر.
+  static Future<ComposedProductCard> _composeDarkLuxe({
+    required ProductCardData product,
+    required StoreCardIdentity store,
+    required ProductCardOptions options,
+    required int width,
+    required int height,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final accent = store.accentColor;
+    const bg = Color(0xFF0D1117);
+    const cardBg = Color(0xFF161D27);
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..color = bg,
+    );
+    // إطار خارجي بلون المتجر.
+    const borderWidth = 14.0;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          borderWidth / 2,
+          borderWidth / 2,
+          width - borderWidth,
+          height - borderWidth,
+        ),
+        const Radius.circular(44),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = borderWidth
+        ..color = accent,
+    );
+
+    // الترويسة: شعار + اسم المتجر (وهاتفه) على شريط داكن أفتح قليلاً.
+    const headerTop = 40.0;
+    const headerHeight = 132.0;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(44, headerTop, width - 88, headerHeight),
+        const Radius.circular(26),
+      ),
+      Paint()..color = cardBg,
+    );
+    var logoDrawn = false;
+    if (store.logoBytes != null) {
+      final logoImg = await _decodeImage(store.logoBytes!, target: 84);
+      if (logoImg != null) {
+        const logoSize = 84.0;
+        final logoX = width - 44 - 26 - logoSize;
+        final logoY = headerTop + (headerHeight - logoSize) / 2;
+        canvas.drawImageRect(
+          logoImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            logoImg.width.toDouble(),
+            logoImg.height.toDouble(),
+          ),
+          Rect.fromLTWH(logoX, logoY, logoSize, logoSize),
+          Paint(),
+        );
+        logoImg.dispose();
+        logoDrawn = true;
+      }
+    }
+    final textStartX = logoDrawn
+        ? (width - 44 - 26 - 84 - 20)
+        : (width - 44 - 26);
+    _drawText(
+      canvas,
+      store.name.isEmpty ? 'متجر' : store.name,
+      Offset(textStartX.toDouble(), headerTop + 24),
+      maxWidth: (textStartX - 70).toDouble().clamp(120, width - 180),
+      style: TextStyle(
+        color: accent,
+        fontSize: 34,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'NotoSansArabic',
+      ),
+      align: TextAlign.right,
+    );
+    if (store.phone.isNotEmpty && options.showPhone) {
+      _drawText(
+        canvas,
+        store.phone,
+        Offset(textStartX.toDouble(), headerTop + 74),
+        maxWidth: (textStartX - 70).toDouble().clamp(120, width - 180),
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 22,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.right,
+      );
+    }
+
+    // صورة المنتج بإطار مضيء بلون المتجر.
+    const imageTop = 210.0;
+    final imageSize = (width - 160).toDouble();
+    final imageRect = Rect.fromLTWH(80, imageTop, imageSize, imageSize);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(imageRect, const Radius.circular(30)),
+      Paint()..color = cardBg,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(imageRect, const Radius.circular(30)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = accent,
+    );
+    await _paintProduct(
+      canvas,
+      product.imageBytes,
+      imageRect.deflate(6),
+      accent,
+      Colors.white70,
+      enhance: options.enhanceImage,
+    );
+
+    // شارة التصنيف.
+    final nameTop = imageTop + imageSize + 34;
+    if (product.category.isNotEmpty && options.showCategory) {
+      _drawCenteredBadge(
+        canvas,
+        product.category,
+        top: nameTop,
+        width: width,
+        fill: accent.withValues(alpha: 0.22),
+        textColor: accent,
+        fontSize: 22,
+      );
+    }
+
+    // اسم المنتج أبيض بارز.
+    _drawText(
+      canvas,
+      product.name,
+      Offset(70.0, nameTop + 58),
+      maxWidth: width - 140,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 40,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'NotoSansArabic',
+        height: 1.2,
+      ),
+      align: TextAlign.center,
+      maxLines: 2,
+    );
+
+    // رقم الصنف.
+    if (product.code.isNotEmpty && options.showCode) {
+      _drawText(
+        canvas,
+        'رقم الصنف: ${product.code}',
+        Offset(70.0, nameTop + 168),
+        maxWidth: width - 140,
+        style: TextStyle(
+          color: accent.withValues(alpha: 0.9),
+          fontSize: 24,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.center,
+      );
+    }
+
+    // شارة السعر السفلية.
+    if (options.showPrice) {
+      _drawPriceBadge(
+        canvas,
+        product: product,
+        width: width,
+        height: height,
+        fill: accent,
+        textColor: Colors.white,
+        bottom: 108,
+      );
+    }
+
+    _drawText(
+      canvas,
+      'أُنشئ بواسطة فاتورة',
+      Offset(0.0, height - 52),
+      maxWidth: width.toDouble(),
+      style: const TextStyle(
+        color: Colors.white38,
+        fontSize: 20,
+        fontFamily: 'NotoSansArabic',
+      ),
+      align: TextAlign.center,
+    );
+
+    return _finish(recorder, width, height);
+  }
+
+  /// شارة السعر: صورة كبيرة في الأعلى وشارة سعر ضخمة في الأسفل
+  /// (نجم البطاقة هو السعر) — يناسب العروض والتسويق السريع.
+  static Future<ComposedProductCard> _composePriceBadge({
+    required ProductCardData product,
+    required StoreCardIdentity store,
+    required ProductCardOptions options,
+    required int width,
+    required int height,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final accent = store.accentColor;
+    final dark = store.darkColor;
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..color = Colors.white,
+    );
+
+    // شريط علوي رفيع بلون المتجر مع الاسم.
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), 96),
+      Paint()..color = accent,
+    );
+    _drawText(
+      canvas,
+      store.name.isEmpty ? 'متجر' : store.name,
+      Offset(40.0, 28),
+      maxWidth: width - 80,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 34,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'NotoSansArabic',
+      ),
+      align: TextAlign.center,
+    );
+
+    // صورة المنتج كبيرة.
+    const imageTop = 128.0;
+    final imageSize = (width - 96).toDouble();
+    final imageRect = Rect.fromLTWH(48, imageTop, imageSize, imageSize);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(imageRect, const Radius.circular(28)),
+      Paint()..color = accent.withValues(alpha: 0.06),
+    );
+    await _paintProduct(
+      canvas,
+      product.imageBytes,
+      imageRect,
+      accent,
+      dark,
+      enhance: options.enhanceImage,
+    );
+
+    // اسم المنتج أسفل الصورة.
+    final nameTop = imageTop + imageSize + 26;
+    _drawText(
+      canvas,
+      product.name,
+      Offset(60.0, nameTop),
+      maxWidth: width - 120,
+      style: const TextStyle(
+        color: Color(0xFF1F2937),
+        fontSize: 38,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'NotoSansArabic',
+        height: 1.2,
+      ),
+      align: TextAlign.center,
+      maxLines: 2,
+    );
+
+    // سطر الكود والتصنيف معاً (حسب التفعيل).
+    final metaParts = <String>[
+      if (product.category.isNotEmpty && options.showCategory) product.category,
+      if (product.code.isNotEmpty && options.showCode)
+        'رقم الصنف: ${product.code}',
+    ];
+    if (metaParts.isNotEmpty) {
+      _drawText(
+        canvas,
+        metaParts.join('  •  '),
+        Offset(60.0, nameTop + 108),
+        maxWidth: width - 120,
+        style: TextStyle(
+          color: dark.withValues(alpha: 0.7),
+          fontSize: 24,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.center,
+      );
+    }
+
+    // شارة السعر الضخمة.
+    if (options.showPrice) {
+      _drawPriceBadge(
+        canvas,
+        product: product,
+        width: width,
+        height: height,
+        fill: accent,
+        textColor: Colors.white,
+        bottom: 92,
+        fontSize: 64,
+      );
+    }
+
+    if (store.phone.isNotEmpty && options.showPhone) {
+      _drawText(
+        canvas,
+        store.phone,
+        Offset(0.0, height - 52),
+        maxWidth: width.toDouble(),
+        style: TextStyle(
+          color: dark.withValues(alpha: 0.5),
+          fontSize: 22,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.center,
+      );
+    }
+
+    return _finish(recorder, width, height);
+  }
+
+  /// بسيط: مساحة بيضاء، اسم المتجر صغيراً أعلى اليمين، صورة، اسم،
+  /// وسعر نصي بلون المتجر بلا شارة. للذوق الهادئ.
+  static Future<ComposedProductCard> _composeMinimal({
+    required ProductCardData product,
+    required StoreCardIdentity store,
+    required ProductCardOptions options,
+    required int width,
+    required int height,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final accent = store.accentColor;
+    final dark = store.darkColor;
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..color = Colors.white,
+    );
+
+    // اسم المتجر أعلى اليمين مع خط رفيع تحته بلون المتجر.
+    _drawText(
+      canvas,
+      store.name.isEmpty ? 'متجر' : store.name,
+      Offset(width - 300.0, 44),
+      maxWidth: 260,
+      style: TextStyle(
+        color: dark,
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        fontFamily: 'NotoSansArabic',
+      ),
+      align: TextAlign.right,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(width - 140.0, 100, 100, 4),
+      Paint()..color = accent,
+    );
+
+    // صورة المنتج بلا إطار.
+    const imageTop = 140.0;
+    final imageSize = (width - 140).toDouble();
+    final imageRect = Rect.fromLTWH(70, imageTop, imageSize, imageSize);
+    await _paintProduct(
+      canvas,
+      product.imageBytes,
+      imageRect,
+      accent,
+      dark,
+      enhance: options.enhanceImage,
+    );
+
+    // اسم المنتج.
+    final nameTop = imageTop + imageSize + 36;
+    _drawText(
+      canvas,
+      product.name,
+      Offset(70.0, nameTop),
+      maxWidth: width - 140,
+      style: const TextStyle(
+        color: Color(0xFF1F2937),
+        fontSize: 40,
+        fontWeight: FontWeight.w700,
+        fontFamily: 'NotoSansArabic',
+        height: 1.25,
+      ),
+      align: TextAlign.right,
+      maxLines: 2,
+    );
+
+    // سطر التصنيف والكود.
+    final metaParts = <String>[
+      if (product.category.isNotEmpty && options.showCategory) product.category,
+      if (product.code.isNotEmpty && options.showCode)
+        'رقم الصنف: ${product.code}',
+    ];
+    if (metaParts.isNotEmpty) {
+      _drawText(
+        canvas,
+        metaParts.join('  •  '),
+        Offset(70.0, nameTop + 116),
+        maxWidth: width - 140,
+        style: TextStyle(
+          color: dark.withValues(alpha: 0.6),
+          fontSize: 24,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.right,
+      );
+    }
+
+    // السعر نصاً كبيراً بلون المتجر.
+    if (options.showPrice) {
+      final priceText = product.price != null
+          ? _formatPrice(product.price!, product.currency)
+          : 'السعر عند الطلب';
+      _drawText(
+        canvas,
+        priceText,
+        Offset(70.0, height - 190),
+        maxWidth: width - 140,
+        style: TextStyle(
+          color: accent,
+          fontSize: 52,
+          fontWeight: FontWeight.w900,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.right,
+      );
+    }
+
+    // هاتف المتجر أسفل البطاقة.
+    if (store.phone.isNotEmpty && options.showPhone) {
+      _drawText(
+        canvas,
+        store.phone,
+        Offset(0.0, height - 60),
+        maxWidth: width.toDouble(),
+        style: TextStyle(
+          color: dark.withValues(alpha: 0.45),
+          fontSize: 22,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.center,
+      );
+    }
+
+    return _finish(recorder, width, height);
+  }
+
+  // ---------- أدوات الرسم ----------
+
+  /// ينهي التسجيل ويصدر PNG.
+  static Future<ComposedProductCard> _finish(
+    ui.PictureRecorder recorder,
+    int width,
+    int height,
+  ) async {
     final picture = recorder.endRecording();
     final image = await picture.toImage(width, height);
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -380,7 +908,145 @@ class ProductCardComposer {
     return ComposedProductCard(bytes: bytes, width: width, height: height);
   }
 
-  // ---------- أدوات الرسم ----------
+  /// طلاء صورة المنتج مع خيار التحسين.
+  static Paint _imagePaint({required bool enhance}) {
+    if (!enhance) return Paint();
+    // تباين أعلى قليلاً مع رفع سطوع بسيط (تحسين لطيف بلا تغيير الألوان).
+    return Paint()
+      ..colorFilter = const ColorFilter.matrix(<double>[
+        1.12,
+        0,
+        0,
+        0,
+        6,
+        0,
+        1.12,
+        0,
+        0,
+        6,
+        0,
+        0,
+        1.12,
+        0,
+        6,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]);
+  }
+
+  /// يرسم صورة المنتج داخل [rect] بقص دائري، أو العنصر الاحتياطي عند غيابها.
+  static Future<void> _paintProduct(
+    Canvas canvas,
+    Uint8List? imageBytes,
+    Rect rect,
+    Color accent,
+    Color dark, {
+    required bool enhance,
+  }) async {
+    if (imageBytes == null) {
+      _drawImagePlaceholder(canvas, rect, accent, dark);
+      return;
+    }
+    final img = await _decodeImage(imageBytes, target: rect.width.toInt());
+    if (img == null) {
+      _drawImagePlaceholder(canvas, rect, accent, dark);
+      return;
+    }
+    final src = _coverSrcRect(
+      img.width.toDouble(),
+      img.height.toDouble(),
+      rect.width,
+      rect.height,
+    );
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(26)));
+    canvas.drawImageRect(img, src, rect, _imagePaint(enhance: enhance));
+    canvas.restore();
+    img.dispose();
+  }
+
+  /// شارة نصية متوسطة العرض (تصنيف ونحوه).
+  static void _drawCenteredBadge(
+    Canvas canvas,
+    String text, {
+    required double top,
+    required int width,
+    required Color fill,
+    required Color textColor,
+    double fontSize = 22,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: textColor,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'NotoSansArabic',
+        ),
+      ),
+      textDirection: ui.TextDirection.rtl,
+    )..layout(maxWidth: width - 120);
+    const padH = 18.0, padV = 7.0;
+    final w = painter.width + padH * 2;
+    final h = painter.height + padV * 2;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH((width - w) / 2, top, w, h),
+      Radius.circular(h / 2),
+    );
+    canvas.drawRRect(rect, Paint()..color = fill);
+    painter.paint(
+      canvas,
+      Offset((width - painter.width) / 2, top + (h - painter.height) / 2),
+    );
+  }
+
+  /// شارة السعر السفلية المشتركة بين القوالب.
+  static void _drawPriceBadge(
+    Canvas canvas, {
+    required ProductCardData product,
+    required int width,
+    required int height,
+    required Color fill,
+    required Color textColor,
+    required double bottom,
+    double fontSize = 56,
+  }) {
+    final priceText = product.price != null
+        ? _formatPrice(product.price!, product.currency)
+        : 'السعر عند الطلب';
+    final painter = TextPainter(
+      text: TextSpan(
+        text: priceText,
+        style: TextStyle(
+          color: textColor,
+          fontSize: product.price != null ? fontSize : fontSize * 0.72,
+          fontWeight: FontWeight.w900,
+          fontFamily: 'NotoSansArabic',
+        ),
+      ),
+      textDirection: ui.TextDirection.rtl,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: width - 120);
+    const padH = 40.0, padV = 18.0;
+    final w = painter.width + padH * 2;
+    final h = painter.height + padV * 2;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH((width - w) / 2, height - bottom - h, w, h),
+      const Radius.circular(32),
+    );
+    canvas.drawRRect(rect, Paint()..color = fill);
+    painter.paint(
+      canvas,
+      Offset(
+        (width - painter.width) / 2,
+        height - bottom - h + (h - painter.height) / 2,
+      ),
+    );
+  }
 
   static void _drawText(
     Canvas canvas,
@@ -431,7 +1097,10 @@ class ProductCardComposer {
   }
 
   /// يفك صورة ويعيدها كـ ui.Image، يعود null عند الفشل.
-  static Future<ui.Image?> _decodeImage(Uint8List bytes, {required int target}) async {
+  static Future<ui.Image?> _decodeImage(
+    Uint8List bytes, {
+    required int target,
+  }) async {
     try {
       final codec = await ui.instantiateImageCodec(
         bytes,

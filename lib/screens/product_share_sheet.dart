@@ -17,6 +17,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../commerce/product_card_composer.dart';
 import '../intelligence/registry_engine.dart';
+import '../services/brand_identity_service.dart';
+import '../services/card_prefs_service.dart';
 import '../services/file_service.dart';
 import '../services/product_image_service.dart';
 import '../services/settings_provider.dart';
@@ -73,16 +75,36 @@ class _ProductShareSheetState extends State<_ProductShareSheet> {
         }
       }
 
-      // هوية المتجر من الإعدادات.
+      // هوية المتجر من الإعدادات: لوحة الشعار إن وُجدت وإلا النعناعي/التيل.
+      var accent = const Color(0xFF12B886);
+      var dark = const Color(0xFF0F766E);
+      if (settings.logoBytes != null) {
+        try {
+          final palette = await BrandIdentityService.analyzeLogo(
+            settings.logoBytes!,
+          );
+          accent = Color(palette.primary);
+          dark = Color(palette.secondary);
+        } catch (_) {
+          // فشل تحليل الشعار يبقي الألوان الافتراضية.
+        }
+      }
       final store = StoreCardIdentity(
         name: settings.org.name,
         phone: settings.org.phone,
         logoBytes: settings.logoBytes,
-        accentColor: const Color(0xFF12B886),
-        darkColor: const Color(0xFF0F766E),
+        accentColor: accent,
+        darkColor: dark,
       );
 
-      final price = widget.summary.lastPrice ?? widget.summary.record?.defaultPrice;
+      // قالب البطاقة وتعديلاتها المحفوظة لهذا الصنف.
+      final itemKey =
+          widget.summary.record?.key ??
+          't:${widget.summary.name.toLowerCase()}';
+      final options = await CardPrefsService.forItem(itemKey);
+
+      final price =
+          widget.summary.lastPrice ?? widget.summary.record?.defaultPrice;
       final product = ProductCardData(
         name: widget.summary.name,
         code: widget.summary.code,
@@ -95,6 +117,7 @@ class _ProductShareSheetState extends State<_ProductShareSheet> {
       final composed = await ProductCardComposer.compose(
         product: product,
         store: store,
+        options: options,
       );
       if (mounted) {
         setState(() {
@@ -149,15 +172,15 @@ class _ProductShareSheetState extends State<_ProductShareSheet> {
         folder: 'Fatoora_Cards',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حُفظت البطاقة: $path')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('حُفظت البطاقة: $path')));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر حفظ البطاقة.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('تعذر حفظ البطاقة.')));
       }
     }
   }
@@ -165,7 +188,8 @@ class _ProductShareSheetState extends State<_ProductShareSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final price = widget.summary.lastPrice ?? widget.summary.record?.defaultPrice;
+    final price =
+        widget.summary.lastPrice ?? widget.summary.record?.defaultPrice;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
