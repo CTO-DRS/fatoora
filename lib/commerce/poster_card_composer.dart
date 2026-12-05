@@ -43,12 +43,14 @@ class PosterCardComposer {
     } else {
       _royal(ctx, photo);
     }
-    photo?.dispose();
     final picture = recorder.endRecording();
     final img = await picture.toImage(width, height);
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     img.dispose();
     picture.dispose();
+    // لا نُتلف صورة المنتج قبل اكتمال الرسم: التفكيك المبكر يترك نسيجاً
+    // محرَّراً فتظهر البطاقة فارغة ثم ضوضاء على أجهزة Android.
+    photo?.dispose();
     return ComposedProductCard(
       bytes: data!.buffer.asUint8List(),
       width: width,
@@ -90,12 +92,11 @@ class PosterCardComposer {
       final cx = rnd.nextDouble() * w * 0.30;
       final cy = h * 0.18 + rnd.nextDouble() * h * 0.50;
       final r = 6 + rnd.nextDouble() * 26;
-      c.drawCircle(
-        Offset(cx, cy),
-        r,
-        Paint()
-          ..color = pal.light.withValues(alpha: 0.05 + rnd.nextDouble() * 0.16)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.35),
+      _softOval(
+        c,
+        Rect.fromCenter(center: Offset(cx, cy), width: r * 2.6, height: r * 2.6),
+        pal.light,
+        0.08 + rnd.nextDouble() * 0.2,
       );
     }
 
@@ -163,12 +164,15 @@ class PosterCardComposer {
 
     // نافذة المنتج على المنصة.
     final win = _winRect(photo, 232, 520, 820, 380, 520);
-    c.drawRRect(
-      RRect.fromRectAndRadius(win.inflate(10), const Radius.circular(40)),
-      Paint()
-        ..color = pal.mid.withValues(alpha: 0.55)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22),
-    );
+    for (var i = 5; i >= 1; i--) {
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          win.inflate(i * 6.0),
+          Radius.circular(34 + i * 6.0),
+        ),
+        Paint()..color = pal.mid.withValues(alpha: 0.11),
+      );
+    }
     _photoWindow(c, photo, win, 34, x.options.enhanceImage, pal, true);
 
     // المنصة تحت النافذة.
@@ -318,7 +322,7 @@ class PosterCardComposer {
         i == 0 ? hex.moveTo(pt.dx, pt.dy) : hex.lineTo(pt.dx, pt.dy);
       }
       hex.close();
-      c.drawShadow(hex, Colors.black, 6, false);
+      _dropShadow(c, hex);
       c.drawPath(
         hex,
         Paint()..shader = pal.metal(Rect.fromCircle(center: hc, radius: 118)),
@@ -367,11 +371,11 @@ class PosterCardComposer {
 
     // نافذة المنتج وظل الأرضية.
     final win = _winRect(photo, 210, 620, 900, 400, 540);
-    c.drawOval(
-      Rect.fromCenter(center: Offset(w * 0.5 - 30, 905), width: 640, height: 54),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.18)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+    _softOval(
+      c,
+      Rect.fromCenter(center: Offset(w * 0.5 - 30, 905), width: 700, height: 80),
+      Colors.black,
+      0.28,
     );
     _photoWindow(c, photo, win, 40, x.options.enhanceImage, pal, false);
 
@@ -431,19 +435,13 @@ class PosterCardComposer {
       // خلفية: نفس الصورة مكبّرة ومموّهة، ثم الصورة كاملة فوقها دون اقتصاص.
       final cover = math.max(r.width / iw, r.height / ih);
       final sw = r.width / cover, sh = r.height / cover;
-      c.saveLayer(
-        r,
-        Paint()
-          ..imageFilter = ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22)
-          ..color = Colors.white.withValues(alpha: 0.55),
-      );
+      // بلا saveLayer/ImageFilter: يُنتج ضوضاء على بعض أجهزة Android (Impeller).
       c.drawImageRect(
         photo,
         Rect.fromLTWH((iw - sw) / 2, (ih - sh) / 2, sw, sh),
         r,
-        Paint(),
+        Paint()..color = Colors.white.withValues(alpha: 0.30),
       );
-      c.restore();
       final fit = math.min(r.width / iw, r.height / ih);
       final dst = Rect.fromCenter(
         center: r.center,
@@ -465,6 +463,33 @@ class PosterCardComposer {
         ..strokeWidth = 7
         ..shader = pal.metal(r),
     );
+  }
+
+  /// توهّج ناعم بتدرج شعاعي (بديل MaskFilter.blur غير الموثوق على الجهاز).
+  static void _softOval(Canvas c, Rect r, Color color, double alpha) {
+    c.save();
+    c.translate(r.center.dx, r.center.dy);
+    c.scale(1, r.height / r.width);
+    c.drawCircle(
+      Offset.zero,
+      r.width / 2,
+      Paint()
+        ..shader = ui.Gradient.radial(Offset.zero, r.width / 2, [
+          color.withValues(alpha: alpha),
+          color.withValues(alpha: 0),
+        ]),
+    );
+    c.restore();
+  }
+
+  /// ظل بطبقات شفافة متراكبة (بديل Canvas.drawShadow).
+  static void _dropShadow(Canvas c, Path path) {
+    for (var i = 4; i >= 1; i--) {
+      c.save();
+      c.translate(0, i * 2.2);
+      c.drawPath(path, Paint()..color = Colors.black.withValues(alpha: 0.07));
+      c.restore();
+    }
   }
 
   /// مستطيل النافذة: العرض ثابت والارتفاع يتبع نسبة الصورة (ضمن حدود).
@@ -494,11 +519,11 @@ class PosterCardComposer {
   }
 
   static void _podium(Canvas c, Offset center, double rx, _Palette pal) {
-    c.drawOval(
-      Rect.fromCenter(center: center.translate(0, 36), width: rx * 2.3, height: 120),
-      Paint()
-        ..color = pal.light.withValues(alpha: 0.30)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30),
+    _softOval(
+      c,
+      Rect.fromCenter(center: center.translate(0, 36), width: rx * 2.4, height: 150),
+      pal.light,
+      0.38,
     );
     final base = Rect.fromCenter(center: center.translate(0, 26), width: rx * 2, height: 100);
     c.drawOval(base, Paint()..color = _mix(pal.dark, Colors.black, 0.35));
@@ -640,7 +665,7 @@ class PosterCardComposer {
     bool light = false,
   }) {
     final rr = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
-    c.drawShadow(Path()..addRRect(rr), Colors.black, 5, false);
+    _dropShadow(c, Path()..addRRect(rr));
     c.drawRRect(rr, Paint()..shader = pal.metal(r));
     c.drawRRect(
       rr.deflate(3),
@@ -683,7 +708,7 @@ class PosterCardComposer {
       }
       c.drawPath(p, Paint()..color = pal.deep);
     }
-    c.drawShadow(Path()..addRect(center), Colors.black, 6, false);
+    _dropShadow(c, Path()..addRect(center));
     c.drawRect(center, Paint()..shader = pal.metal(center));
     c.drawRect(
       center.deflate(6),

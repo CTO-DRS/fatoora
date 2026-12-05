@@ -3,7 +3,9 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:fatoora/commerce/product_card_composer.dart';
 import 'package:fatoora/commerce/product_card_templates.dart';
@@ -14,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  deviceRegressionTests();
 
   test('قوالب البوستر مسجلة ومعرّفة كبوستر', () {
     final ids = ProductCardTemplates.all.map((t) => t.id).toList();
@@ -90,5 +93,77 @@ void main() {
     );
     expect(await CardPrefsService.lastTemplate(),
         ProductCardTemplates.marblePosterId);
+  });
+}
+
+// ── انحدار خلل الجهاز: معاينة فارغة ثم ضوضاء على Android ──
+Future<Uint8List> _fakePhoto() async {
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec);
+  c.drawRect(
+    const Rect.fromLTWH(0, 0, 640, 480),
+    Paint()..color = const Color(0xFF3366AA),
+  );
+  c.drawCircle(const Offset(320, 240), 120, Paint()..color = Colors.orange);
+  final img = await rec.endRecording().toImage(640, 480);
+  final d = await img.toByteData(format: ui.ImageByteFormat.png);
+  return d!.buffer.asUint8List();
+}
+
+void deviceRegressionTests() {
+  for (final id in [
+    ProductCardTemplates.royalPosterId,
+    ProductCardTemplates.marblePosterId,
+  ]) {
+    test('$id مع صورة: بكسلات منظمة لا فارغة ولا ضوضاء', () async {
+      final card = await ProductCardComposer.compose(
+        product: ProductCardData(
+          name: 'مطارات',
+          code: 'N1',
+          category: 'أواني',
+          price: 10,
+          currency: 'ر.س',
+          imageBytes: await _fakePhoto(),
+        ),
+        store: const StoreCardIdentity(name: 'متجر', phone: '05'),
+        options: ProductCardOptions(templateId: id),
+      );
+      final codec = await ui.instantiateImageCodec(card.bytes);
+      final frame = await codec.getNextFrame();
+      expect(frame.image.width, card.width);
+      final raw = (await frame.image.toByteData())!;
+      final w = frame.image.width;
+      var opaque = 0, rough = 0, n = 0;
+      // عيّنة من مناطق الخلفية: أزواج بكسلات متجاورة.
+      for (var y = 5; y < frame.image.height - 5; y += 7) {
+        for (var x = 5; x < w - 6; x += 7) {
+          final i = (y * w + x) * 4;
+          final j = i + 4;
+          n++;
+          if (raw.getUint8(i + 3) == 255) opaque++;
+          final d = (raw.getUint8(i) - raw.getUint8(j)).abs() +
+              (raw.getUint8(i + 1) - raw.getUint8(j + 1)).abs() +
+              (raw.getUint8(i + 2) - raw.getUint8(j + 2)).abs();
+          if (d > 120) rough++;
+        }
+      }
+      expect(opaque / n, greaterThan(0.99), reason: 'البطاقة شفافة/فارغة');
+      expect(rough / n, lessThan(0.25), reason: 'ضوضاء عشوائية');
+    });
+
+  }
+
+  test('المُركِّب لا يستخدم واجهات رسم غير موثوقة على Impeller', () {
+    final src = File('lib/commerce/poster_card_composer.dart')
+        .readAsLinesSync()
+        .where((l) => !l.trimLeft().startsWith('//'))
+        .join('\n');
+    expect(src.contains('MaskFilter.blur'), isFalse);
+    expect(src.contains('drawShadow'), isFalse);
+    expect(src.contains('saveLayer'), isFalse);
+    expect(src.contains('ImageFilter'), isFalse);
+    // الصورة لا تُتلف قبل toImage.
+    expect(src.indexOf('picture.toImage') < src.indexOf('photo?.dispose()'),
+        isTrue);
   });
 }

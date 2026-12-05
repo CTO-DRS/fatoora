@@ -265,7 +265,14 @@ class _CardPreviewDialog extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Image.memory(bytes, fit: BoxFit.contain),
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('تعذر عرض البطاقة، جرّب قالباً آخر.'),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 14),
