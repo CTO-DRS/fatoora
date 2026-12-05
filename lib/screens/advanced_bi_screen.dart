@@ -313,7 +313,7 @@ class _ForecastCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                _stat('الإيراد المتوقع', fmtMoney(forecast.predictedRevenue), trendColor),
+                _stat('الإيراد المتوقع', '${fmtMoney(forecast.predictedRevenue)}${forecast.currencySuffix}', trendColor),
                 _stat('عدد الفواتير', '${forecast.predictedCount}', trendColor),
                 _stat('الثقة', '${(forecast.confidence * 100).round()}%', trendColor),
               ],
@@ -380,8 +380,8 @@ class _PricingTab extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(fmtMoney(p.recommendedPrice), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
-                    Text('من ${fmtMoney(p.currentPrice)}', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                    Text('${fmtMoney(p.recommendedPrice)}${p.currencySuffix}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
+                    Text('من ${fmtMoney(p.currentPrice)}${p.currencySuffix}', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
                   ],
                 ),
               ],
@@ -444,7 +444,7 @@ class _RFMTab extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(fmtMoney(r.monetary), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                    Text('${fmtMoney(r.monetary)}${r.currencySuffix}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                     Text('${r.frequency} مرة', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
                     Text('${r.recency} يوم', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
                   ],

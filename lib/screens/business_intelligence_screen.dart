@@ -215,7 +215,7 @@ class _CustomerRecommendationCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(fmtMoney(rec.totalPurchases),
+                Text('${fmtMoney(rec.totalPurchases)}${rec.currencySuffix}',
                     style: const TextStyle(
                         fontWeight: FontWeight.w700, fontSize: 12)),
                 Text('${rec.purchaseFrequency} فاتورة',
@@ -314,7 +314,7 @@ class _AnomalyCard extends StatelessWidget {
                   Text(anomaly.itemName,
                       style: const TextStyle(
                           fontWeight: FontWeight.w700, fontSize: 13)),
-                  Text('${anomaly.docNumber} — الفعلي: ${fmtMoney(anomaly.actualPrice)}',
+                  Text('${anomaly.docNumber} — الفعلي: ${fmtMoney(anomaly.actualPrice)}${anomaly.currencySuffix}',
                       style: TextStyle(
                           fontSize: 11, color: scheme.onSurfaceVariant)),
                 ],

@@ -9,7 +9,7 @@ library;
 import 'dart:convert';
 
 /// مصدر الالتقاط — من أين جاء العطل.
-enum CrashSource { flutterError, platformError, zoneError }
+enum CrashSource { flutterError, platformError, zoneError, databaseWrite }
 
 extension CrashSourceX on CrashSource {
   /// تسمية عربية للعرض في التقرير والقائمة.
@@ -17,6 +17,7 @@ extension CrashSourceX on CrashSource {
     CrashSource.flutterError => 'خطأ واجهة (Flutter)',
     CrashSource.platformError => 'خطأ غير معالَج (Dart)',
     CrashSource.zoneError => 'خطأ نطاق غير معالَج',
+    CrashSource.databaseWrite => 'فشل حفظ (قاعدة البيانات)',
   };
 
   String get storage => name;

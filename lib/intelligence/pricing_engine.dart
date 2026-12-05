@@ -10,6 +10,7 @@
 library;
 
 import '../models/invoice.dart';
+import 'currency_partition.dart';
 import 'math_utils.dart';
 import 'models.dart';
 import 'text_utils.dart';
@@ -285,5 +286,221 @@ class PricingEngine {
       }
     }
     return out;
+  }
+}
+
+// =========================================================================
+// توحيد مجال التسعير (المرحلة 2): محرك التسعير الديناميكي كان مدفوناً
+// داخل محرك الذكاء التجاري المتقدم — نُقل إلى هنا ليكون هذا الملف
+// الموديول القياسي الوحيد لمجال التسعير (تحليل تاريخي + تسعير ديناميكي).
+// =========================================================================
+// =========================================================================
+// 4. التسعير الديناميكي
+// =========================================================================
+
+/// توصية تسعير ديناميكي لصنف.
+class DynamicPriceRecommendation {
+  const DynamicPriceRecommendation({
+    required this.itemName,
+    required this.currentPrice,
+    required this.recommendedPrice,
+    required this.demandLevel,
+    required this.seasonalFactor,
+    required this.reason,
+    required this.expectedImpact,
+    this.currency = '',
+  });
+
+  final String itemName;
+  final double currentPrice;
+  final double recommendedPrice;
+  final DemandLevel demandLevel;
+  final double seasonalFactor; // >1=موسم ذروة، <1=ركود، 1=عادي
+  final String reason;
+  final String expectedImpact;
+
+  /// عملة المجموعة التي حُسبت هذه التوصية داخلها (تجزئة المرحلة 2).
+  final String currency;
+
+  /// لاحقة العملة للعرض في الواجهات.
+  String get currencySuffix => currencyLabel(currency);
+}
+
+enum DemandLevel { low, medium, high, veryHigh }
+
+extension DemandLevelX on DemandLevel {
+  String get label => switch (this) {
+    DemandLevel.low => 'منخفض',
+    DemandLevel.medium => 'متوسط',
+    DemandLevel.high => 'مرتفع',
+    DemandLevel.veryHigh => 'مرتفع جداً',
+  };
+}
+
+/// محرك التسعير الديناميكي.
+///
+/// تجزئة المرحلة 2: التوصيات تُحسب داخل عملة واحدة حصراً، والموسمية
+/// عند عدم تمريرها تُستنتج من مستندات العملة نفسها فقط.
+class DynamicPricingEngine {
+  DynamicPricingEngine._();
+
+  /// يوصي بأسعار ديناميكية لكل صنف بناءً على الطلب والموسم.
+  ///
+  /// [docs] كل المستندات. [seasonal] خريطة الأنماط الموسمية (اختياري —
+  /// تُطبّق على كل مجموعة عملة). [currentMonth] الشهر الحالي (1-12).
+  /// عند إغفال [seasonal] تُستنتج الموسمية من مستندات كل عملة على حدة.
+  static List<DynamicPriceRecommendation> recommend({
+    required List<InvoiceDoc> docs,
+    Map<int, double>? seasonal,
+    int? currentMonth,
+  }) {
+    final month = currentMonth ?? DateTime.now().month;
+    final results = <DynamicPriceRecommendation>[];
+
+    for (final entry in partitionByCurrency(docs).entries) {
+      _recommendSingleCurrency(
+        docs: entry.value,
+        currency: entry.key,
+        seasonal: seasonal,
+        month: month,
+        sink: results,
+      );
+    }
+
+    results.sort((a, b) => b.demandLevel.index.compareTo(a.demandLevel.index));
+    return results;
+  }
+
+  static void _recommendSingleCurrency({
+    required List<InvoiceDoc> docs,
+    required String currency,
+    required Map<int, double>? seasonal,
+    required int month,
+    required List<DynamicPriceRecommendation> sink,
+  }) {
+    final seasonalFactor = seasonal != null && seasonal.isNotEmpty
+        ? _seasonalFactorFromMap(seasonal, month)
+        : _internalSeasonalFactor(docs, month);
+
+    // تجميع بيانات كل صنف.
+    final items = <String, _ItemDemand>{};
+    for (final doc in docs) {
+      if (doc.docType != DocType.invoice || doc.isDraft) continue;
+      for (final item in doc.items) {
+        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0) continue;
+        final name = item.type.trim();
+        if (name.isEmpty) continue;
+        items.putIfAbsent(name, () => _ItemDemand(name));
+        items[name]!.add(item.unitPrice!, item.quantity ?? 1);
+      }
+    }
+
+    for (final item in items.values) {
+      if (item.saleCount < 2) continue;
+
+      // مستوى الطلب بناءً على عدد مرات البيع.
+      DemandLevel demand;
+      if (item.saleCount >= 20) {
+        demand = DemandLevel.veryHigh;
+      } else if (item.saleCount >= 10) {
+        demand = DemandLevel.high;
+      } else if (item.saleCount >= 5) {
+        demand = DemandLevel.medium;
+      } else {
+        demand = DemandLevel.low;
+      }
+
+      // التسعير: اضبط السعر حسب الطلب × الموسم.
+      var adjustment = 1.0;
+      String reason;
+      String impact;
+
+      if (demand == DemandLevel.veryHigh && seasonalFactor > 1.1) {
+        // طلب عالٍ جداً + موسم ذروة → ارفع السعر.
+        adjustment = 1.05 + (seasonalFactor - 1) * 0.3;
+        reason = 'طلب مرتفع جداً في موسم ذروة — ارفع السعر.';
+        impact = 'زيادة الربح المتوقعة: ${(adjustment * 100 - 100).round()}%';
+      } else if (demand == DemandLevel.low && seasonalFactor < 0.9) {
+        // طلب منخفض + ركود → اخفض السعر.
+        adjustment = 0.95 - (1 - seasonalFactor) * 0.2;
+        reason = 'طلب منخفض في ركود موسمي — اخفض السعر لتحفيز البيع.';
+        impact = 'زيادة المبيعات المتوقعة: ${((1 - adjustment) * 100).round()}%';
+      } else if (demand == DemandLevel.high) {
+        adjustment = 1.02;
+        reason = 'طلب مرتفع — يمكن رفع السعر قليلاً.';
+        impact = 'زيادة الربح المتوقعة: 2%';
+      } else if (demand == DemandLevel.low) {
+        adjustment = 0.98;
+        reason = 'طلب منخفض — تخفيض طفيف قد يحفز البيع.';
+        impact = 'زيادة المبيعات المتوقعة: 2%';
+      } else {
+        adjustment = 1.0;
+        reason = 'طلب متوسط — السعر الحالي مناسب.';
+        impact = 'لا تغيير متوقع';
+      }
+
+      final recommended = item.avgPrice * adjustment;
+
+      sink.add(DynamicPriceRecommendation(
+        itemName: item.name,
+        currentPrice: (item.avgPrice * 100).round() / 100,
+        recommendedPrice: (recommended * 100).round() / 100,
+        demandLevel: demand,
+        seasonalFactor: (seasonalFactor * 100).round() / 100,
+        reason: reason,
+        expectedImpact: impact,
+        currency: currency,
+      ));
+    }
+  }
+
+  /// معامل الموسمية من خريطة ممرَّرة (الواجهة التراثية):
+  /// متوسط شهر [month] ÷ متوسط قيم الخريطة.
+  static double _seasonalFactorFromMap(Map<int, double> seasonal, int month) {
+    final avgMonthly =
+        seasonal.values.reduce((a, b) => a + b) / seasonal.length;
+    if (avgMonthly <= 0) return 1.0;
+    if (!seasonal.containsKey(month)) return 1.0;
+    return seasonal[month]! / avgMonthly;
+  }
+
+  /// استنتاج الموسمية داخلياً من مستندات عملة واحدة (تجزئة المرحلة 2):
+  /// متوسط مبيعات الشهر الحالي ÷ متوسط متوسطات الأشهر — و1.0 عندما
+  /// لا توجد بيانات كافية (أقل من شهرين) للقياس.
+  static double _internalSeasonalFactor(List<InvoiceDoc> docs, int month) {
+    final monthlyTotals = <int, List<double>>{};
+    for (final doc in docs) {
+      if (doc.docType != DocType.invoice || doc.isDraft) continue;
+      monthlyTotals.putIfAbsent(doc.date.month, () => []).add(doc.grandTotal);
+    }
+    if (monthlyTotals.length < 2) return 1.0; // لا موسمية قابلة للقياس.
+
+    final monthAverages = <int, double>{};
+    for (final entry in monthlyTotals.entries) {
+      monthAverages[entry.key] =
+          entry.value.reduce((a, b) => a + b) / entry.value.length;
+    }
+    final avgOfAverages =
+        monthAverages.values.reduce((a, b) => a + b) / monthAverages.length;
+    if (avgOfAverages <= 0) return 1.0;
+    final current = monthAverages[month];
+    if (current == null) return 1.0;
+    return current / avgOfAverages;
+  }
+}
+
+class _ItemDemand {
+  _ItemDemand(this.name);
+  final String name;
+  double _priceSum = 0;
+  int _priceCount = 0;
+  int saleCount = 0;
+
+  double get avgPrice => _priceCount > 0 ? _priceSum / _priceCount : 0;
+
+  void add(double price, double qty) {
+    _priceSum += price;
+    _priceCount++;
+    saleCount++;
   }
 }

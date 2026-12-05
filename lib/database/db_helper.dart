@@ -104,10 +104,29 @@ class DbHelper {
   /// التكلفة، العملاء، الولاء، الكوبونات، التقسيط، المزامنة، الاستعادة)
   /// تفوّض إلى [guardWrite] بنمط `_<name>Raw`، فلم تعد حماية تبديل
   /// المتجر تعتمد على انضباط المستدعين.
+  ///
+  /// المخاطرة 20 (المرحلة 2): أي فشل حفظ يُبلّغ عنه الخطاف الثابت
+  /// [writeFailureLogger] — يثبّته التطبيق على سجل الأعطال المحلي —
+  /// ثم يعيد رمي الخطأ كما كان. الخطاف اختياري (null افتراضياً) حتى
+  /// تبقى طبقة قاعدة البيانات بلا اعتماد على الخدمات، وفشل التسجيل
+  /// نفسه ملتصق ولا يغطي الخطأ الأصلي أبداً.
+  static Future<void> Function(Object error, StackTrace? stackTrace)?
+      writeFailureLogger;
+
   Future<T> guardWrite<T>(Future<T> Function() op) async {
     _activeWrites++;
     try {
       return await op();
+    } catch (error, stackTrace) {
+      final logger = writeFailureLogger;
+      if (logger != null) {
+        try {
+          await logger(error, stackTrace);
+        } catch (_) {
+          // تتبع الأعطال أفضل جهد — لا يغطي الخطأ الأصلي ولا يوقفه.
+        }
+      }
+      rethrow;
     } finally {
       if (_activeWrites > 0) _activeWrites--;
     }
@@ -1732,6 +1751,31 @@ class DbHelper {
     final db = await database;
     final now = nowIso();
     await db.transaction((txn) async {
+      // المرحلة 2 (المخاطرة 17): قيود FK منطقية — لا سطر دفتر يحيل
+      // حساباً غائباً عن الدليل أو مركز تكلفة محذوف. الفحص داخل
+      // المعاملة نفسها حتى لا يمر مرجع حُذف للتو، وبديل آمن عن قيود
+      // SQLite الغربية في مخطط قائم بلا ترحيل بيانات.
+      await _assertFkReferences(
+        txn,
+        table: 'accounts',
+        column: 'key',
+        values: entry.lines
+            .map((l) => l.account.trim())
+            .where((k) => k.isNotEmpty)
+            .toSet(),
+        entityName: 'حسابات الدليل',
+      );
+      await _assertFkReferences(
+        txn,
+        table: 'cost_centers',
+        column: 'id',
+        values: entry.lines
+            .map((l) => l.costCenterId)
+            .whereType<int>()
+            .map((id) => id.toString())
+            .toSet(),
+        entityName: 'مراكز التكلفة',
+      );
       for (final line in entry.flatten()) {
         await txn.insert('journal', line.toMap(nowIso: now));
       }
@@ -1751,6 +1795,37 @@ class DbHelper {
         }),
       );
     });
+  }
+
+  /// فحص مرجعي منطقي (FK منطقي — المرحلة 2): يتحقق أن كل قيم [values]
+  /// موجودة في العمود [column] من الجدول [table]، ويرمي [StateError]
+  /// برسالة عربية صريحة عند أول نقص. يُستدعى داخل المعاملة الجارية
+  /// حتى لا يُدرج مرجع لحالة حُذفت للتو، وهو بديل آمن عن قيود SQLite
+  /// الغربية التي تتطلب ترحيل بيانات في مخطط قائم.
+  Future<void> _assertFkReferences(
+    dynamic txn, {
+    required String table,
+    required String column,
+    required Set<String> values,
+    required String entityName,
+  }) async {
+    if (values.isEmpty) return;
+    final args = values.toList();
+    final placeholders = List.filled(args.length, '?').join(',');
+    final rows = await txn.query(
+      table,
+      columns: [column],
+      where: '$column IN ($placeholders)',
+      whereArgs: args,
+    );
+    final existing = rows.map((r) => '${r[column]}').toSet();
+    final missing = values.difference(existing).toList()..sort();
+    if (missing.isNotEmpty) {
+      throw StateError(
+        'رفض كتابة القيد — $entityName غير موجودة في $table: '
+        '${missing.join('، ')}',
+      );
+    }
   }
 
   // ---------- دليل الحسابات ----------

@@ -14,6 +14,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/reports_screen.dart';
 import 'security/access_control.dart';
 import 'security/app_lock.dart';
+import 'diagnostics/crash_log_engine.dart' show CrashSource;
 import 'services/crash_log_service.dart';
 import 'services/intelligence_provider.dart';
 import 'services/inventory_provider.dart';
@@ -31,6 +32,14 @@ void main() async {
   // تتبع الأعطال المحلي (البند 13): التقاط أعطال الواجهة وغير المعالجة
   // في سجل JSON على الجهاز قبل أي شيء آخر — بلا إنترنت ولا إرسال خارجي.
   CrashLogService.instance.install();
+  // المرحلة 2 (المخاطرة 20): أخطاء الحفظ في قاعدة البيانات تبقى في سجل
+  // الأعطال أيضاً — الخطاف يربط طبقة البيانات بالسجل دون استيراد مباشر.
+  DbHelper.writeFailureLogger = (error, stackTrace) =>
+      CrashLogService.instance.record(
+        source: CrashSource.databaseWrite,
+        error: error,
+        stackTrace: stackTrace,
+      );
   // تهيئة المتجر النشط قبل إنشاء المزودين لضمان فتح قاعدة البيانات
   // الصحيحة (fatoora.db للمتجر الافتراضي، fatoora_<id>.db للمتاجر الإضافية).
   await StoreProfileService.init();

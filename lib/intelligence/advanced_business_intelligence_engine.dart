@@ -1,17 +1,24 @@
-/// محرك الذكاء التجاري المتقدم — توصيات استباقية + ربحية + توقعات + تسعير ديناميكي + RFM.
+/// محرك الذكاء التجاري المتقدم — توصيات استباقية + ربحية + توقعات + RFM.
 ///
-/// يكمّل [BusinessIntelligenceEngine] بـ 5 خوارزميات احترافية إضافية:
+/// يكمّل [BusinessIntelligenceEngine] بـ 4 خوارزميات احترافية:
 /// - **توصيات استباقية ذكية**: تنبيهات بناءً على الأنماط المكتشفة.
 /// - **تحليل ربحية لكل صنف**: هامش الربح + اقتراحات التحسين.
 /// - **توقعات المبيعات**: للأسبوع/الشهر القادم بناءً على الاتجاه.
-/// - **تسعير ديناميكي**: تسعير حسب الطلب والموسم.
 /// - **تحليل RFM**: Recency, Frequency, Monetary لتقسيم العملاء.
+///
+/// التسعير الديناميكي (محرك + أنواعه) نُقل في المرحلة 2 إلى
+/// `pricing_engine.dart` ليكون مجال التسعير بموديول واحد،
+/// ويُعاد تصديره من هنا للتوافق الخلفي مع مستخدمي هذه المكتبة.
 ///
 /// نقي بلا Flutter — قابل للاختبار بمعزل.
 library;
 
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
+import 'currency_partition.dart';
+
+export 'pricing_engine.dart'
+    show DynamicPriceRecommendation, DemandLevel, DemandLevelX, DynamicPricingEngine;
 
 // =========================================================================
 // 1. التوصيات الاستباقية الذكية
@@ -331,6 +338,7 @@ class SalesForecast {
     required this.trend,
     required this.trendPercentage,
     required this.basis,
+    this.currency = '',
   });
 
   final String period;
@@ -340,6 +348,13 @@ class SalesForecast {
   final ForecastTrend trend;
   final double trendPercentage; // نسبة التغير المتوقعة.
   final String basis;
+
+  /// عملة المجموعة التي حُسب هذا التوقع داخلها (تجزئة المرحلة 2).
+  /// كل المبالغ هنا بعملة واحدة حصراً.
+  final String currency;
+
+  /// لاحقة العملة للعرض في الواجهات.
+  String get currencySuffix => currencyLabel(currency);
 }
 
 enum ForecastTrend { up, down, stable }
@@ -353,53 +368,117 @@ extension ForecastTrendX on ForecastTrend {
 }
 
 /// محرك توقعات المبيعات.
+///
+/// تجزئة المرحلة 2: كل توقع يُحسب داخل عملة واحدة حصراً. الواجهات
+/// التفصيلية `forecastNextWeekByCurrency`/`forecastNextMonthByCurrency`
+/// تعيد توقعاً لكل عملة؛ الواجهات القديمة تعيد توقع العملة المسيطرة
+/// (سلوك التطبيق أحادي العملة مطابق تماماً لما قبله).
 class SalesForecastEngine {
   SalesForecastEngine._();
 
-  /// يتنبأ بمبيعات الأسبوع القادم.
-  static SalesForecast forecastNextWeek(
+  /// توقعات الأسبوع القادم لكل عملة على حدة.
+  static Map<String, SalesForecast> forecastNextWeekByCurrency(
     List<InvoiceDoc> docs, {
     DateTime? now,
   }) {
     final at = now ?? DateTime.now();
     final thisWeekStart = at.subtract(Duration(days: at.weekday - 1));
     final lastWeekStart = thisWeekStart.subtract(const Duration(days: 7));
-
-    final thisWeek = _filterByRange(docs, thisWeekStart, at);
-    final lastWeek = _filterByRange(docs, lastWeekStart, thisWeekStart);
-
-    final thisRevenue = _totalRevenue(thisWeek);
-    final lastRevenue = _totalRevenue(lastWeek);
-
-    return _buildForecast(
+    return _forecastByCurrency(
+      docs: docs,
+      now: at,
       period: 'الأسبوع القادم',
-      current: thisRevenue,
-      currentCount: thisWeek.length,
-      previous: lastRevenue,
+      fromCurrent: thisWeekStart,
+      toCurrent: at,
+      fromPrevious: lastWeekStart,
+      toPrevious: thisWeekStart,
     );
   }
 
-  /// يتنبأ بمبيعات الشهر القادم.
-  static SalesForecast forecastNextMonth(
+  /// توقعات الشهر القادم لكل عملة على حدة.
+  static Map<String, SalesForecast> forecastNextMonthByCurrency(
     List<InvoiceDoc> docs, {
     DateTime? now,
   }) {
     final at = now ?? DateTime.now();
     final thisMonthStart = DateTime(at.year, at.month, 1);
     final lastMonthStart = DateTime(at.year, at.month - 1, 1);
-
-    final thisMonth = _filterByRange(docs, thisMonthStart, at);
-    final lastMonth = _filterByRange(docs, lastMonthStart, thisMonthStart);
-
-    final thisRevenue = _totalRevenue(thisMonth);
-    final lastRevenue = _totalRevenue(lastMonth);
-
-    return _buildForecast(
+    return _forecastByCurrency(
+      docs: docs,
+      now: at,
       period: 'الشهر القادم',
-      current: thisRevenue,
-      currentCount: thisMonth.length,
-      previous: lastRevenue,
+      fromCurrent: thisMonthStart,
+      toCurrent: at,
+      fromPrevious: lastMonthStart,
+      toPrevious: thisMonthStart,
     );
+  }
+
+  /// يتنبأ بمبيعات الأسبوع القادم (عملة المسيطرة).
+  static SalesForecast forecastNextWeek(
+    List<InvoiceDoc> docs, {
+    DateTime? now,
+  }) {
+    return _pickDominant(forecastNextWeekByCurrency(docs, now: now), docs);
+  }
+
+  /// يتنبأ بمبيعات الشهر القادم (عملة المسيطرة).
+  static SalesForecast forecastNextMonth(
+    List<InvoiceDoc> docs, {
+    DateTime? now,
+  }) {
+    return _pickDominant(forecastNextMonthByCurrency(docs, now: now), docs);
+  }
+
+  static SalesForecast _pickDominant(
+    Map<String, SalesForecast> byCurrency,
+    List<InvoiceDoc> docs,
+  ) {
+    final pick = dominantCurrency(docs);
+    final dominant = byCurrency[pick];
+    if (dominant != null) return dominant;
+    if (byCurrency.isEmpty) {
+      return _buildForecast(
+        period: '—',
+        current: 0,
+        currentCount: 0,
+        previous: 0,
+        currency: '',
+      );
+    }
+    return byCurrency.values.first;
+  }
+
+  static Map<String, SalesForecast> _forecastByCurrency({
+    required List<InvoiceDoc> docs,
+    required DateTime now,
+    required String period,
+    required DateTime fromCurrent,
+    required DateTime toCurrent,
+    required DateTime fromPrevious,
+    required DateTime toPrevious,
+  }) {
+    final out = <String, SalesForecast>{};
+    for (final entry in partitionByCurrency(docs).entries) {
+      final thisPeriod = _filterByRange(
+        entry.value,
+        fromCurrent,
+        toCurrent,
+      );
+      final lastPeriod = _filterByRange(
+        entry.value,
+        fromPrevious,
+        toPrevious,
+      );
+      out[entry.key] = _buildForecast(
+        period: period,
+        current: _totalRevenue(thisPeriod),
+        currentCount: thisPeriod.length,
+        previous: _totalRevenue(lastPeriod),
+        currency: entry.key,
+      );
+    }
+    return out;
   }
 
   static SalesForecast _buildForecast({
@@ -407,6 +486,7 @@ class SalesForecastEngine {
     required double current,
     required int currentCount,
     required double previous,
+    required String currency,
   }) {
     final changePct = previous > 0
         ? (current - previous) / previous
@@ -439,6 +519,7 @@ class SalesForecastEngine {
       trendPercentage: (changePct * 100).round() / 100,
       basis: 'بناءً على مقارنة الفترة الحالية بالسابقة '
           '($currentCount فاتورة).',
+      currency: currency,
     );
   }
 
@@ -458,154 +539,6 @@ class SalesForecastEngine {
   }
 }
 
-// =========================================================================
-// 4. التسعير الديناميكي
-// =========================================================================
-
-/// توصية تسعير ديناميكي لصنف.
-class DynamicPriceRecommendation {
-  const DynamicPriceRecommendation({
-    required this.itemName,
-    required this.currentPrice,
-    required this.recommendedPrice,
-    required this.demandLevel,
-    required this.seasonalFactor,
-    required this.reason,
-    required this.expectedImpact,
-  });
-
-  final String itemName;
-  final double currentPrice;
-  final double recommendedPrice;
-  final DemandLevel demandLevel;
-  final double seasonalFactor; // >1=موسم ذروة، <1=ركود، 1=عادي
-  final String reason;
-  final String expectedImpact;
-}
-
-enum DemandLevel { low, medium, high, veryHigh }
-
-extension DemandLevelX on DemandLevel {
-  String get label => switch (this) {
-    DemandLevel.low => 'منخفض',
-    DemandLevel.medium => 'متوسط',
-    DemandLevel.high => 'مرتفع',
-    DemandLevel.veryHigh => 'مرتفع جداً',
-  };
-}
-
-/// محرك التسعير الديناميكي.
-class DynamicPricingEngine {
-  DynamicPricingEngine._();
-
-  /// يوصي بأسعار ديناميكية لكل صنف بناءً على الطلب والموسم.
-  ///
-  /// [docs] كل المستندات. [seasonal] خريطة الأنماط الموسمية.
-  /// [currentMonth] الشهر الحالي (1-12).
-  static List<DynamicPriceRecommendation> recommend({
-    required List<InvoiceDoc> docs,
-    Map<int, double>? seasonal,
-    int? currentMonth,
-  }) {
-    final month = currentMonth ?? DateTime.now().month;
-    final avgMonthly = seasonal != null && seasonal.isNotEmpty
-        ? seasonal.values.reduce((a, b) => a + b) / seasonal.length
-        : 0.0;
-    final seasonalFactor = seasonal != null && seasonal.containsKey(month) && avgMonthly > 0
-        ? seasonal[month]! / avgMonthly
-        : 1.0;
-
-    // تجميع بيانات كل صنف.
-    final items = <String, _ItemDemand>{};
-    for (final doc in docs) {
-      if (doc.docType != DocType.invoice || doc.isDraft) continue;
-      for (final item in doc.items) {
-        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0) continue;
-        final name = item.type.trim();
-        if (name.isEmpty) continue;
-        items.putIfAbsent(name, () => _ItemDemand(name));
-        items[name]!.add(item.unitPrice!, item.quantity ?? 1);
-      }
-    }
-
-    final results = <DynamicPriceRecommendation>[];
-    for (final item in items.values) {
-      if (item.saleCount < 2) continue;
-
-      // مستوى الطلب بناءً على عدد مرات البيع.
-      DemandLevel demand;
-      if (item.saleCount >= 20) {
-        demand = DemandLevel.veryHigh;
-      } else if (item.saleCount >= 10) {
-        demand = DemandLevel.high;
-      } else if (item.saleCount >= 5) {
-        demand = DemandLevel.medium;
-      } else {
-        demand = DemandLevel.low;
-      }
-
-      // التسعير: اضبط السعر حسب الطلب × الموسم.
-      var adjustment = 1.0;
-      String reason;
-      String impact;
-
-      if (demand == DemandLevel.veryHigh && seasonalFactor > 1.1) {
-        // طلب عالٍ جداً + موسم ذروة → ارفع السعر.
-        adjustment = 1.05 + (seasonalFactor - 1) * 0.3;
-        reason = 'طلب مرتفع جداً في موسم ذروة — ارفع السعر.';
-        impact = 'زيادة الربح المتوقعة: ${(adjustment * 100 - 100).round()}%';
-      } else if (demand == DemandLevel.low && seasonalFactor < 0.9) {
-        // طلب منخفض + ركود → اخفض السعر.
-        adjustment = 0.95 - (1 - seasonalFactor) * 0.2;
-        reason = 'طلب منخفض في ركود موسمي — اخفض السعر لتحفيز البيع.';
-        impact = 'زيادة المبيعات المتوقعة: ${((1 - adjustment) * 100).round()}%';
-      } else if (demand == DemandLevel.high) {
-        adjustment = 1.02;
-        reason = 'طلب مرتفع — يمكن رفع السعر قليلاً.';
-        impact = 'زيادة الربح المتوقعة: 2%';
-      } else if (demand == DemandLevel.low) {
-        adjustment = 0.98;
-        reason = 'طلب منخفض — تخفيض طفيف قد يحفز البيع.';
-        impact = 'زيادة المبيعات المتوقعة: 2%';
-      } else {
-        adjustment = 1.0;
-        reason = 'طلب متوسط — السعر الحالي مناسب.';
-        impact = 'لا تغيير متوقع';
-      }
-
-      final recommended = item.avgPrice * adjustment;
-
-      results.add(DynamicPriceRecommendation(
-        itemName: item.name,
-        currentPrice: (item.avgPrice * 100).round() / 100,
-        recommendedPrice: (recommended * 100).round() / 100,
-        demandLevel: demand,
-        seasonalFactor: (seasonalFactor * 100).round() / 100,
-        reason: reason,
-        expectedImpact: impact,
-      ));
-    }
-
-    results.sort((a, b) => b.demandLevel.index.compareTo(a.demandLevel.index));
-    return results;
-  }
-}
-
-class _ItemDemand {
-  _ItemDemand(this.name);
-  final String name;
-  double _priceSum = 0;
-  int _priceCount = 0;
-  int saleCount = 0;
-
-  double get avgPrice => _priceCount > 0 ? _priceSum / _priceCount : 0;
-
-  void add(double price, double qty) {
-    _priceSum += price;
-    _priceCount++;
-    saleCount++;
-  }
-}
 
 // =========================================================================
 // 5. تحليل RFM للعملاء
@@ -682,6 +615,7 @@ class CustomerRFM {
     required this.mScore,
     required this.segment,
     required this.recommendation,
+    this.currency = '',
   });
 
   final String customerName;
@@ -693,6 +627,13 @@ class CustomerRFM {
   final int mScore; // 1-5
   final RFMSegment segment;
   final String recommendation;
+
+  /// عملة المجموعة التي حُسب هذا التحليل داخلها (تجزئة المرحلة 2).
+  /// العميل الذي يشتري بعملتين له سطران مستقلان لا يجمع بينهما.
+  final String currency;
+
+  /// لاحقة العملة للعرض في الواجهات.
+  String get currencySuffix => currencyLabel(currency);
 }
 
 /// محرك تحليل RFM.
@@ -700,11 +641,36 @@ class RFMAnalysisEngine {
   RFMAnalysisEngine._();
 
   /// يحلل كل العملاء بـ RFM ويصنّفهم لشرائح.
+  ///
+  /// تجزئة المرحلة 2: الدرجات والمقارنات داخل عملة واحدة حصراً —
+  /// خماسية المبالغ (quintiles) بعملة واحدة لا عبر مجموعات مختلطة.
   static List<CustomerRFM> analyze({
     required List<InvoiceDoc> docs,
     DateTime? now,
   }) {
     final at = now ?? DateTime.now();
+    final results = <CustomerRFM>[];
+
+    for (final entry in partitionByCurrency(docs).entries) {
+      _analyzeSingleCurrency(
+        docs: entry.value,
+        currency: entry.key,
+        at: at,
+        sink: results,
+      );
+    }
+
+    // ترتيب: الأبطال أولاً.
+    results.sort((a, b) => _segmentPriority(a.segment).compareTo(_segmentPriority(b.segment)));
+    return results;
+  }
+
+  static void _analyzeSingleCurrency({
+    required List<InvoiceDoc> docs,
+    required String currency,
+    required DateTime at,
+    required List<CustomerRFM> sink,
+  }) {
     final stats = <String, _RFMAccumulator>{};
 
     for (final doc in docs) {
@@ -716,14 +682,13 @@ class RFMAnalysisEngine {
       stats[name]!.add(doc.grandTotal, doc.date);
     }
 
-    if (stats.isEmpty) return const [];
+    if (stats.isEmpty) return;
 
     // حساب الإحصائيات للتقسيم.
     final recencies = stats.values.map((s) => at.difference(s.lastDate).inDays).toList()..sort();
     final frequencies = stats.values.map((s) => s.count).toList()..sort();
     final monetaries = stats.values.map((s) => s.total).toList()..sort();
 
-    final results = <CustomerRFM>[];
     for (final s in stats.values) {
       final recency = at.difference(s.lastDate).inDays;
       final frequency = s.count;
@@ -736,7 +701,7 @@ class RFMAnalysisEngine {
 
       final segment = _classify(rScore, fScore, mScore);
 
-      results.add(CustomerRFM(
+      sink.add(CustomerRFM(
         customerName: s.name,
         recency: recency,
         frequency: frequency,
@@ -746,12 +711,9 @@ class RFMAnalysisEngine {
         mScore: mScore,
         segment: segment,
         recommendation: segment.recommendation,
+        currency: currency,
       ));
     }
-
-    // ترتيب: الأبطال أولاً.
-    results.sort((a, b) => _segmentPriority(a.segment).compareTo(_segmentPriority(b.segment)));
-    return results;
   }
 
   /// يحسب درجة 1-5 بناءً على الموضع في القائمة المرتبة (int).
