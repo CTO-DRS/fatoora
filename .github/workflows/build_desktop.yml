@@ -97,18 +97,22 @@ jobs:
       - name: Build macOS app
         run: flutter build macos --release
 
+      - name: Zip macOS app
+        working-directory: build/macos/Build/Products/Release
+        run: ditto -c -k --sequesterRsrc --keepParent fatoora.app fatoora-macos.zip
+
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: fatoora-macos
-          path: build/macos/Build/Products/Release/*.app
+          path: build/macos/Build/Products/Release/fatoora-macos.zip
 
       - name: Attach macOS app to release (on tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/macos/Build/Products/Release/fatoora.app
+            build/macos/Build/Products/Release/fatoora-macos.zip
           draft: false
           prerelease: false
 
@@ -149,19 +153,20 @@ jobs:
 
       - name: Build Windows app
         run: flutter build windows --release
-        continue-on-error: true
-        id: build
 
-      - name: Upload Windows artifact (if build succeeded)
-        if: steps.build.outcome == 'success'
+      - name: Zip Windows bundle (exe + DLLs)
+        working-directory: build/windows/x64/runner/Release
+        run: Compress-Archive -Path * -DestinationPath fatoora-windows-x64.zip
+
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: fatoora-windows-x64
-          path: build/windows/x64/runner/Release/
+          path: build/windows/x64/runner/Release/fatoora-windows-x64.zip
 
-      - name: Attach Windows app to release (on tag, if build succeeded)
-        if: startsWith(github.ref, 'refs/tags/') && steps.build.outcome == 'success'
+      - name: Attach Windows app to release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/windows/x64/runner/Release/fatoora.exe
+            build/windows/x64/runner/Release/fatoora-windows-x64.zip

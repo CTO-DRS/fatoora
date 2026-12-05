@@ -53,6 +53,11 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 add_subdirectory("runner")
 
 
+# MSVC 14.52+ (VS2022 17.10 وما بعده) يحوّل <experimental/coroutine> إلى خطأ
+# (STL1011)، وهو رأس ما زالت تستخدمه إضافة local_auth_windows 1.0.11. نُسكت
+# التحذير حتى تنتقل الإضافة إلى <coroutine> في C++20.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
