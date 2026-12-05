@@ -16,6 +16,9 @@ import 'voice_note_sheet.dart';
 import '../voice/voice_note_engine.dart';
 import '../utils/share_message.dart';
 import '../services/settings_provider.dart';
+import '../sharing/share_link_service.dart';
+import '../sharing/share_links_screen.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// شاشة معاينة PDF داخل التطبيق — إصدار 2.2.
 ///
@@ -92,11 +95,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     final s = context.read<SettingsProvider>();
     final org = widget.org ?? s.org;
     final options = _optionsFor(s);
-    final bytes = await PdfService.buildPdf(
-      _doc,
-      org: org,
-      options: options,
-    );
+    final bytes = await PdfService.buildPdf(_doc, org: org, options: options);
     _bytes = bytes;
     _pageCount = PdfService.extractPageCount(bytes);
     _currentPage = _currentPage.clamp(0, _pageCount - 1);
@@ -201,11 +200,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     try {
       // الترقيم صفر-الأساس: الحزمة تمرر القيمة كما هي إلى
       // PdfRenderer.openPage / FPDF_LoadPage / CGPDFDocument.page(at: +1).
-      rasters = await Printing.raster(
-        bytes,
-        pages: [index],
-        dpi: dpi,
-      ).toList();
+      rasters = await Printing.raster(bytes, pages: [index], dpi: dpi).toList();
     } catch (_) {
       rasters = const <PdfRaster>[];
     }
@@ -255,9 +250,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       final previous = _doc.customerSignature.trim();
       try {
         await DbHelper.instance.guardWrite(
-          () => DbHelper.instance.saveInvoice(
-            _doc..customerSignature = path,
-          ),
+          () => DbHelper.instance.saveInvoice(_doc..customerSignature = path),
         );
       } catch (_) {
         // فشل الحفظ: ملف PNG المكتوب صار يتيمًا — تنظيف فوري،
@@ -299,8 +292,70 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('تعذر مشاركة الملف')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر مشاركة الملف')));
+    }
+  }
+
+  /// مشاركة برابط آمن: تشفير على الجهاز، رفع النص المشفر، المفتاح في الرابط.
+  Future<void> _shareSecureLink() async {
+    final bytes = _bytes;
+    if (bytes == null) return;
+    final days = await showModalBottomSheet<int>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('مشاركة برابط آمن'),
+              subtitle: Text(
+                'يُشفَّر الملف على جهازك والمفتاح داخل الرابط فقط. حتى الخادم لا يقرأ الفاتورة.',
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: const Text('ينتهي بعد 7 أيام'),
+              onTap: () => Navigator.pop(c, 7),
+            ),
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: const Text('ينتهي بعد 30 يوماً'),
+              onTap: () => Navigator.pop(c, 30),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (days == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final label = '${widget.doc.docType.label} ${widget.doc.docNumber}';
+    final orgName = (widget.org ?? context.read<SettingsProvider>().org).name;
+    messenger.showSnackBar(
+      const SnackBar(content: Text('جارٍ إنشاء الرابط الآمن…')),
+    );
+    try {
+      final rec = await ShareLinkService().createLink(
+        pdf: bytes,
+        label: label,
+        days: days,
+      );
+      messenger.hideCurrentSnackBar();
+      await SharePlus.instance.share(
+        ShareParams(
+          text: '$label${orgName.isEmpty ? '' : ' من $orgName'}\n${rec.url}',
+          subject: label,
+        ),
+      );
+    } on ShareLinkException catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر إنشاء الرابط الآمن')),
+      );
     }
   }
 
@@ -312,8 +367,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     }
     final org = widget.org ?? context.read<SettingsProvider>().org;
     try {
-      final bytes =
-          await PaymentQrPdfService.buildPaymentQrPdf(doc, org: org);
+      final bytes = await PaymentQrPdfService.buildPaymentQrPdf(doc, org: org);
       final data = Uint8List.fromList(bytes);
       await Printing.sharePdf(
         bytes: data,
@@ -323,9 +377,9 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر توليد رمز الدفع')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر توليد رمز الدفع')));
     }
   }
 
@@ -366,8 +420,9 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       await Printing.layoutPdf(format: format, onLayout: (_) async => bytes);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('تعذر فتح الطباعة')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر فتح الطباعة')));
     }
   }
 
@@ -398,6 +453,13 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
               refType: VoiceNoteRefType.invoice,
               refKey: _doc.docNumber,
               refTitle: '${_doc.docType.label} ${_doc.docNumber}',
+            ),
+          ),
+          IconButton(
+            tooltip: 'روابط المشاركة الآمنة',
+            icon: const Icon(Icons.link_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ShareLinksScreen()),
             ),
           ),
           IconButton(
@@ -508,6 +570,15 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                   onPressed: _bytes == null ? null : _sharePaymentQr,
                   icon: const Icon(Icons.qr_code_2_rounded),
                   label: const Text('مشاركة رمز دفع QR'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _bytes == null ? null : _shareSecureLink,
+                  icon: const Icon(Icons.lock_outline_rounded),
+                  label: const Text('مشاركة برابط آمن'),
                 ),
               ),
               const SizedBox(height: 8),
