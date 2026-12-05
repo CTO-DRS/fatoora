@@ -41,6 +41,9 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
   late final TextEditingController _vat;
   late final TextEditingController _paid;
   late String _dateIso;
+
+  /// دفع بنكي (المرحلة 1 — R12): يقيد المدفوع على البنك لا الصندوق.
+  bool _isBank = false;
   final List<_LineCtrl> _lines = [];
   bool _saving = false;
 
@@ -57,6 +60,7 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
       text: e == null || e.paidAmount == 0 ? '' : fmtQty(e.paidAmount),
     );
     _dateIso = e?.dateIso ?? todayIso();
+    _isBank = e?.isBank ?? false;
     if (e != null) {
       for (final l in e.lines) {
         _lines.add(
@@ -107,6 +111,7 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
       currency: context.read<SettingsProvider>().defaultCurrency,
       vatRate: (parseFlexible(_vat.text) ?? 0).clamp(0, 100).toDouble(),
       paidAmount: parseFlexible(_paid.text) ?? 0,
+      isBank: _isBank,
       lines: [
         for (final l in _lines)
           PurchaseLine(
@@ -257,7 +262,18 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SwitchListTile(
+              value: _isBank,
+              onChanged: (v) => setState(() => _isBank = v),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text('دفع بنكي (تحويل/شيك)'),
+              subtitle: const Text(
+                'يقيَّد المدفوع على حساب البنك بدلاً من الصندوق',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'جارٍ الحفظ…' : 'حفظ'),

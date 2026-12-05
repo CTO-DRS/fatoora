@@ -6,6 +6,7 @@ import '../intelligence/error_guard.dart';
 import '../intelligence/general_shortcuts.dart';
 import '../models/invoice.dart';
 import '../services/editor_provider.dart';
+import '../services/invoices_provider.dart';
 import '../services/settings_provider.dart';
 import '../widgets/header_form.dart';
 import '../widgets/keyboard_shortcuts_scope.dart';
@@ -31,6 +32,10 @@ class EditorScreen extends StatelessWidget {
         defaultCurrency: providerContext
             .read<SettingsProvider>()
             .defaultCurrency,
+        // R6 (المرحلة 1): سياق الفحص الوقائي من ذاكرة المزود القائم
+        // بدل إعادة تحميل كل المستندات من القاعدة عند كل حفظ.
+        guardDocsSource: () =>
+            providerContext.read<InvoicesProvider>().allInvoices,
       ),
       child: const _EditorScaffold(),
     );

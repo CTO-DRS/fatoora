@@ -185,6 +185,24 @@ class InvoicesProvider extends ChangeNotifier {
 
   bool _recurringChecked = false;
 
+  /// تحديث مستند واحد في الذاكرة من القاعدة (المرحلة 1 — R6): بدل إعادة
+  /// تحميل كل المستندات وأصنافها ودفعاتها بعد كل دورة حفظ، يُجلب المستند
+  /// المتأثر فقط ويوضع في المقدمة (ترتيب updated_at DESC). المستند المحذوف
+  /// يُزال من الذاكرة. عند تعذر القراءة يُرجع للتحميل الكامل مساراً آمناً.
+  Future<void> refreshInvoice(int? id) async {
+    if (id == null) return;
+    try {
+      final fresh = await _db.getInvoice(id);
+      _invoices.removeWhere((e) => e.id == id);
+      if (fresh != null) {
+        _invoices.insert(0, fresh);
+      }
+      notifyListeners();
+    } catch (_) {
+      await load();
+    }
+  }
+
   Future<void> load() async {
     _loading = true;
     _registriesLoaded = false;
@@ -278,7 +296,7 @@ class InvoicesProvider extends ChangeNotifier {
   Future<bool> restoreInvoice(InvoiceDoc doc) async {
     try {
       await _db.restoreInvoice(doc);
-      await load();
+      await refreshInvoice(doc.id);
       return true;
     } catch (_) {
       return false;
@@ -308,7 +326,7 @@ class InvoicesProvider extends ChangeNotifier {
       );
       final id = await _db.guardWrite(() => _db.saveInvoice(note));
       note.id = id;
-      await load();
+      await refreshInvoice(id);
       return note;
     } catch (_) {
       return null;
@@ -322,7 +340,7 @@ class InvoicesProvider extends ChangeNotifier {
       if (full == null) return false;
       full.isDraft = false;
       await _db.guardWrite(() => _db.saveInvoice(full));
-      await load();
+      await refreshInvoice(full.id);
       return true;
     } catch (_) {
       return false;
@@ -368,22 +386,24 @@ class InvoicesProvider extends ChangeNotifier {
           continue;
         }
         for (final day in r.due) {
-          await _db.guardWrite(() => _db.saveInvoice(
-            InvoiceDoc(
-              docNumber: '',
-              docType: DocType.invoice,
-              dateIso: isoOf(day),
-              clientName: src.clientName,
-              currency: src.currency,
-              notes: src.notes,
-              vatRate: src.vatRate,
-              discount: src.discount,
-              isDraft: true,
-              items: [for (final e in src.items) e.clone()],
-              createdAtIso: nowIso(),
-              updatedAtIso: nowIso(),
-            ),
-          ));
+          final draft = InvoiceDoc(
+            docNumber: '',
+            docType: DocType.invoice,
+            dateIso: isoOf(day),
+            clientName: src.clientName,
+            currency: src.currency,
+            notes: src.notes,
+            vatRate: src.vatRate,
+            discount: src.discount,
+            isDraft: true,
+            items: [for (final e in src.items) e.clone()],
+            createdAtIso: nowIso(),
+            updatedAtIso: nowIso(),
+          );
+          final draftId =
+              await _db.guardWrite(() => _db.saveInvoice(draft));
+          draft.id = draftId;
+          await refreshInvoice(draftId);
           created++;
         }
         await _db.updateRecurringRun(
@@ -392,7 +412,6 @@ class InvoicesProvider extends ChangeNotifier {
           lastRunIso: isoOf(r.due.last),
         );
       }
-      if (created > 0) await load();
     } catch (_) {
       // التكرار خدمة ثانوية: فشلها لا يعطّل التطبيق.
     }
@@ -421,8 +440,9 @@ class InvoicesProvider extends ChangeNotifier {
         createdAtIso: nowIso(),
         updatedAtIso: nowIso(),
       );
-      await _db.guardWrite(() => _db.saveInvoice(copy));
-      await load();
+      final copyId = await _db.guardWrite(() => _db.saveInvoice(copy));
+      copy.id = copyId;
+      await refreshInvoice(copyId);
       return copy;
     } catch (_) {
       return null;

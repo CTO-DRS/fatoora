@@ -26,6 +26,10 @@ class _MemoryDbHelper extends DbHelper {
   Future<List<InvoiceDoc>> getAllInvoices() async => docs;
 
   @override
+  Future<List<String>> getInvoiceDocNumbers() async =>
+      docs.map((e) => e.docNumber).toList();
+
+  @override
   Future<T> guardWrite<T>(Future<T> Function() op) async {
     guardWriteCalls++;
     return op();

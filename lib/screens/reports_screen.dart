@@ -45,6 +45,7 @@ import 'advanced_bi_screen.dart';
 import 'business_intelligence_screen.dart';
 import 'sales_peak_screen.dart';
 import '../security/access_control.dart';
+import '../security/clipboard_guard.dart';
 import '../security/access_gate.dart';
 
 /// هدف اختيار من ورقة المطابقة الذكية (v0.3.9): إما غلاف فاتورة
@@ -2978,7 +2979,9 @@ class _SmartReportSheet extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
-                          await Clipboard.setData(ClipboardData(text: text));
+                          // R5 (المرحلة 1): التقرير يحوي مبالغاً حساسة —
+                          // تُنسخ عبر الحارس وتُمسح تلقائياً بعد المهلة.
+                          await ClipboardGuard.instance.copySensitive(text);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(

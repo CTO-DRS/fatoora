@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 21;
+const int kDbVersion = 22;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1384,3 +1384,25 @@ Future<void> migrateToV21(DatabaseExecutor db, {required String nowIso}) async {
   assert(nowIso.isNotEmpty);
 }
 
+
+/// الإصدار 22 (المرحلة 1 — R12): عمود is_bank في جدول المشتريات.
+/// المشتريات المدفوعة بنك (تحويل/شيك) تُقيَّد دفعها على حساب البنك
+/// بدلاً من الصندوق دائماً. القيمة 0 للسجلات القديمة (نقد افتراضياً).
+Future<void> migrateToV22(DatabaseExecutor db, {required String nowIso}) async {
+  try {
+    await db.execute(
+      'ALTER TABLE purchases ADD COLUMN is_bank INTEGER NOT NULL DEFAULT 0',
+    );
+  } catch (_) {
+    // العمود موجود مسبقاً (قاعدة اختبار معزولة أُنشئت به) — تجاهل بأمان.
+  }
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v22',
+    'summary': 'ترحيل الإصدار 22 — عمود is_bank للمشتريات (تقييد الدفع البنكي)',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}

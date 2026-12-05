@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/invoice.dart';
 import '../services/invoices_provider.dart';
 import '../services/pdf_service.dart' show PdfTemplateOptions;
+import '../security/clipboard_guard.dart';
 import '../services/settings_provider.dart';
 import '../services/zatca_phase2_pdf_service.dart';
 import '../utils/formatters.dart';
@@ -90,7 +91,9 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
   }
 
   Future<void> _copyToClipboard(String text, String label) async {
-    await Clipboard.setData(ClipboardData(text: text));
+    // R5 (المرحلة 1): مخرجات التقرير تحوي مبالغ وأرقاماً ضريبية —
+    // النسخ عبر الحارس مع مسح تلقائي بعد المهلة.
+    await ClipboardGuard.instance.copySensitive(text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('تم نسخ $label')),

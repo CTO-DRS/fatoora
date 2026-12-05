@@ -210,3 +210,57 @@ class SecurityPolicyEngine {
     return AutoLockTimeout.fifteenMinutes;
   }
 }
+
+/// عازل محاولات PIN (المرحلة 1 — توصيل R5).
+///
+/// يلف [SecurityPolicyEngine.evaluateFailedAttempts] بحالة قابلة للاختبار:
+/// عدّاد محاولات فاشلة + نافذة قفل زمنية تصاعدية تمنع أي محاولة تحقق
+/// جديدة قبل انتهائها — فعلاً لا تلمس PBKDF2 إطلاقاً خلال القفل،
+/// فلا يمكن استخدام التحقق نفسه كقناة تخمين.
+///
+/// نقي بلا Flutter — الساعة قابلة للحقن للاختبارات.
+class PinThrottle {
+  PinThrottle({DateTime Function()? now}) : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
+
+  int _attempts = 0;
+  DateTime? _lockoutUntil;
+
+  /// عدد المحاولات الفاشلة الحالي (منذ آخر نجاح).
+  int get attempts => _attempts;
+
+  /// هل نافذة القفل التصاعدي نشطة الآن؟
+  bool get isLockoutActive => remainingLockout > Duration.zero;
+
+  /// الوقت المتبقي في نافذة القفل (صفر = لا قفل).
+  Duration get remainingLockout {
+    final until = _lockoutUntil;
+    if (until == null) return Duration.zero;
+    final remaining = until.difference(_now());
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  /// سياسة المحاولة التالية وفق المحرك النقي (للعرض والقرارات).
+  FailedPinPolicy get policy =>
+      SecurityPolicyEngine.evaluateFailedAttempts(_attempts);
+
+  /// هل يُسمح بمحاولة تحقق الآن؟
+  bool get canAttemptNow => !isLockoutActive;
+
+  /// تسجيل محاولة فاشلة: يزيد العدّاد ويفتح نافذة القفل التصاعدي
+  /// عند تجاوز الحد ([SecurityPolicyEngine.defaultMaxAttempts]).
+  void recordFailure() {
+    _attempts++;
+    final policy = SecurityPolicyEngine.evaluateFailedAttempts(_attempts);
+    if (policy.shouldLockout) {
+      _lockoutUntil = _now().add(policy.requiredDelay);
+    }
+  }
+
+  /// تسجيل نجاح: تصفير كامل للعدّاد ونافذة القفل.
+  void recordSuccess() {
+    _attempts = 0;
+    _lockoutUntil = null;
+  }
+}

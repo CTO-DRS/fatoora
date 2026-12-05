@@ -101,7 +101,11 @@ Future<void> openEditor(
   await Navigator.of(
     context,
   ).push(MaterialPageRoute(builder: (_) => EditorScreen(doc: doc)));
-  if (context.mounted) context.read<InvoicesProvider>().load();
+  // R6 (المرحلة 1): المستند المحفوظ في المحرر هو الكائن نفسه (doc.id
+  // يضبط عند الحفظ) — تحديث جزئي لمستند واحد بدل إعادة تحميل كل القائمة.
+  if (context.mounted) {
+    await context.read<InvoicesProvider>().refreshInvoice(doc.id);
+  }
 }
 
 /// قائمة اختيار نوع المستند الجديد.

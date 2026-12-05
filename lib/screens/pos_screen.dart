@@ -350,7 +350,8 @@ class _PosScreenState extends State<PosScreen> {
           policy: settings.loyaltyPolicy(),
         );
       }
-      await provider.load();
+      // R6 (المرحلة 1): تحديث الفاتورة المحفوظة فقط بدل التحميل الكامل.
+      await provider.refreshInvoice(doc.id);
       if (!mounted) return;
       setState(() {
         _cart.lines.clear();

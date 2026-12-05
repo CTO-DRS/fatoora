@@ -65,6 +65,7 @@ class PurchaseDoc {
     this.currency = '',
     this.vatRate = 0,
     this.paidAmount = 0,
+    this.isBank = false,
     this.notes = '',
     List<PurchaseLine>? lines,
   }) : lines = lines ?? <PurchaseLine>[];
@@ -78,6 +79,11 @@ class PurchaseDoc {
   String refNumber;
   String currency;
   double vatRate;
+
+  /// هل المدفوع للمورد بنك (تحويل/شيك)؟ (المرحلة 1 — R12) — يقيد الدفع
+  /// على حساب البنك في الدفتر بدلاً من الصندوق دائماً. يُخزن في عمود
+  /// is_bank منذ الإصدار 22.
+  bool isBank;
   double paidAmount;
   String notes;
   final List<PurchaseLine> lines;

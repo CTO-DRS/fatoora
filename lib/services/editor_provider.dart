@@ -40,11 +40,17 @@ class EditorProvider extends ChangeNotifier {
     required InvoiceDoc doc,
     DbHelper? db,
     this.defaultCurrency = '',
+    this.guardDocsSource,
   }) : _doc = doc,
        _db = db ?? DbHelper.instance,
        _originalOrder = List<String>.of(doc.items.map((e) => e.id));
 
   final DbHelper _db;
+
+  /// مصدر سياق الفحص الوقائي (المرحلة 1 — R6): يُمرَّر من مزود الفواتير
+  /// القائم في الذاكرة بدل إعادة تحميل كل المستندات من القاعدة عند كل
+  /// حفظ. null → التحميل من القاعدة كما سابقاً (الاختبارات).
+  final List<InvoiceDoc> Function()? guardDocsSource;
   final InvoiceDoc _doc;
   final String defaultCurrency;
 
@@ -396,7 +402,10 @@ class EditorProvider extends ChangeNotifier {
   /// صريحاً للتحذيرات القابلة للتجاوز.
   Future<EditorSaveResult> save({SaveWarningConfirmer? confirmWarnings}) async {
     try {
-      final previousDocs = await _db.getAllInvoices();
+      final source = guardDocsSource;
+      final previousDocs = source != null
+          ? source()
+          : await _db.getAllInvoices();
       final messages = ErrorGuard.inspect(
         _doc,
         ErrorGuard.contextFrom(previousDocs, defaultCurrency),

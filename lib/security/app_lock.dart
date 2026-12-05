@@ -20,6 +20,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+import 'security_policy_engine.dart';
+
 /// خدمة القفل (تكامل المنصة + منطق PIN).
 class AppLockService {
   AppLockService._();
@@ -30,6 +32,25 @@ class AppLockService {
   final LocalAuthentication _auth = LocalAuthentication();
 
   DateTime _lastPause = DateTime.now();
+
+  /// عازل محاولات PIN (المرحلة 1 — توصيل R5): حماية تصاعدية من التخمين
+  /// عبر [PinThrottle] المبني على [SecurityPolicyEngine.evaluateFailedAttempts].
+  final PinThrottle pinThrottle = PinThrottle();
+
+  /// عدد محاولات PIN الفاشلة الحالية.
+  int get failedPinAttempts => pinThrottle.attempts;
+
+  /// الوقت المتبقي في نافذة القفل التصاعدي (صفر = يُسمح بالمحاولة).
+  Duration pinLockoutRemaining() => pinThrottle.remainingLockout;
+
+  /// هل يُسمح بمحاولة تحقق PIN الآن؟
+  bool get canAttemptPinNow => pinThrottle.canAttemptNow;
+
+  /// تسجيل محاولة PIN فاشلة (تُفتح نافذة القفل عند تجاوز الحد).
+  void recordFailedPinAttempt() => pinThrottle.recordFailure();
+
+  /// تصفير المحاولات بعد فتح ناجح.
+  void resetPinAttempts() => pinThrottle.recordSuccess();
 
   /// خوارزمية اشتقاق مفتاح PBKDF2-HMAC-SHA256 — معامل التكرارات قابل
   /// للحقن (الافتراض 210,000 وفق معيار 2024+) ويُرمَّز في التجزئة المخزّنة

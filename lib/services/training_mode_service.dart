@@ -92,8 +92,11 @@ Future<TrainingSeedResult> seedDemoData({DbHelper? db}) async {
   final existingKeys = existingItems.map((e) => e.key.trim()).toSet();
   final existingCustomers = await store.getCustomers();
   final existingNames = existingCustomers.map((e) => e.name.trim()).toSet();
-  final existingDocs = await store.getAllInvoices();
-  final existingNumbers = existingDocs.map((e) => e.docNumber.trim()).toSet();
+  // R6 (المرحلة 1): أرقام المستندات فقط (عمود واحد) بدل تحميل المستندات
+  // الكاملة بأصنافها ودفعاتها لمجرد فحص التكرار.
+  final existingNumbers = (await store.getInvoiceDocNumbers())
+      .map((e) => e.trim())
+      .toSet();
 
   var addedItems = 0;
   for (final item in dataset.items) {
@@ -124,7 +127,7 @@ Future<TrainingSeedResult> seedDemoData({DbHelper? db}) async {
     addedDocs: addedDocs,
     existingItems: existingItems.length,
     existingCustomers: existingCustomers.length,
-    existingDocs: existingDocs.length,
+    existingDocs: existingNumbers.length,
   );
 }
 

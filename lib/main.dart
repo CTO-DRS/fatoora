@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -407,31 +409,111 @@ class _PinDialog extends StatefulWidget {
 class _PinDialogState extends State<_PinDialog> {
   final _controller = TextEditingController();
   String? _error;
+  Timer? _countdown;
+
+  @override
+  void initState() {
+    super.initState();
+    _startCountdownIfNeeded();
+  }
+
+  @override
+  void dispose() {
+    _countdown?.cancel();
+    super.dispose();
+  }
+
+  /// تنسيق مدة القفل للعرض (د:ث).
+  String _fmt(Duration d) {
+    final m = d.inMinutes;
+    final s = d.inSeconds % 60;
+    return m > 0 ? '$m:${s.toString().padLeft(2, '0')} د' : '$s ث';
+  }
+
+  bool get _lockedOut =>
+      AppLockService.instance.pinLockoutRemaining() > Duration.zero;
+
+  /// عدّ تنازلي للعرض فقط — القرار الأمني في PinThrottle نفسها.
+  void _startCountdownIfNeeded() {
+    _countdown?.cancel();
+    if (!_lockedOut) return;
+    _countdown = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (AppLockService.instance.pinLockoutRemaining() <= Duration.zero) {
+        t.cancel();
+        setState(() => _error = null);
+      } else {
+        setState(() {}); // تحديث العرض.
+      }
+    });
+  }
 
   Future<void> _submit() async {
+    // R5 (المرحلة 1): عزل المحاولات — لا تحقق إطلاقاً خلال نافذة القفل
+    // التصاعدي، فلا تُستخدم عملية التحقق نفسها قناة للتخمين.
+    final remaining = AppLockService.instance.pinLockoutRemaining();
+    if (remaining > Duration.zero) {
+      setState(() =>
+          _error = 'محاولات كثيرة فاشلة — انتظر ${_fmt(remaining)} قبل المحاولة');
+      return;
+    }
     final pin = _controller.text.trim();
     final ok = await widget.validate(pin);
     if (!mounted) return;
     if (ok) {
+      AppLockService.instance.resetPinAttempts();
       Navigator.of(context).pop(pin);
     } else {
-      setState(() => _error = 'الرمز غير صحيح');
+      AppLockService.instance.recordFailedPinAttempt();
+      final attempts = AppLockService.instance.failedPinAttempts;
+      final rem = AppLockService.instance.pinLockoutRemaining();
+      setState(() {
+        _error = rem > Duration.zero
+            ? 'الرمز غير صحيح — قفل تصاعدي ${_fmt(rem)} بعد $attempts محاولة فاشلة'
+            : 'الرمز غير صحيح';
+      });
       _controller.clear();
+      _startCountdownIfNeeded();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final lockedOut = _lockedOut;
+    final remaining = lockedOut
+        ? AppLockService.instance.pinLockoutRemaining()
+        : Duration.zero;
     return AlertDialog(
       title: const Text('أدخل رمز القفل'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (lockedOut) ...[
+            Icon(
+              Icons.timer_off_rounded,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'تم إيقاف المحاولات مؤقتاً — متبقٍ ${_fmt(remaining)} '
+              '(حماية تصاعدية من التخمين)',
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+          ],
           TextField(
             controller: _controller,
             obscureText: true,
             keyboardType: TextInputType.number,
             autofocus: true,
+            readOnly: lockedOut,
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
@@ -445,7 +527,10 @@ class _PinDialogState extends State<_PinDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('إغلاق'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('فتح')),
+        FilledButton(
+          onPressed: lockedOut ? null : _submit,
+          child: const Text('فتح'),
+        ),
       ],
     );
   }

@@ -320,8 +320,11 @@ class PostingPlans {
   }
 
   /// قيد الشراء: مدين المخزون بالصافي وضريبة المدخلات — دائن الصندوق
-  /// بالمدفوع وذمم الموردين بالمتبقي. متوازن دائماً: الصافي + الضريبة
-  /// = المدفوع + المتبقي.
+  /// أو البنك بالمدفوع وذمم الموردين بالمتبقي. متوازن دائماً: الصافي +
+  /// الضريبة = المدفوع + المتبقي.
+  ///
+  /// [isBank] (المرحلة 1 — R12): المشتريات المدفوعة بنك تقيد الدفع على
+  /// حساب البنك بدلاً من الصندوق — كانت تُقيَّد نقداً دائماً.
   static EntryBuildResult planPurchase({
     required String dateIso,
     required String currency,
@@ -330,6 +333,7 @@ class PostingPlans {
     required double vatAmount,
     required double total,
     required double paidAmount,
+    bool isBank = false,
     String description = '',
   }) {
     final errors = <String>[];
@@ -364,9 +368,9 @@ class PostingPlans {
         ),
       if (paidAmount > kBalancedEpsilon)
         JournalLine(
-          account: 'cash',
+          account: isBank ? 'bank' : 'cash',
           credit: paidAmount,
-          description: 'دفع للمورد نقداً',
+          description: isBank ? 'دفع للمورد بنكياً' : 'دفع للمورد نقداً',
         ),
       if (due > kBalancedEpsilon)
         JournalLine(account: 'payable', credit: due, description: 'ذمم المورد'),
@@ -425,7 +429,9 @@ class PostingPlans {
   }
 
   /// قيد إشعار الدائن: عكس البيع — مدين عوائد المبيعات وضريبة المخرجات
-  /// (تنخفض) — دائن الصندوق للمبلغ المُردّ نقداً وذمم العملاء للمتبقي.
+  /// (تنخفض) — دائن الصندوق أو البنك للمبلغ المُردّ وذمم العملاء للمتبقي.
+  /// [isBank] (المرحلة 1 — R12): الرد البنكي يقيد على البنك بدلاً من
+  /// الصندوق دائماً.
   static EntryBuildResult planCreditNote({
     required String dateIso,
     required String currency,
@@ -434,6 +440,7 @@ class PostingPlans {
     required double vatAmount,
     required double grandTotal,
     required double refundedAmount,
+    bool isBank = false,
     double returnedCost = 0,
     String description = '',
   }) {
@@ -472,9 +479,9 @@ class PostingPlans {
         ),
       if (refundedAmount > kBalancedEpsilon)
         JournalLine(
-          account: 'cash',
+          account: isBank ? 'bank' : 'cash',
           credit: refundedAmount,
-          description: 'رد نقدي للعميل',
+          description: isBank ? 'رد بنكي للعميل' : 'رد نقدي للعميل',
         ),
       if (onCredit > kBalancedEpsilon)
         JournalLine(
