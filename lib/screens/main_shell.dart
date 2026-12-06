@@ -13,6 +13,7 @@ import 'documents_screen.dart';
 import 'command_center_screen.dart';
 import 'expenses_screen.dart';
 import 'assistant_screen.dart';
+import 'receipt_vouchers_screen.dart';
 import 'import_center_screen.dart';
 import 'pos_screen.dart';
 import 'business_templates_screen.dart';
@@ -80,6 +81,14 @@ class _MainShellState extends State<MainShell> {
     final session = context.read<AccessSession>();
     bool can(AppPermission p) => session.can(p);
     final actions = <_QuickAction>[
+      if (can(AppPermission.createDocuments))
+        _QuickAction(
+          label: 'سند قبض',
+          subtitle: 'استلام مبلغ من عميل وإصدار سند PDF',
+          icon: Icons.request_quote_rounded,
+          color: const Color(0xFF059669),
+          onTap: () => _push(const ReceiptVouchersScreen()),
+        ),
       _QuickAction(
         label: 'مركز الذكاء والتنبيهات',
         subtitle: 'تنبيهات وتحليلات نشاطك',

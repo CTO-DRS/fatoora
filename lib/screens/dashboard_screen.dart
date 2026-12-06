@@ -1,3 +1,4 @@
+import 'receipt_vouchers_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -229,6 +230,16 @@ class DashboardScreen extends StatelessWidget {
                               presetCurrency: context
                                   .read<SettingsProvider>()
                                   .defaultCurrency,
+                            ),
+                          ),
+                          QuickActionTile(
+                            label: 'سند قبض',
+                            icon: Icons.receipt_rounded,
+                            color: const Color(0xFF059669),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ReceiptVouchersScreen(),
+                              ),
                             ),
                           ),
                           QuickActionTile(

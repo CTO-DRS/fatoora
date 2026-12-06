@@ -503,6 +503,7 @@ class BackupService {
   /// عند استعادة نسخة مبتورة).
   static const Map<int, List<String>> _tablesIntroducedAt = {
     18: ['loyalty_accounts', 'loyalty_transactions', 'coupons', 'installments'],
+    23: ['receipt_vouchers'],
   };
 
   /// الجداول المسموح بغيابها في نسخة بإصدار `dbVersion` (أُضيفت بعده).

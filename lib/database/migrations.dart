@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 22;
+const int kDbVersion = 23;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1398,6 +1398,37 @@ Future<void> migrateToV22(DatabaseExecutor db, {required String nowIso}) async {
     'entity_id': 0,
     'action': 'migrate_v22',
     'summary': 'ترحيل الإصدار 22 — عمود is_bank للمشتريات (تقييد الدفع البنكي)',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}
+
+/// الإصدار 23: جدول سندات القبض (إضافة فقط، بلا مساس بالبيانات القائمة).
+Future<void> migrateToV23(DatabaseExecutor db, {required String nowIso}) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS receipt_vouchers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      number TEXT NOT NULL UNIQUE,
+      date_iso TEXT NOT NULL,
+      payer_name TEXT NOT NULL,
+      amount REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT '',
+      method TEXT NOT NULL DEFAULT 'cash',
+      purpose TEXT NOT NULL DEFAULT '',
+      invoice_ref TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_receipt_vouchers_date '
+    'ON receipt_vouchers (date_iso DESC, id DESC)',
+  );
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v23',
+    'summary': 'ترحيل الإصدار 23 — جدول سندات القبض',
     'before_json': '',
     'after_json': '',
     'created_at': nowIso,
