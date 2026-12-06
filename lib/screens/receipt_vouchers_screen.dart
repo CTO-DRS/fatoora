@@ -132,6 +132,7 @@ class _VoucherFormState extends State<_VoucherForm> {
   DateTime _date = DateTime.now();
   String? _error;
   bool _saving = false;
+  bool _applyToInvoice = false;
   List<String> _customers = const [];
 
   @override
@@ -197,7 +198,10 @@ class _VoucherFormState extends State<_VoucherForm> {
         });
         return;
       }
-      final saved = await db.saveReceiptVoucher(v);
+      final saved = await db.saveReceiptVoucher(
+        v,
+        applyToInvoice: _applyToInvoice && v.invoiceRef.trim().isNotEmpty,
+      );
       if (mounted) Navigator.pop(context, saved);
     } catch (e) {
       if (mounted) {
@@ -292,9 +296,20 @@ class _VoucherFormState extends State<_VoucherForm> {
               TextField(
                 controller: _invoiceRef,
                 decoration: const InputDecoration(
-                  labelText: 'عن الفاتورة رقم (اختياري، للمرجع فقط)',
+                  labelText: 'عن الفاتورة رقم (اختياري)',
                   border: OutlineInputBorder(),
                 ),
+              ),
+              SwitchListTile(
+                key: const Key('voucher_apply_invoice'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'تسجيله كدفعة على الفاتورة وخصمه من رصيد العميل',
+                ),
+                subtitle: const Text('اختياري: يتطلب رقم فاتورة صحيح'),
+                value: _applyToInvoice,
+                onChanged: (b) => setState(() => _applyToInvoice = b),
               ),
               const SizedBox(height: 6),
               Row(

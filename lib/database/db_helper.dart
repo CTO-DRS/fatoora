@@ -1395,18 +1395,61 @@ class DbHelper {
 
   /// يحفظ سنداً ويقيد قيد التحصيل (مدين صندوق/بنك، دائن ذمم العملاء) في معاملة
   /// واحدة: إما يُحفظان معاً أو لا يُحفظ شيء. يرجع السند بمعرّفه.
-  Future<ReceiptVoucher> saveReceiptVoucher(ReceiptVoucher v) =>
-      guardWrite(() => _saveReceiptVoucherRaw(v));
+  /// يحفظ سند القبض. عند [applyToInvoice] يُسجَّل المبلغ كدفعة على الفاتورة
+  /// المطابقة لـ invoiceRef (فيتحدّث رصيد العميل وقيودها) بدل قيد السند المستقل،
+  /// وإلا يبقى السند مستقلاً بقيده الخاص.
+  Future<ReceiptVoucher> saveReceiptVoucher(
+    ReceiptVoucher v, {
+    bool applyToInvoice = false,
+  }) => guardWrite(() => _saveReceiptVoucherRaw(v, applyToInvoice));
 
-  Future<ReceiptVoucher> _saveReceiptVoucherRaw(ReceiptVoucher v) async {
+  Future<ReceiptVoucher> _saveReceiptVoucherRaw(
+    ReceiptVoucher v,
+    bool applyToInvoice,
+  ) async {
     final errors = v.validate();
     if (errors.isNotEmpty) throw ArgumentError(errors.join('؛ '));
     final db = await database;
     final now = nowIso();
+    InvoiceDoc? target;
+    if (applyToInvoice) {
+      final ref = v.invoiceRef.trim();
+      if (ref.isEmpty) throw ArgumentError('أدخل رقم الفاتورة لتسجيل الدفعة');
+      final rows = await db.query(
+        'invoices',
+        columns: ['id', 'doc_type'],
+        where: 'LOWER(TRIM(doc_number)) = ?',
+        whereArgs: [ref.toLowerCase()],
+      );
+      final candidates = rows.where((r) {
+        final t = '${r['doc_type']}';
+        return t == DocType.invoice.name || t == DocType.debitNote.name;
+      }).toList();
+      if (candidates.length != 1) {
+        throw ArgumentError('لا توجد فاتورة بهذا الرقم: $ref');
+      }
+      target = await getInvoice(candidates.first['id'] as int);
+      if (target == null ||
+          target.isDraft ||
+          target.docStatus == DocStatus.cancelled) {
+        throw ArgumentError('الفاتورة مسودة أو ملغاة');
+      }
+      if (target.currency != v.currency) {
+        throw ArgumentError(
+          'عملة الفاتورة ${target.currency} تخالف عملة السند',
+        );
+      }
+      if (v.amount > target.remaining + 0.005) {
+        throw ArgumentError(
+          'المبلغ يتجاوز المتبقي على الفاتورة (${target.remaining.toStringAsFixed(2)})',
+        );
+      }
+    }
     late int id;
     await db.transaction((txn) async {
       final map = v.toMap()..['created_at'] = now;
       id = await txn.insert('receipt_vouchers', map);
+      if (target != null) return; // القيد يأتي من دفعة الفاتورة.
       final plan = PostingPlans.planPayment(
         dateIso: v.dateIso,
         currency: v.currency,
@@ -1423,6 +1466,22 @@ class DbHelper {
         await txn.insert('journal', line.toMap(nowIso: now));
       }
     });
+    if (target != null) {
+      try {
+        target.payments.add(
+          PaymentRecord(
+            amount: v.amount,
+            dateIso: v.dateIso,
+            method: v.method,
+            note: 'سند قبض ${v.number}',
+          ),
+        );
+        await _saveInvoiceRaw(target);
+      } catch (_) {
+        await db.delete('receipt_vouchers', where: 'id = ?', whereArgs: [id]);
+        rethrow;
+      }
+    }
     return ReceiptVoucher.fromMap({...v.toMap(), 'id': id, 'created_at': now});
   }
 

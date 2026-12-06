@@ -2,6 +2,8 @@ import 'package:fatoora/database/db_helper.dart';
 import 'package:fatoora/database/migrations.dart' show kDbVersion;
 import 'dart:io';
 
+import 'package:fatoora/models/invoice.dart';
+import 'package:fatoora/models/invoice_item.dart';
 import 'package:fatoora/models/payment.dart';
 import 'package:fatoora/screens/receipt_vouchers_screen.dart';
 import 'package:fatoora/services/receipt_voucher_pdf_service.dart';
@@ -25,6 +27,7 @@ ReceiptVoucher _v(
   double amount = 150,
   PaymentMethod method = PaymentMethod.cash,
   String payer = 'مؤسسة النور',
+  String invoiceRef = '',
 }) => ReceiptVoucher(
   number: number,
   dateIso: '2026-12-07',
@@ -32,6 +35,7 @@ ReceiptVoucher _v(
   amount: amount,
   method: method,
   purpose: 'دفعة على الحساب',
+  invoiceRef: invoiceRef,
 );
 
 void main() {
@@ -155,5 +159,79 @@ void main() {
     await tester.pump();
     expect(find.text('اسم الدافع مطلوب'), findsOneWidget);
     DbHelper.clearInstanceForTesting();
+  });
+
+  group('ربط السند بدفعة الفاتورة (اختياري)', () {
+    Future<int> mkInvoice(DbHelper h) => h.saveInvoice(
+      InvoiceDoc(
+        docNumber: 'INV-900',
+        docType: DocType.invoice,
+        dateIso: '2026-12-01',
+        clientName: 'مؤسسة النور',
+        currency: 'ر.س',
+        items: [
+          InvoiceItem(
+            id: 'i',
+            code: 'A',
+            type: 'صنف',
+            quantity: 1,
+            unitPrice: 500,
+          ),
+        ],
+      ),
+    );
+
+    test('مفعّل: يسجل دفعة ويخفض المتبقي بلا قيد مزدوج', () async {
+      final h = await _open();
+      final id = await mkInvoice(h);
+      await h.saveReceiptVoucher(
+        _v('RV-0001', amount: 200, invoiceRef: 'INV-900'),
+        applyToInvoice: true,
+      );
+      final doc = await h.getInvoice(id);
+      expect(doc!.paidAmount, 200);
+      expect(doc.remaining, 300);
+      expect(doc.payments.single.note, 'سند قبض RV-0001');
+      final pj = await h.getJournal(sourceType: 'payment', sourceId: id);
+      // معرّف السند والفاتورة متطابقان هنا (1)، فالتكرار كان سيظهر 400.
+      expect(pj.fold<double>(0, (s, e) => s + e.debit), 200);
+    });
+
+    test('غير مفعّل: السند مستقل والفاتورة لا تتغير', () async {
+      final h = await _open();
+      final id = await mkInvoice(h);
+      final v = await h.saveReceiptVoucher(
+        _v('RV-0001', amount: 200, invoiceRef: 'INV-900'),
+      );
+      expect((await h.getInvoice(id))!.paidAmount, 0);
+      expect(
+        await h.getJournal(sourceType: 'payment', sourceId: v.id),
+        isNotEmpty,
+      );
+    });
+
+    test(
+      'رفض: فاتورة غير موجودة أو مبلغ يتجاوز المتبقي، ولا يبقى سند',
+      () async {
+        final h = await _open();
+        final id = await mkInvoice(h);
+        await expectLater(
+          h.saveReceiptVoucher(
+            _v('RV-0001', invoiceRef: 'NOPE'),
+            applyToInvoice: true,
+          ),
+          throwsArgumentError,
+        );
+        await expectLater(
+          h.saveReceiptVoucher(
+            _v('RV-0001', amount: 900, invoiceRef: 'INV-900'),
+            applyToInvoice: true,
+          ),
+          throwsArgumentError,
+        );
+        expect(await h.getReceiptVouchers(), isEmpty);
+        expect((await h.getInvoice(id))!.paidAmount, 0);
+      },
+    );
   });
 }
