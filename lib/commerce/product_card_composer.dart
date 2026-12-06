@@ -7,7 +7,7 @@
 /// (لا ذهبي). إن وُجد شعار للمتجر يُستخدم هو ولونه المستخرج.
 library;
 
-import '../branding.dart';
+import 'brand_band.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -101,6 +101,22 @@ class ProductCardComposer {
   /// [logoBytes] و [productImageBytes] يُفكّكان عبر [ui.instantiateImageCodec].
   /// إن فشل فك شعار أو صورة، تُستخدم بدائل بصرية ولا تفشل الدالة.
   static Future<ComposedProductCard> compose({
+    required ProductCardData product,
+    required StoreCardIdentity store,
+    ProductCardOptions options = const ProductCardOptions(),
+    int width = defaultWidth,
+    int height = defaultHeight,
+  }) async => BrandBand.wrap(
+    await _composeUnsigned(
+      product: product,
+      store: store,
+      options: options,
+      width: width,
+      height: height,
+    ),
+  );
+
+  static Future<ComposedProductCard> _composeUnsigned({
     required ProductCardData product,
     required StoreCardIdentity store,
     ProductCardOptions options = const ProductCardOptions(),
@@ -424,22 +440,7 @@ class ProductCardComposer {
       );
     }
 
-    // 7) توقيع العلامة الثابت (lib/branding.dart).
-    for (final (i, line) in const [kCardSignatureLine1, kCardSignatureLine2].indexed) {
-      _drawText(
-        canvas,
-        line,
-        Offset(0.0, height - 80 + i * 24),
-        maxWidth: width.toDouble(),
-        style: TextStyle(
-          color: dark.withValues(alpha: 0.5),
-          fontSize: 20,
-          fontFamily: 'NotoSansArabic',
-        ),
-        align: TextAlign.center,
-        ltr: true,
-      );
-    }
+    // 7) التوقيع والختم يُلصقان كشريط سفلي (brand_band.dart).
 
     return _finish(recorder, width, height);
   }
@@ -629,21 +630,6 @@ class ProductCardComposer {
       );
     }
 
-    for (final (i, line) in const [kCardSignatureLine1, kCardSignatureLine2].indexed) {
-      _drawText(
-        canvas,
-        line,
-        Offset(0.0, height - 84 + i * 24),
-        maxWidth: width.toDouble(),
-        style: const TextStyle(
-          color: Colors.white38,
-          fontSize: 20,
-          fontFamily: 'NotoSansArabic',
-        ),
-        align: TextAlign.center,
-        ltr: true,
-      );
-    }
 
     return _finish(recorder, width, height);
   }

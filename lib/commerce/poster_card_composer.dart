@@ -4,7 +4,6 @@
 /// المتجر: لا ذهبي افتراضي، والذهبي يظهر فقط حين تكون هوية المتجر ذهبية.
 library;
 
-import '../branding.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -897,35 +896,17 @@ class PosterCardComposer {
   }
 
   static void _footer(Canvas c, _Ctx x, Color col) {
-    // التوقيع ثابت بنصه (lib/branding.dart). هاتف المتجر سطر مستقل فوقه.
+    // هاتف المتجر فقط؛ الختم والتوقيع الثابت في الشريط السفلي (brand_band.dart).
     if (x.options.showPhone && x.store.phone.isNotEmpty) {
       _fit(
         c,
         x.store.phone,
-        Rect.fromLTWH(60, x.h - 90, x.w - 120, 26),
-        size: 20,
+        Rect.fromLTWH(60, x.h - 52, x.w - 120, 36),
+        size: 24,
         color: col,
         weight: FontWeight.w500,
       );
     }
-    _fit(
-      c,
-      kCardSignatureLine1,
-      Rect.fromLTWH(60, x.h - 62, x.w - 120, 26),
-      size: 20,
-      color: col,
-      weight: FontWeight.w500,
-      dir: ui.TextDirection.ltr,
-    );
-    _fit(
-      c,
-      kCardSignatureLine2,
-      Rect.fromLTWH(60, x.h - 36, x.w - 120, 26),
-      size: 20,
-      color: col,
-      weight: FontWeight.w500,
-      dir: ui.TextDirection.ltr,
-    );
   }
 
   /// نص مركزي يصغّر خطه تلقائياً حتى يتسع للمربع.

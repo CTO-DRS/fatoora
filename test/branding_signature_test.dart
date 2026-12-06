@@ -28,15 +28,18 @@ void main() {
       r('lib/services/pdf_service.dart'),
       contains('kInvoiceSignatureLine2'),
     );
+    final band = r('lib/commerce/brand_band.dart');
+    expect(band, contains('kCardSignatureLine1'));
+    expect(band, contains('kCardSignatureLine2'));
+    expect(band, contains('assets/branding/seal.png'));
+    expect(r('lib/commerce/product_card_composer.dart'), contains('BrandBand.wrap'));
     for (final f in [
       'lib/commerce/poster_card_composer.dart',
       'lib/commerce/product_card_composer.dart',
     ]) {
-      final s = r(f);
-      expect(s, contains('kCardSignatureLine1'));
-      expect(s, contains('kCardSignatureLine2'));
-      expect(s, isNot(contains('أُنشئ بواسطة فاتورة')));
+      expect(r(f), isNot(contains('أُنشئ بواسطة فاتورة')));
     }
+    expect(File('assets/branding/seal.png').existsSync(), isTrue);
     expect(
       r('lib/services/pdf_service.dart'),
       isNot(contains('تم إنشاء هذا الملف محلياً بواسطة تطبيق فاتورة')),

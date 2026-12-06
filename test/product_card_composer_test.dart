@@ -7,6 +7,7 @@
 ///   ومنتج بصورة وبلا صورة.
 library;
 
+import 'package:fatoora/commerce/brand_band.dart';
 import 'dart:typed_data';
 
 import 'package:fatoora/commerce/product_card_composer.dart';
@@ -93,7 +94,7 @@ void main() {
       );
       expect(composed.bytes, isNotEmpty);
       expect(composed.width, 540);
-      expect(composed.height, 675);
+      expect(composed.height, 675 + BrandBand.bandHeight);
       // التحقق من توقيع PNG (89 50 4E 47).
       expect(composed.bytes[0], 0x89);
       expect(composed.bytes[1], 0x50); // 'P'

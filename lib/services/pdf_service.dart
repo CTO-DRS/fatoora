@@ -98,6 +98,7 @@ class PdfService {
   /// (خدمة المستندات وخدمة تقرير الذكاء الأسبوعي).
   static Future<(pw.Font, pw.Font)> loadFonts() async {
     if (_cachedRegular != null && _cachedBold != null) {
+      await PdfSeal.ensureLoaded();
       return (_cachedRegular!, _cachedBold!);
     }
     _cachedRegular = pw.Font.ttf(
@@ -106,6 +107,7 @@ class PdfService {
     _cachedBold = pw.Font.ttf(
       await rootBundle.load('assets/fonts/${AppFonts.pdfBoldFile}'),
     );
+    await PdfSeal.ensureLoaded();
     return (_cachedRegular!, _cachedBold!);
   }
 
@@ -648,6 +650,8 @@ class PdfService {
         centered('توقيع المشتري: ________________'),
       ],
       rule(),
+      if (PdfSeal.image != null)
+        pw.Center(child: pw.Image(PdfSeal.image!, width: 40, height: 40)),
       centered(kInvoiceSignatureLine1),
       centered(kInvoiceSignatureLine2),
     ]);
