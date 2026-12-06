@@ -52,42 +52,46 @@ class CardLayers {
   static void ribbon(Canvas c, double w, String text, Color accent) {
     final t = text.trim();
     if (t.isEmpty) return;
-    const side = 215.0;
-    const thick = 48.0;
+    const side = 230.0;
+    const thick = 56.0;
+    // الشريط في الزاوية العليا اليمنى (ترويسة المتجر على اليسار فلا يغطيها).
+    double x(double v) => w - v;
     c.save();
-    c.clipRect(const Rect.fromLTWH(0, 0, side, side));
+    c.clipRect(Rect.fromLTWH(w - side, 0, side, side));
     // ظل مرسوم بشكل شفاف (بلا blur).
     final shadow = Path()
-      ..moveTo(0, side - thick + 6)
-      ..lineTo(side - thick + 6, 0)
-      ..lineTo(side + 6, 0)
-      ..lineTo(0, side + 6)
+      ..moveTo(x(0), side - thick + 6)
+      ..lineTo(x(side - thick + 6), 0)
+      ..lineTo(x(side + 6), 0)
+      ..lineTo(x(0), side + 6)
       ..close();
     c.drawPath(shadow, Paint()..color = Colors.black.withValues(alpha: 0.18));
     final band = Path()
-      ..moveTo(0, side - thick)
-      ..lineTo(side - thick, 0)
-      ..lineTo(side, 0)
-      ..lineTo(0, side)
+      ..moveTo(x(0), side - thick)
+      ..lineTo(x(side - thick), 0)
+      ..lineTo(x(side), 0)
+      ..lineTo(x(0), side)
       ..close();
     final red = Color.lerp(accent, const Color(0xFFD62839), 0.75)!;
     c.drawPath(
       band,
       Paint()
         ..shader = ui.Gradient.linear(
-          const Offset(0, side),
-          const Offset(side, 0),
+          Offset(x(0), side),
+          Offset(x(side), 0),
           [Color.lerp(red, Colors.black, 0.15)!, red],
         ),
     );
-    c.translate(side * 0.30, side * 0.30);
-    c.rotate(-math.pi / 4);
+    // مركز الشريط على القطر: x + y = side - thick / 2.
+    final mid = (side - thick / 2) / 2;
+    c.translate(x(mid), mid);
+    c.rotate(math.pi / 4);
     final p = TextPainter(
       text: TextSpan(
         text: t,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 25,
+          fontSize: 27,
           fontWeight: FontWeight.w900,
           fontFamily: 'NotoSansArabic',
         ),
@@ -96,7 +100,7 @@ class CardLayers {
       textAlign: TextAlign.center,
       maxLines: 1,
       ellipsis: '…',
-    )..layout(maxWidth: 140);
+    )..layout(maxWidth: 150);
     p.paint(c, Offset(-p.width / 2, -p.height / 2));
     c.restore();
   }
