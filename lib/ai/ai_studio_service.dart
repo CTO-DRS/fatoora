@@ -59,6 +59,23 @@ class AiProductGuess {
   final String description;
 }
 
+class AiChatMessage {
+  const AiChatMessage({required this.fromUser, required this.text});
+  final bool fromUser;
+  final String text;
+}
+
+class AiChatTurn {
+  const AiChatTurn({
+    required this.reply,
+    required this.fields,
+    this.done = false,
+  });
+  final String reply;
+  final Map<String, Object?> fields;
+  final bool done;
+}
+
 abstract class AiTransport {
   /// يرجع (رمز الحالة، النص). يرمي SocketException عند انقطاع الشبكة.
   Future<(int, String)> post(
@@ -230,6 +247,48 @@ class AiStudioService {
       );
       if (g.name.isEmpty) return const AiResult.fail(AiFailure.unavailable);
       return AiResult.ok(g);
+    } on SocketException {
+      return const AiResult.fail(AiFailure.offline);
+    } catch (_) {
+      return const AiResult.fail(AiFailure.unavailable);
+    }
+  }
+
+  /// دور محادثة مع المساعد: يفهم إجابة التاجر ويستخرج الحقول (سعر، وحدة، عبوة، عرض).
+  Future<AiResult<AiChatTurn>> chatTurn(
+    List<AiChatMessage> history,
+    Map<String, Object?> draft,
+  ) async {
+    if (history.isEmpty || !history.last.fromUser) {
+      return const AiResult.fail(AiFailure.badInput);
+    }
+    try {
+      final (code, text) = await _t.post(
+        '/v1/chat',
+        jsonEncode({
+          'messages': [
+            for (final m in history)
+              {'role': m.fromUser ? 'user' : 'assistant', 'content': m.text},
+          ],
+          'draft': draft,
+        }),
+        {'x-app-key': kAiAppKey, 'x-install': await _install()},
+      );
+      if (code == 429) return const AiResult.fail(AiFailure.quota);
+      if (code != 200) return const AiResult.fail(AiFailure.unavailable);
+      final m = jsonDecode(text) as Map<String, dynamic>;
+      final reply = (m['reply'] as String? ?? '').trim();
+      final f = m['fields'];
+      if (reply.isEmpty || f is! Map) {
+        return const AiResult.fail(AiFailure.unavailable);
+      }
+      return AiResult.ok(
+        AiChatTurn(
+          reply: reply,
+          fields: Map<String, Object?>.from(f),
+          done: m['done'] == true,
+        ),
+      );
     } on SocketException {
       return const AiResult.fail(AiFailure.offline);
     } catch (_) {

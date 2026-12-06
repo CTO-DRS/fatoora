@@ -12,6 +12,7 @@ import 'dashboard_screen.dart';
 import 'documents_screen.dart';
 import 'command_center_screen.dart';
 import 'expenses_screen.dart';
+import 'assistant_screen.dart';
 import 'import_center_screen.dart';
 import 'pos_screen.dart';
 import 'business_templates_screen.dart';
@@ -79,6 +80,14 @@ class _MainShellState extends State<MainShell> {
     final session = context.read<AccessSession>();
     bool can(AppPermission p) => session.can(p);
     final actions = <_QuickAction>[
+      if (can(AppPermission.manageCatalog))
+        _QuickAction(
+          label: 'المساعد الذكي',
+          subtitle: 'صورة المنتج ← بطاقة جاهزة',
+          icon: Icons.auto_awesome_rounded,
+          color: const Color(0xFF7C3AED),
+          onTap: () => _push(const AssistantScreen()),
+        ),
       if (can(AppPermission.manageCatalog))
         _QuickAction(
           label: 'استيراد ذكي',

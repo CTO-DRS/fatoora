@@ -78,14 +78,14 @@ export async function takeQuota(db, day, who, limit) {
   return (row?.n ?? 0) <= limit;
 }
 
-async function guard(req, env, kind) {
+async function guard(req, env, kind, perI, perG) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!env.APP_KEY || req.headers.get('x-app-key') !== env.APP_KEY) return json({ error: 'auth' }, 401);
   const install = (req.headers.get('x-install') || '').trim();
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(install)) return json({ error: 'install' }, 400);
   const day = new Date().toISOString().slice(0, 10);
-  const perInstall = Number(env.LIMIT_INSTALL || 10);
-  const global = Number(env.LIMIT_GLOBAL || 60);
+  const perInstall = perI ?? Number(env.LIMIT_INSTALL || 10);
+  const global = perG ?? Number(env.LIMIT_GLOBAL || 60);
   const okInstall = await takeQuota(env.DB, day, `${kind}:${install}`, perInstall);
   if (!okInstall) return json({ error: 'quota_install' }, 429);
   const okGlobal = await takeQuota(env.DB, day, `${kind}:*`, global);
@@ -223,11 +223,97 @@ async function describe(req, env) {
   }
 }
 
+const CHAT_SYSTEM = `أنت "مساعد فاتورة" لتاجر خليجي. تساعده يجهّز بطاقة منتج جاهزة للبيع.
+تعرف أحياناً اسم المنتج من صورته (draft). مهمتك كل دور:
+1) استخرج من آخر رسالة للتاجر أي معلومة: السعر (رقم)، الوحدة (حبة/كرتون/دزينة/كيلو)، العبوة (مثل 12 حبة)، الكمية، العرض (جديد أو خصم)، وتصحيح الاسم أو التصنيف.
+2) اسأل سؤالاً واحداً قصيراً بعربية خليجية طبيعية عن أهم معلومة ناقصة بهذا الترتيب: السعر ثم الوحدة أو العبوة ثم هل فيه عرض.
+3) لا تخترع معلومات ولا أسعاراً. إذا قال "لا" أو "بدون" لشيء، ضع له قيمة فارغة ولا تسأل عنه مرة ثانية.
+4) إذا اكتمل السعر والوحدة (وسُئل عن العرض) اجعل done=true وقل له إن البطاقة جاهزة.
+أخرج JSON فقط بلا أي نص آخر:
+{"reply":"...","fields":{"name":null,"category":null,"price":null,"unit":null,"pack":null,"quantity":null,"offer":null},"done":false}`;
+
+function cleanStr(v, max) {
+  return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+}
+
+export function parseChat(text) {
+  let o = text;
+  if (typeof o === 'string') {
+    const m = o.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try {
+      o = JSON.parse(m[0]);
+    } catch {
+      return null;
+    }
+  }
+  if (!o || typeof o !== 'object') return null;
+  const reply = cleanStr(o.reply, 300);
+  if (!reply) return null;
+  const f = o.fields && typeof o.fields === 'object' ? o.fields : {};
+  let price = f.price;
+  if (typeof price === 'string') price = Number(price.replace(/[^\d.]/g, ''));
+  if (typeof price !== 'number' || !isFinite(price) || price <= 0 || price > 10000000) price = null;
+  return {
+    reply,
+    fields: {
+      name: cleanStr(f.name, 60),
+      category: cleanStr(f.category, 30),
+      price,
+      unit: cleanStr(f.unit, 20),
+      pack: cleanStr(f.pack, 30),
+      quantity: cleanStr(f.quantity, 30),
+      offer: cleanStr(f.offer, 24),
+    },
+    done: o.done === true,
+  };
+}
+
+async function chat(req, env) {
+  const denied = await guard(req, env, 'chat', Number(env.LIMIT_CHAT_INSTALL || 40), Number(env.LIMIT_CHAT_GLOBAL || 150));
+  if (denied) return denied;
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'json' }, 400);
+  }
+  const msgs = Array.isArray(body?.messages) ? body.messages.slice(-8) : [];
+  const clean = msgs
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 400) }));
+  if (clean.length === 0 || clean[clean.length - 1].role !== 'user') return json({ error: 'messages' }, 400);
+  const d = body.draft && typeof body.draft === 'object' ? body.draft : {};
+  const ctx = `معلومات المنتج الحالية: ${JSON.stringify({
+    name: cleanStr(d.name, 60),
+    category: cleanStr(d.category, 30),
+    price: typeof d.price === 'number' ? d.price : null,
+    unit: cleanStr(d.unit, 20),
+    pack: cleanStr(d.pack, 30),
+    offer: cleanStr(d.offer, 24),
+    offerAsked: d.offerAsked === true,
+  })}`;
+  try {
+    const out = await env.AI.run(TEXT_MODEL, {
+      messages: [{ role: 'system', content: CHAT_SYSTEM + '\n' + ctx }, ...clean],
+      max_tokens: 300,
+      temperature: 0.2,
+    });
+    const text = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+    const r = parseChat(text);
+    if (!r) return json({ error: 'parse' }, 502);
+    return json(r);
+  } catch (e) {
+    return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }, 502);
+  }
+}
+
 export async function handle(req, env) {
   const p = new URL(req.url).pathname;
   if (p === '/v1/studio') return studio(req, env);
   if (p === '/v1/suggest') return suggest(req, env);
   if (p === '/v1/describe') return describe(req, env);
+  if (p === '/v1/chat') return chat(req, env);
   if (p === '/v1/health') return json({ ok: true });
   return json({ error: 'not_found' }, 404);
 }

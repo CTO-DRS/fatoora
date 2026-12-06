@@ -1,0 +1,314 @@
+/// محرك محادثة المساعد الذكي: يستقبل صورة المنتج ثم يسأل بالعربية عن الناقص
+/// (السعر، الوحدة/العبوة، العرض) ويتعلم من الإجابات ويحفظها في الذاكرة.
+///
+/// الأسئلة تُحدَّد محلياً بترتيب ثابت (موثوقة وتعمل بلا إنترنت)، والنموذج
+/// السحابي المجاني يُستدعى فقط لفهم إجابة لم نفهمها محلياً (مثل "خمسة وثلاثين").
+library;
+
+import 'dart:typed_data';
+
+import '../ai/ai_studio_service.dart';
+import 'assistant_memory.dart';
+
+typedef DescribeFn = Future<AiResult<AiProductGuess>> Function(Uint8List photo);
+typedef ChatFn =
+    Future<AiResult<AiChatTurn>> Function(
+      List<AiChatMessage> history,
+      Map<String, Object?> draft,
+    );
+
+enum AssistantSlot { name, price, unit, offer, done }
+
+class AssistantDraft {
+  AssistantDraft();
+  String name = '';
+  String category = '';
+  String description = '';
+  double? price;
+  String unit = '';
+  String pack = '';
+  String offer = '';
+  bool offerAsked = false;
+  Uint8List? photo;
+
+  AssistantSlot get nextSlot {
+    if (name.trim().isEmpty) return AssistantSlot.name;
+    if (price == null) return AssistantSlot.price;
+    if (unit.isEmpty && pack.isEmpty) return AssistantSlot.unit;
+    if (!offerAsked) return AssistantSlot.offer;
+    return AssistantSlot.done;
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'category': category,
+    'price': price,
+    'unit': unit,
+    'pack': pack,
+    'offer': offer,
+    'offerAsked': offerAsked,
+  };
+}
+
+class AssistantEngine {
+  AssistantEngine({
+    required this.storeId,
+    required this.describe,
+    required this.chat,
+  });
+
+  final String storeId;
+  final DescribeFn describe;
+  final ChatFn chat;
+  final AssistantDraft draft = AssistantDraft();
+  final List<AiChatMessage> _history = [];
+
+  bool get ready => draft.nextSlot == AssistantSlot.done;
+
+  static const List<String> _units = [
+    'حبة',
+    'حبه',
+    'قطعة',
+    'قطعه',
+    'كرتون',
+    'دزينة',
+    'دزينه',
+    'كيلو',
+    'علبة',
+    'علبه',
+    'كيس',
+    'لتر',
+    'متر',
+    'زوج',
+  ];
+
+  /// يحوّل الأرقام العربية-الهندية إلى لاتينية ويوحّد الفاصلة العشرية.
+  static String normDigits(String s) {
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    final b = StringBuffer();
+    for (final c in s.runes) {
+      final ch = String.fromCharCode(c);
+      final i = ar.indexOf(ch);
+      b.write(i >= 0 ? '$i' : (ch == '٫' || ch == '،' ? '.' : ch));
+    }
+    return b.toString();
+  }
+
+  static double? parsePrice(String text) {
+    final m = RegExp(r'\d+(?:\.\d+)?').firstMatch(normDigits(text));
+    if (m == null) return null;
+    final v = double.tryParse(m.group(0)!);
+    return v != null && v > 0 && v < 10000000 ? v : null;
+  }
+
+  static String _unitIn(String text) {
+    for (final u in _units) {
+      if (text.contains(u))
+        return u.replaceAll('ه', 'ة').replaceAll('دزينة', 'دزينة');
+    }
+    return '';
+  }
+
+  static String _offerIn(String text) {
+    final t = normDigits(text);
+    final pct = RegExp(r'(\d{1,2})\s*(?:%|٪|بالمية|بالمئة)').firstMatch(t);
+    if (pct != null) return 'خصم ${pct.group(1)}%';
+    if (t.contains('خصم')) return 'خصم';
+    if (t.contains('جديد')) return 'جديد';
+    return '';
+  }
+
+  static bool _isNo(String text) {
+    final t = text.trim();
+    return RegExp(r'^(لا|لأ|لاء|ما فيه|بدون|مافي|لا يوجد|ما في)').hasMatch(t);
+  }
+
+  /// أول رسالة بعد استلام الصورة: يتعرف على المنتج ويستحضر ما يعرفه عنه.
+  Future<List<String>> onPhoto(Uint8List bytes) async {
+    draft.photo = bytes;
+    final out = <String>[];
+    final g = await describe(bytes);
+    if (g.ok) {
+      draft.name = g.value!.name;
+      draft.category = g.value!.category;
+      draft.description = g.value!.description;
+      out.add('شكله ${draft.name}. إذا غلطت صحّح لي الاسم.');
+    } else {
+      out.add('${g.messageAr}\nاكتب لي اسم المنتج وأكمل معك.');
+    }
+    await _recall(out);
+    out.add(_question());
+    return out;
+  }
+
+  Future<void> _recall(List<String> out) async {
+    if (draft.name.isEmpty) return;
+    final m = await AssistantMemory.recall(storeId, draft.name);
+    if (m == null) return;
+    if (m.price != null && draft.price == null) draft.price = m.price;
+    if (draft.unit.isEmpty) draft.unit = m.unit;
+    if (draft.pack.isEmpty) draft.pack = m.pack;
+    if (draft.category.isEmpty) draft.category = m.category;
+    final bits = <String>[
+      if (m.price != null) 'سعره ${_fmt(m.price!)}',
+      if (m.unit.isNotEmpty) 'وحدته ${m.unit}',
+      if (m.pack.isNotEmpty) 'عبوته ${m.pack}',
+    ];
+    if (bits.isNotEmpty) {
+      out.add(
+        'أعرف هذا المنتج من قبل: ${bits.join('، ')}. إذا تغيّر شي قل لي.',
+      );
+    }
+  }
+
+  static String _fmt(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  String _question() => switch (draft.nextSlot) {
+    AssistantSlot.name => 'وش اسم المنتج؟',
+    AssistantSlot.price => 'كم سعر ${draft.name}؟',
+    AssistantSlot.unit =>
+      'بأي وحدة تبيعه؟ (حبة، كرتون، دزينة...) وكم في العبوة؟',
+    AssistantSlot.offer => 'فيه عرض عليه؟ اكتب (جديد) أو (خصم 20%) أو (لا).',
+    AssistantSlot.done => 'تمام، بطاقتك جاهزة. تقدر تعدّل أي شي وتقول لي.',
+  };
+
+  /// يعالج رسالة التاجر ويرجع ردود المساعد.
+  Future<List<String>> onText(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty) return const [];
+    _history.add(AiChatMessage(fromUser: true, text: text));
+    if (_history.length > 8) _history.removeRange(0, _history.length - 8);
+    final out = <String>[];
+    final slot = draft.nextSlot;
+
+    // تصحيح الاسم في أي وقت: "الاسم ..." أو "غير الاسم إلى ...".
+    final rename = RegExp(
+      r'^(?:غيّر|غير)?\s*الاسم\s*(?:إلى|الى|:)?\s*(.+)$',
+    ).firstMatch(text);
+    if (rename != null && rename.group(1)!.trim().isNotEmpty) {
+      draft.name = rename.group(1)!.trim();
+      out.add('تمام، الاسم الآن ${draft.name}.');
+      await _recall(out);
+      return _finish(out);
+    }
+
+    var understood = _applyLocal(text, slot);
+    if (!understood && slot != AssistantSlot.done) {
+      understood = await _applyCloud(slot);
+    }
+    if (!understood && slot != AssistantSlot.done) {
+      out.add('ما فهمت إجابتك. ${_question()}');
+      return _remember(out);
+    }
+    return _finish(out);
+  }
+
+  bool _applyLocal(String text, AssistantSlot slot) {
+    switch (slot) {
+      case AssistantSlot.name:
+        if (text.length > 60) return false;
+        draft.name = text;
+        return true;
+      case AssistantSlot.price:
+        final p = parsePrice(text);
+        if (p == null) return false;
+        // أكثر من رقم (سعر وعبوة معاً): نترك الفهم للنموذج بدل التخمين.
+        if (RegExp(r'\d+(?:\.\d+)?').allMatches(normDigits(text)).length > 1) {
+          return false;
+        }
+        draft.price = p;
+        final u = _unitIn(text);
+        if (u.isNotEmpty) draft.unit = u;
+        final o = _offerIn(text);
+        if (o.isNotEmpty) {
+          draft.offer = o;
+          draft.offerAsked = true;
+        }
+        return true;
+      case AssistantSlot.unit:
+        final u = _unitIn(text);
+        final n = parsePrice(text);
+        if (u.isEmpty && n == null) return false;
+        if (u.isNotEmpty) draft.unit = u;
+        if (n != null && n == n.roundToDouble()) {
+          const measured = ['كيلو', 'لتر', 'متر'];
+          draft.pack = measured.contains(u)
+              ? '${n.toInt()} $u'
+              : '${n.toInt()} حبة';
+          if (u.isEmpty) draft.unit = 'حبة';
+        }
+        return true;
+      case AssistantSlot.offer:
+        draft.offerAsked = true;
+        if (_isNo(text)) return true;
+        final o = _offerIn(text);
+        if (o.isEmpty) {
+          draft.offerAsked = false;
+          return false;
+        }
+        draft.offer = o;
+        return true;
+      case AssistantSlot.done:
+        final p = parsePrice(text);
+        if (p != null) draft.price = p;
+        final o = _offerIn(text);
+        if (o.isNotEmpty) draft.offer = o;
+        return p != null || o.isNotEmpty;
+    }
+  }
+
+  Future<bool> _applyCloud(AssistantSlot slot) async {
+    final r = await chat(_history, draft.toJson());
+    if (!r.ok) return false;
+    final f = r.value!.fields;
+    var any = false;
+    final price = f['price'];
+    if (price is num && price > 0 && draft.price == null) {
+      draft.price = price.toDouble();
+      any = true;
+    }
+    String s(String k) => (f[k] is String) ? (f[k] as String).trim() : '';
+    if (s('unit').isNotEmpty && draft.unit.isEmpty) {
+      draft.unit = s('unit');
+      any = true;
+    }
+    if (s('pack').isNotEmpty && draft.pack.isEmpty) {
+      draft.pack = s('pack');
+      any = true;
+    }
+    if (s('offer').isNotEmpty) {
+      draft.offer = s('offer');
+      draft.offerAsked = true;
+      any = true;
+    }
+    if (slot == AssistantSlot.name && s('name').isNotEmpty) {
+      draft.name = s('name');
+      any = true;
+    }
+    return any;
+  }
+
+  Future<List<String>> _finish(List<String> out) async {
+    out.add(_question());
+    return _remember(out);
+  }
+
+  Future<List<String>> _remember(List<String> out) async {
+    if (ready) {
+      await AssistantMemory.remember(
+        storeId,
+        name: draft.name,
+        category: draft.category,
+        price: draft.price,
+        unit: draft.unit,
+        pack: draft.pack,
+      );
+    }
+    for (final o in out) {
+      _history.add(AiChatMessage(fromUser: false, text: o));
+    }
+    if (_history.length > 8) _history.removeRange(0, _history.length - 8);
+    return out;
+  }
+}

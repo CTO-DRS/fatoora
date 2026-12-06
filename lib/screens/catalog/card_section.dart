@@ -159,6 +159,19 @@ class _CardOptionsEditor extends StatelessWidget {
               (v) => onChanged(options.copyWith(enhanceImage: v)),
               icon: Icons.auto_fix_high_rounded,
             ),
+            _toggleChip(
+              'خلفية حيّة',
+              options.livingBg,
+              (v) => onChanged(options.copyWith(livingBg: v)),
+              icon: Icons.blur_on_rounded,
+            ),
+            for (final o in const ['جديد', 'خصم 20%', 'خصم 50%'])
+              _toggleChip(
+                o,
+                options.offerText == o,
+                (v) => onChanged(options.copyWith(offerText: v ? o : '')),
+                icon: Icons.local_offer_rounded,
+              ),
           ],
         ),
         if (ProductCardTemplates.isPoster(options.templateId)) ...[

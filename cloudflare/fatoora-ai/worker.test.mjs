@@ -100,3 +100,23 @@ test('parseDescribe parses object and text, rejects empty name', () => {
   assert.equal(parseDescribe('{"name":""}'), null);
   assert.equal(parseDescribe('no json'), null);
 });
+
+import { parseChat } from './worker.js';
+test('parseChat extracts fields, cleans price, rejects empty reply', () => {
+  const r = parseChat('{"reply":"كم سعره؟","fields":{"price":"25.5 ريال","unit":"حبة"},"done":false}');
+  assert.equal(r.reply, 'كم سعره؟');
+  assert.equal(r.fields.price, 25.5);
+  assert.equal(r.fields.unit, 'حبة');
+  assert.equal(r.done, false);
+  assert.equal(parseChat('{"reply":"","fields":{}}'), null);
+  assert.equal(parseChat('{"reply":"x","fields":{"price":-3}}').fields.price, null);
+  assert.equal(parseChat('plain'), null);
+});
+test('chat endpoint rejects bad messages', async () => {
+  const env = { APP_KEY: 'k', DB: fakeDb(), AI: { run: async () => ({ response: '{"reply":"ok","fields":{}}' }) } };
+  const mk = (b) => new Request('http://x/v1/chat', { method: 'POST', headers: { 'x-app-key': 'k', 'x-install': 'abcdefgh12' }, body: JSON.stringify(b) });
+  assert.equal((await handle(mk({ messages: [] }), env)).status, 400);
+  const ok = await handle(mk({ messages: [{ role: 'user', content: 'سعره 20' }] }), env);
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).reply, 'ok');
+});
