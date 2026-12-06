@@ -76,11 +76,10 @@ class CardLayers {
     c.drawPath(
       band,
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(x(0), side),
-          Offset(x(side), 0),
-          [Color.lerp(red, Colors.black, 0.15)!, red],
-        ),
+        ..shader = ui.Gradient.linear(Offset(x(0), side), Offset(x(side), 0), [
+          Color.lerp(red, Colors.black, 0.15)!,
+          red,
+        ]),
     );
     // مركز الشريط على القطر: x + y = side - thick / 2.
     final mid = (side - thick / 2) / 2;

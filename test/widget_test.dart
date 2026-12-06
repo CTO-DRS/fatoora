@@ -27,7 +27,7 @@ void main() {
       expect(find.text('المستندات'), findsWidgets);
       expect(find.text('العملاء'), findsWidgets);
       expect(find.text('الأصناف'), findsWidgets);
-      expect(find.text('الذكاء'), findsWidgets);
+      expect(find.text('المساعد'), findsWidgets);
       expect(tester.takeException(), isNull);
     }
     tester.view.resetPhysicalSize();

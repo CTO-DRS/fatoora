@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fatoora/ai/ai_studio_service.dart';
@@ -179,6 +180,16 @@ void main() {
       AiFailure.quota,
     );
     expect((await q.chatTurn(const [], {})).failure, AiFailure.badInput);
+  });
+  test('تبويب المساعد في الشريط السفلي يفتح شاشة المساعد مباشرة', () {
+    final s = File('lib/screens/main_shell.dart').readAsStringSync();
+    final screens = s.substring(
+      s.indexOf('_screens = ['),
+      s.indexOf('];', s.indexOf('_screens = [')),
+    );
+    expect(screens.trim().endsWith('AssistantScreen(),'), isTrue);
+    expect(s, contains("label: 'المساعد'"));
+    expect(s, contains('IntelligenceScreen()'));
   });
 }
 

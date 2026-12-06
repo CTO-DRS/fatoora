@@ -43,7 +43,7 @@ class _MainShellState extends State<MainShell> {
     DocumentsScreen(),
     CustomersScreen(),
     CatalogScreen(),
-    IntelligenceScreen(),
+    AssistantScreen(),
   ];
 
   void _goTab(int i) {
@@ -80,14 +80,13 @@ class _MainShellState extends State<MainShell> {
     final session = context.read<AccessSession>();
     bool can(AppPermission p) => session.can(p);
     final actions = <_QuickAction>[
-      if (can(AppPermission.manageCatalog))
-        _QuickAction(
-          label: 'المساعد الذكي',
-          subtitle: 'صورة المنتج ← بطاقة جاهزة',
-          icon: Icons.auto_awesome_rounded,
-          color: const Color(0xFF7C3AED),
-          onTap: () => _push(const AssistantScreen()),
-        ),
+      _QuickAction(
+        label: 'مركز الذكاء والتنبيهات',
+        subtitle: 'تنبيهات وتحليلات نشاطك',
+        icon: Icons.insights_rounded,
+        color: const Color(0xFF7C3AED),
+        onTap: () => _push(const IntelligenceScreen()),
+      ),
       if (can(AppPermission.manageCatalog))
         _QuickAction(
           label: 'استيراد ذكي',
@@ -301,7 +300,7 @@ class _MainShellState extends State<MainShell> {
                         NavigationDestination(
                           icon: _IntelligenceIcon(hasAlerts: hasAlerts),
                           selectedIcon: const Icon(Icons.auto_awesome),
-                          label: 'الذكاء',
+                          label: 'المساعد',
                         ),
                       ],
                     ),
