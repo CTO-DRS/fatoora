@@ -6,6 +6,7 @@
 /// نقي بلا Flutter للعرض — يعيد `Uint8List` جاهزاً للمشاركة.
 library;
 
+import 'pdf_signature.dart';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
@@ -139,10 +140,7 @@ class ZatcaPhase2PdfService {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(
-              'أُنشئ بواسطة تطبيق فاتورة',
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
-            ),
+            pdfSignature(font: regular, fontSize: 7.5, color: _greyText),
             pw.Text(
               DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
               style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),

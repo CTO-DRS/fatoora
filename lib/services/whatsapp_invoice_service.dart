@@ -8,6 +8,7 @@
 /// - share_plus للمشاركة.
 library;
 
+import '../branding.dart';
 import 'dart:typed_data';
 
 import '../commerce/product_card_composer.dart';
@@ -154,6 +155,9 @@ class WhatsAppInvoiceService {
     }
     lines.add('');
     lines.add('شكراً لتعاملكم معنا');
+    lines.add('');
+    lines.add(kInvoiceSignatureLine1);
+    lines.add(kInvoiceSignatureLine2);
     return lines.join('\n');
   }
 

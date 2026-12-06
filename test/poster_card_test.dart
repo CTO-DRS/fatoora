@@ -11,12 +11,59 @@ import 'package:fatoora/commerce/product_card_composer.dart';
 import 'package:fatoora/commerce/product_card_templates.dart';
 import 'package:fatoora/services/card_prefs_service.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   deviceRegressionTests();
+
+  test('فك صورة البوستر لا يكبّر الصور الصغيرة (نسيج فاسد على Android)', () {
+    final src = File('lib/commerce/poster_card_composer.dart').readAsStringSync();
+    expect(src, contains('allowUpscaling: false'));
+  });
+
+  for (final id in [
+    ProductCardTemplates.royalPosterId,
+    ProductCardTemplates.marblePosterId,
+  ]) {
+    test('$id مع صورة 768 مربعة JPEG (شكل ناتج الذكاء): تركيب سليم', () async {
+      final im = img.Image(width: 768, height: 768);
+      for (var y = 0; y < 768; y++) {
+        for (var x = 0; x < 768; x++) {
+          im.setPixelRgb(x, y, (x * 255) ~/ 768, (y * 255) ~/ 768, 120);
+        }
+      }
+      final jpg = Uint8List.fromList(img.encodeJpg(im, quality: 88));
+      final card = await ProductCardComposer.compose(
+        product: ProductCardData(
+          name: 'مطارات',
+          code: '316',
+          category: '',
+          price: 10,
+          currency: 'SAR',
+          imageBytes: jpg,
+        ),
+        store: const StoreCardIdentity(name: 'متجر', phone: '05'),
+        options: ProductCardOptions(templateId: id),
+      );
+      final codec = await ui.instantiateImageCodec(card.bytes);
+      final out = (await codec.getNextFrame()).image;
+      expect(out.width, card.width);
+      final rgba = (await out.toByteData())!.buffer.asUint8List();
+      // ضوضاء = اختلاف كبير بين بكسلات متجاورة في كل مكان.
+      var noisy = 0, n = 0;
+      for (var i = 0; i + 8 < rgba.length; i += 4 * 997) {
+        n++;
+        final d = (rgba[i] - rgba[i + 4]).abs() +
+            (rgba[i + 1] - rgba[i + 5]).abs() +
+            (rgba[i + 2] - rgba[i + 6]).abs();
+        if (d > 90) noisy++;
+      }
+      expect(noisy / n, lessThan(0.15));
+    });
+  }
 
   test('قوالب البوستر مسجلة ومعرّفة كبوستر', () {
     final ids = ProductCardTemplates.all.map((t) => t.id).toList();

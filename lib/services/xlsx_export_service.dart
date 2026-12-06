@@ -20,6 +20,7 @@
 /// الناتج حتمي: نفس المدخلات تعطي نفس البايتات بالترتيب نفسه.
 library;
 
+import '../branding.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -97,7 +98,18 @@ class XlsxExportService {
       ]);
 
   /// بناء ملف xlsx من عدة أوراق. كل ورقة بترتيبها في القائمة.
-  static Uint8List buildSheets(List<XlsxSheet> sheets) {
+  static Uint8List buildSheets(List<XlsxSheet> inSheets) {
+    // توقيع العلامة الثابت: ورقة أخيرة في كل ملف (لا تمس بيانات الورقة الأولى).
+    final sheets = [
+      ...inSheets,
+      const XlsxSheet(
+        name: 'Fatoorah',
+        headers: [kInvoiceSignatureLine1],
+        rows: [
+          [kInvoiceSignatureLine2],
+        ],
+      ),
+    ];
     // 1) بناء جدول السلاسل المشتركة موحَّداً لكل الأوراق (أكفأ).
     final sharedStrings = <String>[];
     final sharedIndex = <String, int>{};

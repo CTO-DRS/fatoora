@@ -101,7 +101,7 @@ void main() {
       expect(ssContent, contains('برتقالة'));
       expect(ssContent, contains('فواكه'));
       // uniqueCount صريح.
-      expect(ssContent, contains('uniqueCount="5"'));
+      expect(ssContent, contains('uniqueCount="7"'));
     });
 
     test('الأرقام تُكتب كقيم عددية (بلا t="s")', () {
@@ -315,7 +315,7 @@ void main() {
       );
       final ssContent = utf8.decode(ssFile.content as List<int>);
       // 'مكرر' و'فواكه' فقط (كل تكرار يُختزل إلى فهرس واحد).
-      expect(ssContent, contains('uniqueCount="2"'));
+      expect(ssContent, contains('uniqueCount="4"'));
     });
   });
 

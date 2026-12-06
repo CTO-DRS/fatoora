@@ -1,3 +1,4 @@
+import 'pdf_signature.dart';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
@@ -158,14 +159,7 @@ class ReportsPdfService {
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(
-              'تم إنشاء هذا التقرير محلياً بواسطة تطبيق فاتورة',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 8 * options.fontScale,
-                color: _greyText,
-              ),
-            ),
+            pdfSignature(font: regular, fontSize: 8 * options.fontScale, color: _greyText),
             pw.Text(
               DateFormat('yyyy/MM/dd - HH:mm').format(DateTime.now()),
               style: pw.TextStyle(

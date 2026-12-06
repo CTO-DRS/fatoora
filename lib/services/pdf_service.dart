@@ -1,3 +1,5 @@
+import '../branding.dart';
+import 'pdf_signature.dart';
 import 'dart:typed_data';
 
 import 'package:barcode/barcode.dart' as bc;
@@ -645,6 +647,9 @@ class PdfService {
         centered('توقيع البائع: __________________'),
         centered('توقيع المشتري: ________________'),
       ],
+      rule(),
+      centered(kInvoiceSignatureLine1),
+      centered(kInvoiceSignatureLine2),
     ]);
     return widgets;
   }
@@ -783,13 +788,10 @@ class PdfService {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(
-              'تم إنشاء هذا الملف محلياً بواسطة تطبيق فاتورة',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: _scaledFontSize(8, options),
-                color: _greyText,
-              ),
+            pdfSignature(
+              font: regular,
+              fontSize: _scaledFontSize(8, options),
+              color: _greyText,
             ),
             pw.Text(
               'تاريخ الإنشاء: ${DateFormat('yyyy/MM/dd - HH:mm').format(DateTime.now())}',

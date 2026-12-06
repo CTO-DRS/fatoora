@@ -1,0 +1,73 @@
+/// حارس التوقيع الثابت: تعليمة المالك «لا يتغير مهما كان».
+library;
+
+import 'dart:io';
+
+import 'package:fatoora/branding.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('نصوص التوقيع حرفياً', () {
+    expect(kInvoiceSignatureLine1, 'Edited & Created with Fatoorah App');
+    expect(kInvoiceSignatureLine2, 'Developed by Rashid Al-Haddad');
+    expect(kCardSignatureLine1, 'Generated & Edited with Fatoorah App');
+    expect(kCardSignatureLine2, 'Developer: Rashid Al-Haddad');
+  });
+
+  test('الملفات تستخدم الثوابت ولا يبقى التذييل القديم', () {
+    String r(String p) => File(p).readAsStringSync();
+    expect(
+      r('lib/branding.dart'),
+      contains("'Generated & Edited with Fatoorah App'"),
+    );
+    expect(
+      r('lib/services/pdf_service.dart'),
+      contains('kInvoiceSignatureLine1'),
+    );
+    expect(
+      r('lib/services/pdf_service.dart'),
+      contains('kInvoiceSignatureLine2'),
+    );
+    for (final f in [
+      'lib/commerce/poster_card_composer.dart',
+      'lib/commerce/product_card_composer.dart',
+    ]) {
+      final s = r(f);
+      expect(s, contains('kCardSignatureLine1'));
+      expect(s, contains('kCardSignatureLine2'));
+      expect(s, isNot(contains('أُنشئ بواسطة فاتورة')));
+    }
+    expect(
+      r('lib/services/pdf_service.dart'),
+      isNot(contains('تم إنشاء هذا الملف محلياً بواسطة تطبيق فاتورة')),
+    );
+  });
+
+  test('كل خدمات PDF تحمل التوقيع ولا يبقى تذييل قديم', () {
+    final dir = Directory('lib/services');
+    for (final f in dir.listSync().whereType<File>()) {
+      if (!f.path.endsWith('pdf_service.dart') ||
+          f.path.endsWith('pdf_signature.dart'))
+        continue;
+      final s = f.readAsStringSync();
+      expect(
+        s.contains('pdfSignature(') || s.contains('kInvoiceSignatureLine1'),
+        isTrue,
+        reason: f.path,
+      );
+      expect(s, isNot(contains('أُنشئ بواسطة تطبيق فاتورة')), reason: f.path);
+    }
+    expect(
+      File('lib/services/pdf_signature.dart').readAsStringSync(),
+      contains('kInvoiceSignatureLine2'),
+    );
+    expect(
+      File('lib/services/xlsx_export_service.dart').readAsStringSync(),
+      contains('kInvoiceSignatureLine1'),
+    );
+    expect(
+      File('lib/services/whatsapp_invoice_service.dart').readAsStringSync(),
+      contains('kInvoiceSignatureLine2'),
+    );
+  });
+}

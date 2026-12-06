@@ -1,3 +1,4 @@
+import 'pdf_signature.dart';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
@@ -202,10 +203,7 @@ class ReportPdfService {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(
-              'تقرير محلي مولد داخل جهازك بواسطة محرك الذكاء — تطبيق فاتورة',
-              style: pw.TextStyle(font: regular, fontSize: 8, color: _greyText),
-            ),
+            pdfSignature(font: regular, fontSize: 8, color: _greyText),
             pw.Text(
               'تاريخ التوليد: '
               '${DateFormat('yyyy/MM/dd - HH:mm').format(DateTime.now())}',

@@ -4,6 +4,7 @@
 /// المتجر: لا ذهبي افتراضي، والذهبي يظهر فقط حين تكون هوية المتجر ذهبية.
 library;
 
+import '../branding.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -896,17 +897,34 @@ class PosterCardComposer {
   }
 
   static void _footer(Canvas c, _Ctx x, Color col) {
-    final parts = <String>[
-      if (x.options.showPhone && x.store.phone.isNotEmpty) x.store.phone,
-      'أُنشئ بواسطة فاتورة',
-    ];
+    // التوقيع ثابت بنصه (lib/branding.dart). هاتف المتجر سطر مستقل فوقه.
+    if (x.options.showPhone && x.store.phone.isNotEmpty) {
+      _fit(
+        c,
+        x.store.phone,
+        Rect.fromLTWH(60, x.h - 90, x.w - 120, 26),
+        size: 20,
+        color: col,
+        weight: FontWeight.w500,
+      );
+    }
     _fit(
       c,
-      parts.join('   •   '),
-      Rect.fromLTWH(60, x.h - 52, x.w - 120, 36),
-      size: 24,
+      kCardSignatureLine1,
+      Rect.fromLTWH(60, x.h - 62, x.w - 120, 26),
+      size: 20,
       color: col,
       weight: FontWeight.w500,
+      dir: ui.TextDirection.ltr,
+    );
+    _fit(
+      c,
+      kCardSignatureLine2,
+      Rect.fromLTWH(60, x.h - 36, x.w - 120, 26),
+      size: 20,
+      color: col,
+      weight: FontWeight.w500,
+      dir: ui.TextDirection.ltr,
     );
   }
 
@@ -922,6 +940,7 @@ class PosterCardComposer {
     int maxLines = 1,
     double minSize = 14,
     double height = 1.15,
+    ui.TextDirection dir = ui.TextDirection.rtl,
   }) {
     var s = size;
     late TextPainter p;
@@ -938,7 +957,7 @@ class PosterCardComposer {
             foreground: shader == null ? null : (Paint()..shader = shader),
           ),
         ),
-        textDirection: ui.TextDirection.rtl,
+        textDirection: dir,
         textAlign: TextAlign.center,
         maxLines: maxLines,
         ellipsis: '…',
@@ -951,7 +970,13 @@ class PosterCardComposer {
 
   static Future<ui.Image?> _decode(Uint8List bytes, int target) async {
     try {
-      final codec = await ui.instantiateImageCodec(bytes, targetWidth: target);
+      // allowUpscaling:false: صورة أصغر من الهدف (مثل 768 من الذكاء) تُفك بحجمها
+      // الأصلي؛ التكبير القسري كان يُنتج نسيجاً فاسداً (ضوضاء) على أجهزة Android.
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: target,
+        allowUpscaling: false,
+      );
       final f = await codec.getNextFrame();
       codec.dispose();
       return f.image;

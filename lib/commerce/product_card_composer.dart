@@ -7,6 +7,7 @@
 /// (لا ذهبي). إن وُجد شعار للمتجر يُستخدم هو ولونه المستخرج.
 library;
 
+import '../branding.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -423,19 +424,22 @@ class ProductCardComposer {
       );
     }
 
-    // 7) شريط سفلي صغير: "أُنشئ بواسطة فاتورة".
-    _drawText(
-      canvas,
-      'أُنشئ بواسطة فاتورة',
-      Offset(0.0, height - 58),
-      maxWidth: width.toDouble(),
-      style: TextStyle(
-        color: dark.withValues(alpha: 0.5),
-        fontSize: 20,
-        fontFamily: 'NotoSansArabic',
-      ),
-      align: TextAlign.center,
-    );
+    // 7) توقيع العلامة الثابت (lib/branding.dart).
+    for (final (i, line) in const [kCardSignatureLine1, kCardSignatureLine2].indexed) {
+      _drawText(
+        canvas,
+        line,
+        Offset(0.0, height - 80 + i * 24),
+        maxWidth: width.toDouble(),
+        style: TextStyle(
+          color: dark.withValues(alpha: 0.5),
+          fontSize: 20,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.center,
+        ltr: true,
+      );
+    }
 
     return _finish(recorder, width, height);
   }
@@ -625,18 +629,21 @@ class ProductCardComposer {
       );
     }
 
-    _drawText(
-      canvas,
-      'أُنشئ بواسطة فاتورة',
-      Offset(0.0, height - 62),
-      maxWidth: width.toDouble(),
-      style: const TextStyle(
-        color: Colors.white38,
-        fontSize: 20,
-        fontFamily: 'NotoSansArabic',
-      ),
-      align: TextAlign.center,
-    );
+    for (final (i, line) in const [kCardSignatureLine1, kCardSignatureLine2].indexed) {
+      _drawText(
+        canvas,
+        line,
+        Offset(0.0, height - 84 + i * 24),
+        maxWidth: width.toDouble(),
+        style: const TextStyle(
+          color: Colors.white38,
+          fontSize: 20,
+          fontFamily: 'NotoSansArabic',
+        ),
+        align: TextAlign.center,
+        ltr: true,
+      );
+    }
 
     return _finish(recorder, width, height);
   }
@@ -1068,10 +1075,11 @@ class ProductCardComposer {
     required TextStyle style,
     TextAlign align = TextAlign.right,
     int maxLines = 1,
+    bool ltr = false,
   }) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
-      textDirection: ui.TextDirection.rtl,
+      textDirection: ltr ? ui.TextDirection.ltr : ui.TextDirection.rtl,
       textAlign: align,
       maxLines: maxLines,
       ellipsis: maxLines == 1 ? '…' : null,

@@ -3,6 +3,7 @@
 /// وحزمة barcode النقية — بلا إضافة أصلية، صالحة للاختبار بلا جهاز.
 library;
 
+import 'pdf_signature.dart';
 import 'package:barcode/barcode.dart' as bc;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -88,6 +89,8 @@ class PaymentQrPdfService {
                         font: bold, fontSize: 13, color: PdfColors.white),
                   ),
                 ),
+                pw.SizedBox(height: 28),
+                pdfSignature(font: regular, fontSize: 9, color: PdfColors.grey700),
               ],
             ),
           );
