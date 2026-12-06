@@ -1,0 +1,161 @@
+// fatoora-ai: وسيط مجاني بين تطبيق فاتورة و Cloudflare Workers AI.
+// - POST /v1/studio : تحسين صورة المنتج (FLUX.2 klein 4B، تحرير صورة). الأوامر ثابتة هنا فقط.
+// - POST /v1/suggest: اقتراح شعار/مميزات من اسم المنتج (نموذج نصي).
+// المفتاح الحقيقي لا يغادر Cloudflare. الحدود اليومية في D1: لكل تثبيت ولكل الحساب.
+
+const IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
+const TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const MAX_IMAGE_BYTES = 1_500_000;
+
+const PROMPTS = {
+  scene:
+    'Place these exact products on a luxurious dark navy podium with golden spotlights and soft gold bokeh, premium product advertisement photo. Keep the products, their shapes, colors and printed labels unchanged. No added text.',
+  studio:
+    'Professional e-commerce product photo of these exact same products: clean light studio background, soft even lighting, sharp focus, correct white balance, remove clutter and background objects. Keep every product, color and printed label exactly as in the input. No added text.',
+};
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+
+export function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function cleanList(v, max, maxLen) {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((s) => typeof s === 'string')
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter((s) => s.length > 0)
+    .map((s) => s.slice(0, maxLen))
+    .slice(0, max);
+}
+
+// يقتطع أول كائن JSON من رد النموذج (قد يحيط به نص أو علامات).
+export function parseSuggestion(text) {
+  let o;
+  if (text && typeof text === 'object') {
+    o = text; // بعض النماذج ترجع كائناً جاهزاً
+  } else {
+    const m = /\{[\s\S]*\}/.exec(String(text || ''));
+    if (!m) return null;
+    try {
+      o = JSON.parse(m[0]);
+    } catch {
+      return null;
+    }
+  }
+  const tagline = typeof o.tagline === 'string' ? o.tagline.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  const highlights = cleanList(o.highlights, 3, 24);
+  const features = cleanList(o.features, 4, 32);
+  if (!tagline && highlights.length === 0 && features.length === 0) return null;
+  return { tagline, highlights, features };
+}
+
+// يزيد العداد بذرية ويرجع true إن بقي ضمن الحد.
+export async function takeQuota(db, day, who, limit) {
+  await db
+    .prepare('INSERT INTO usage(day, who, n) VALUES(?1, ?2, 1) ON CONFLICT(day, who) DO UPDATE SET n = n + 1')
+    .bind(day, who)
+    .run();
+  const row = await db.prepare('SELECT n FROM usage WHERE day = ?1 AND who = ?2').bind(day, who).first();
+  return (row?.n ?? 0) <= limit;
+}
+
+async function guard(req, env, kind) {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!env.APP_KEY || req.headers.get('x-app-key') !== env.APP_KEY) return json({ error: 'auth' }, 401);
+  const install = (req.headers.get('x-install') || '').trim();
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(install)) return json({ error: 'install' }, 400);
+  const day = new Date().toISOString().slice(0, 10);
+  const perInstall = Number(env.LIMIT_INSTALL || 10);
+  const global = Number(env.LIMIT_GLOBAL || 60);
+  const okInstall = await takeQuota(env.DB, day, `${kind}:${install}`, perInstall);
+  if (!okInstall) return json({ error: 'quota_install' }, 429);
+  const okGlobal = await takeQuota(env.DB, day, `${kind}:*`, global);
+  if (!okGlobal) return json({ error: 'quota_global' }, 429);
+  return null;
+}
+
+async function studio(req, env) {
+  const denied = await guard(req, env, 'img');
+  if (denied) return denied;
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'json' }, 400);
+  }
+  const prompt = PROMPTS[body?.mode];
+  if (!prompt) return json({ error: 'mode' }, 400);
+  if (typeof body.image !== 'string' || body.image.length > MAX_IMAGE_BYTES * 1.4) return json({ error: 'image' }, 413);
+  let bytes;
+  try {
+    bytes = b64ToBytes(body.image);
+  } catch {
+    return json({ error: 'image' }, 400);
+  }
+  if (bytes.length < 100 || bytes.length > MAX_IMAGE_BYTES) return json({ error: 'image' }, 413);
+  const form = new FormData();
+  form.append('prompt', prompt);
+  form.append('input_image_0', new Blob([bytes], { type: body.type === 'png' ? 'image/png' : 'image/jpeg' }));
+  form.append('width', '768');
+  form.append('height', '768');
+  const r = new Request('http://internal', { method: 'POST', body: form });
+  try {
+    const out = await env.AI.run(IMAGE_MODEL, {
+      multipart: { body: r.body, contentType: r.headers.get('content-type') },
+    });
+    if (!out || typeof out.image !== 'string' || out.image.length < 100) return json({ error: 'empty' }, 502);
+    return json({ image: out.image, type: 'jpeg' });
+  } catch (e) {
+    return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }, 502);
+  }
+}
+
+async function suggest(req, env) {
+  const denied = await guard(req, env, 'txt');
+  if (denied) return denied;
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'json' }, 400);
+  }
+  const name = typeof body?.name === 'string' ? body.name.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  const category = typeof body?.category === 'string' ? body.category.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  if (!name) return json({ error: 'name' }, 400);
+  const messages = [
+    {
+      role: 'system',
+      content:
+        'You write short Arabic marketing copy for product posters. Reply with ONE JSON object only, no markdown: {"tagline": "...", "highlights": ["...","...","..."], "features": ["...","...","...","..."]}. tagline: 3-5 words. highlights: exactly 3 items of 2-3 words. features: exactly 4 items of 2-4 words. Use only claims that follow from the product name. Never invent numbers, prices, certifications, health claims or materials not in the name.',
+    },
+    { role: 'user', content: `المنتج: ${name}${category ? `\nالتصنيف: ${category}` : ''}` },
+  ];
+  try {
+    const out = await env.AI.run(TEXT_MODEL, { messages, max_tokens: 300, temperature: 0.4 });
+    const text = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+    const s = parseSuggestion(text);
+    if (!s) return json({ error: 'parse' }, 502);
+    return json(s);
+  } catch (e) {
+    return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }, 502);
+  }
+}
+
+export async function handle(req, env) {
+  const p = new URL(req.url).pathname;
+  if (p === '/v1/studio') return studio(req, env);
+  if (p === '/v1/suggest') return suggest(req, env);
+  if (p === '/v1/health') return json({ ok: true });
+  return json({ error: 'not_found' }, 404);
+}
+
+export default { fetch: (req, env) => handle(req, env) };

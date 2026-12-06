@@ -31,11 +31,13 @@ extension _CatalogDialogs on _CatalogScreenState {
         existing?.record?.key ??
         (existing == null ? '' : 't:${existing.name.toLowerCase()}');
     var cardOptions = itemKey.isEmpty
-        ? ProductCardOptions(
-            templateId: await CardPrefsService.lastTemplate(),
-          )
+        ? ProductCardOptions(templateId: await CardPrefsService.lastTemplate())
         : await CardPrefsService.forItem(itemKey);
     var previewingCard = false;
+    // نسخة الذكاء الاصطناعي للصورة (للبطاقة فقط، لا تستبدل صورة الصنف المحفوظة).
+    Uint8List? aiPhoto;
+    var aiBusy = false;
+    final ai = AiStudioService();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -79,6 +81,7 @@ extension _CatalogDialogs on _CatalogScreenState {
                               );
                             }
                             imagePath = p;
+                            aiPhoto = null;
                             setSheetState(() {});
                             if (isNew) {
                               await _autoCardAfterPhoto(
@@ -104,6 +107,7 @@ extension _CatalogDialogs on _CatalogScreenState {
                               );
                             }
                             imagePath = p;
+                            aiPhoto = null;
                             setSheetState(() {});
                             if (isNew) {
                               await _autoCardAfterPhoto(
@@ -355,6 +359,88 @@ extension _CatalogDialogs on _CatalogScreenState {
                     _CardOptionsEditor(
                       options: cardOptions,
                       previewing: previewingCard,
+                      aiBusy: aiBusy,
+                      aiPhotoActive: aiPhoto != null,
+                      onAiReset: () => setSheetState(() => aiPhoto = null),
+                      onAiPhoto: imagePath.isEmpty
+                          ? null
+                          : (mode) async {
+                              setSheetState(() => aiBusy = true);
+                              final messenger = ScaffoldMessenger.of(sheetCtx);
+                              final original = await _resolveImageBytes(
+                                imagePath,
+                              );
+                              if (original == null) {
+                                if (sheetCtx.mounted) {
+                                  setSheetState(() => aiBusy = false);
+                                }
+                                return;
+                              }
+                              final res = await ai.enhancePhoto(original, mode);
+                              if (!sheetCtx.mounted) return;
+                              setSheetState(() => aiBusy = false);
+                              if (!res.ok) {
+                                messenger.showSnackBar(
+                                  SnackBar(content: Text(res.messageAr)),
+                                );
+                                return;
+                              }
+                              final use = await showDialog<bool>(
+                                context: sheetCtx,
+                                builder: (_) => AiPhotoCompareDialog(
+                                  original: original,
+                                  enhanced: res.value!,
+                                ),
+                              );
+                              if (use == true && sheetCtx.mounted) {
+                                setSheetState(() => aiPhoto = res.value);
+                              }
+                            },
+                      onAiText: () async {
+                        if (nameCtrl.text.trim().isEmpty) {
+                          ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                            const SnackBar(
+                              content: Text('اكتب اسم الصنف أولاً'),
+                            ),
+                          );
+                          return;
+                        }
+                        setSheetState(() => aiBusy = true);
+                        final messenger = ScaffoldMessenger.of(sheetCtx);
+                        final res = await ai.suggestText(
+                          name: nameCtrl.text,
+                          category: categoryCtrl.text,
+                        );
+                        if (!sheetCtx.mounted) return;
+                        setSheetState(() {
+                          aiBusy = false;
+                          if (res.ok) {
+                            final s = res.value!;
+                            cardOptions = cardOptions.copyWith(
+                              tagline: s.tagline.isEmpty ? null : s.tagline,
+                              highlights: s.highlights.isEmpty
+                                  ? null
+                                  : s.highlights,
+                              features: s.features.isEmpty ? null : s.features,
+                              templateId:
+                                  ProductCardTemplates.isPoster(
+                                    cardOptions.templateId,
+                                  )
+                                  ? null
+                                  : ProductCardTemplates.royalPosterId,
+                            );
+                          }
+                        });
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              res.ok
+                                  ? 'تمت تعبئة الاقتراحات — عدّلها كما تشاء'
+                                  : res.messageAr,
+                            ),
+                          ),
+                        );
+                      },
                       onChanged: (o) => setSheetState(() => cardOptions = o),
                       onPreview: () async {
                         setSheetState(() => previewingCard = true);
@@ -367,6 +453,7 @@ extension _CatalogDialogs on _CatalogScreenState {
                             priceText: priceCtrl.text,
                             imagePath: imagePath,
                             options: cardOptions,
+                            photoOverride: aiPhoto,
                           );
                           if (sheetCtx.mounted) {
                             await showDialog<void>(
@@ -440,6 +527,7 @@ extension _CatalogDialogs on _CatalogScreenState {
                                 priceText: priceCtrl.text,
                                 imagePath: imagePath,
                                 options: cardOptions,
+                                photoOverride: aiPhoto,
                               );
                               if (mounted) {
                                 await showDialog<void>(

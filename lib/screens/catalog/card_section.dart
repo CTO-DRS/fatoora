@@ -9,7 +9,19 @@ class _CardOptionsEditor extends StatelessWidget {
     required this.onChanged,
     required this.onPreview,
     this.previewing = false,
+    this.onAiPhoto,
+    this.onAiText,
+    this.aiBusy = false,
+    this.aiPhotoActive = false,
+    this.onAiReset,
   });
+
+  /// الذكاء الاصطناعي المجاني (null = غير متاح الآن، مثل غياب صورة).
+  final ValueChanged<AiPhotoMode>? onAiPhoto;
+  final VoidCallback? onAiText;
+  final bool aiBusy;
+  final bool aiPhotoActive;
+  final VoidCallback? onAiReset;
 
   final ProductCardOptions options;
   final ValueChanged<ProductCardOptions> onChanged;
@@ -154,6 +166,8 @@ class _CardOptionsEditor extends StatelessWidget {
           _PosterFieldsEditor(options: options, onChanged: onChanged),
         ],
         const SizedBox(height: 8),
+        _aiRow(),
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -169,6 +183,63 @@ class _CardOptionsEditor extends StatelessWidget {
             style: OutlinedButton.styleFrom(foregroundColor: _teal),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _aiRow() {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        ActionChip(
+          key: const Key('ai_scene_chip'),
+          avatar: const Icon(Icons.auto_awesome, size: 16, color: _teal),
+          label: const Text(
+            '✨ مشهد فاخر بالذكاء',
+            style: TextStyle(fontSize: 12),
+          ),
+          onPressed: aiBusy || onAiPhoto == null
+              ? null
+              : () => onAiPhoto!(AiPhotoMode.scene),
+        ),
+        ActionChip(
+          key: const Key('ai_studio_chip'),
+          avatar: const Icon(
+            Icons.photo_filter_rounded,
+            size: 16,
+            color: _teal,
+          ),
+          label: const Text(
+            'تنظيف الصورة بالذكاء',
+            style: TextStyle(fontSize: 12),
+          ),
+          onPressed: aiBusy || onAiPhoto == null
+              ? null
+              : () => onAiPhoto!(AiPhotoMode.studio),
+        ),
+        ActionChip(
+          key: const Key('ai_text_chip'),
+          avatar: const Icon(Icons.edit_note_rounded, size: 18, color: _teal),
+          label: const Text('اقتراح النصوص', style: TextStyle(fontSize: 12)),
+          onPressed: aiBusy || onAiText == null ? null : onAiText,
+        ),
+        if (aiPhotoActive)
+          ActionChip(
+            key: const Key('ai_reset_chip'),
+            avatar: const Icon(Icons.undo_rounded, size: 16),
+            label: const Text('الرجوع للأصلية', style: TextStyle(fontSize: 12)),
+            onPressed: aiBusy ? null : onAiReset,
+          ),
+        if (aiBusy)
+          const Padding(
+            padding: EdgeInsets.all(6),
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
       ],
     );
   }
@@ -392,9 +463,10 @@ extension _CatalogCardOps on _CatalogScreenState {
     required String priceText,
     required String imagePath,
     required ProductCardOptions options,
+    Uint8List? photoOverride,
   }) async {
     final store = await _storeIdentity();
-    final imgBytes = await _resolveImageBytes(imagePath);
+    final imgBytes = photoOverride ?? await _resolveImageBytes(imagePath);
     return ProductCardComposer.compose(
       product: ProductCardData(
         name: name.trim().isEmpty ? 'اسم الصنف' : name.trim(),
@@ -496,16 +568,8 @@ class _PosterFieldsEditorState extends State<_PosterFieldsEditor> {
         _field(_qty, 'العدد (مثال: 12 حبة)'),
         _field(_tag, 'الشعار تحت اسم المتجر'),
         _field(_badge, 'نص الشارة'),
-        _field(
-          _hl,
-          'مميزات في الدوائر (سطر لكل ميزة، حتى 3)',
-          lines: 3,
-        ),
-        _field(
-          _ft,
-          'صف المميزات السفلي (سطر لكل ميزة، حتى 4)',
-          lines: 4,
-        ),
+        _field(_hl, 'مميزات في الدوائر (سطر لكل ميزة، حتى 3)', lines: 3),
+        _field(_ft, 'صف المميزات السفلي (سطر لكل ميزة، حتى 4)', lines: 4),
       ],
     );
   }
@@ -543,5 +607,65 @@ extension _CatalogAutoCard on _CatalogScreenState {
     } catch (_) {
       // فشل التوليد التلقائي لا يمنع المتابعة؛ المعاينة اليدوية تبقى متاحة.
     }
+  }
+}
+
+/// مقارنة الأصلية مع نسخة الذكاء الاصطناعي: يرجع true لاستخدام نسخة الذكاء.
+class AiPhotoCompareDialog extends StatelessWidget {
+  const AiPhotoCompareDialog({
+    super.key,
+    required this.original,
+    required this.enhanced,
+  });
+
+  final Uint8List original;
+  final Uint8List enhanced;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pane(String label, Uint8List b) => Expanded(
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.memory(b, fit: BoxFit.cover, height: 170),
+          ),
+        ],
+      ),
+    );
+    return AlertDialog(
+      title: const Text('نتيجة الذكاء الاصطناعي'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              pane('بالذكاء', enhanced),
+              const SizedBox(width: 10),
+              pane('الأصلية', original),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'الذكاء يعيد رسم المنتج: راجع الألوان والكتابة على الملصق قبل الاعتماد.',
+            style: TextStyle(fontSize: 12),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const Key('ai_keep_original'),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('أبقِ الأصلية'),
+        ),
+        FilledButton(
+          key: const Key('ai_use_enhanced'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('استخدم نسخة الذكاء'),
+        ),
+      ],
+    );
   }
 }
