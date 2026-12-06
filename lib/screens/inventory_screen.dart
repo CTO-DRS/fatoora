@@ -181,16 +181,27 @@ class _InventoryScreenState extends State<InventoryScreen> {
     );
     if (!context.mounted) return;
     if (choice == 'adjust') {
-      final v = await _askNumber(context, 'العدّ الفعلي لـ ${s.name}', fmtQty(s.onHand));
+      final v = await _askNumber(
+        context,
+        'العدّ الفعلي لـ ${s.name}',
+        fmtQty(s.onHand),
+      );
       if (v == null || !context.mounted) return;
-      final ok = await context.read<InventoryProvider>().adjustTo(item: s, actualCount: v);
+      final ok = await context.read<InventoryProvider>().adjustTo(
+        item: s,
+        actualCount: v,
+      );
       _toast(ok ? 'تمت التسوية' : 'تعذرت التسوية');
     } else if (choice == 'settings') {
       await _settingsDialog(context, s);
     }
   }
 
-  Future<double?> _askNumber(BuildContext context, String title, String initial) {
+  Future<double?> _askNumber(
+    BuildContext context,
+    String title,
+    String initial,
+  ) {
     final ctrl = TextEditingController(text: initial);
     return showDialog<double>(
       context: context,
@@ -202,7 +213,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
           autofocus: true,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
             onPressed: () {
               final v = parseFlexible(ctrl.text);
@@ -233,13 +247,21 @@ class _InventoryScreenState extends State<InventoryScreen> {
             TextField(
               controller: qty,
               decoration: const InputDecoration(labelText: 'الكمية'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -251,9 +273,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Future<void> _settingsDialog(BuildContext context, StockStatus s) async {
-    final min = TextEditingController(text: s.minStock == 0 ? '' : fmtQty(s.minStock));
+    final min = TextEditingController(
+      text: s.minStock == 0 ? '' : fmtQty(s.minStock),
+    );
     final lead = TextEditingController(text: '${s.leadDays}');
-    final pack = TextEditingController(text: s.packSize == 0 ? '' : fmtQty(s.packSize));
+    final pack = TextEditingController(
+      text: s.packSize == 0 ? '' : fmtQty(s.packSize),
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -264,23 +290,37 @@ class _InventoryScreenState extends State<InventoryScreen> {
             TextField(
               controller: min,
               decoration: const InputDecoration(labelText: 'حد إعادة الطلب'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
             ),
             TextField(
               controller: lead,
-              decoration: const InputDecoration(labelText: 'مدة التوريد (أيام)'),
+              decoration: const InputDecoration(
+                labelText: 'مدة التوريد (أيام)',
+              ),
               keyboardType: TextInputType.number,
             ),
             TextField(
               controller: pack,
-              decoration: const InputDecoration(labelText: 'وحدات في الكرتونة/العبوة'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'وحدات في الكرتونة/العبوة',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حفظ'),
+          ),
         ],
       ),
     );
@@ -312,7 +352,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Future<void> shareText(String text, {String emptyMsg = 'لا قائمة للمشاركة'}) async {
+    Future<void> shareText(
+      String text, {
+      String emptyMsg = 'لا قائمة للمشاركة',
+    }) async {
       if (text.isEmpty) {
         _toast(emptyMsg);
         return;
@@ -347,10 +390,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
         _analyticsHeader(
           context,
           title: 'تنبيهات النقص',
-          subtitle: low.isEmpty ? 'لا أصناف منخفضة' : '$low صنف يحتاج إعادة طلب',
+          subtitle: low.isEmpty
+              ? 'لا أصناف منخفضة'
+              : '$low صنف يحتاج إعادة طلب',
           accent: _teal,
           onShare: () => shareText(
-            StockEngine.reorderListText(low, title: 'تنبيهات النقص — إعادة الطلب'),
+            StockEngine.reorderListText(
+              low,
+              title: 'تنبيهات النقص — إعادة الطلب',
+            ),
             emptyMsg: 'لا تنبيهات نقص للمشاركة',
           ),
         ),
@@ -411,10 +459,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(
-                fontWeight: FontWeight.bold, fontSize: 15)),
-              Text(subtitle,
-                style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -428,11 +480,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _emptyHint(BuildContext context, String msg) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-        child: Text(msg,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+    child: Text(
+      msg,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  );
 
   Widget _bestSellerTile(
     BuildContext context,
@@ -448,17 +502,21 @@ class _InventoryScreenState extends State<InventoryScreen> {
         leading: CircleAvatar(
           radius: 16,
           backgroundColor: chipBg,
-          child: Text('$rank',
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, color: _teal, fontSize: 13)),
+          child: Text(
+            '$rank',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: _teal,
+              fontSize: 13,
+            ),
+          ),
         ),
         title: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Wrap(
           spacing: 6,
           runSpacing: 4,
           children: [
-            if (s.code.isNotEmpty)
-              _chip('كود: ${s.code}', chipBg, _teal),
+            if (s.code.isNotEmpty) _chip('كود: ${s.code}', chipBg, _teal),
             if (s.modelNumber.isNotEmpty)
               _chip('موديل: ${s.modelNumber}', chipBg, _teal),
             _chip('مباع: ${fmtQty(s.quantity)}', chipBg, _teal),
@@ -475,7 +533,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
     );
   }
 
-  Widget _lowStockTile(BuildContext context, StockStatus s, ColorScheme scheme) {
+  Widget _lowStockTile(
+    BuildContext context,
+    StockStatus s,
+    ColorScheme scheme,
+  ) {
     final critical = s.onHand <= 0;
     final accent = critical ? scheme.error : _teal;
     final cover = s.daysCover == null
@@ -511,18 +573,23 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return Card(
       child: ListTile(
         leading: Icon(
-          m.isLow ? Icons.inventory_rounded : Icons.check_circle_outline_rounded,
+          m.isLow
+              ? Icons.inventory_rounded
+              : Icons.check_circle_outline_rounded,
           color: m.isLow ? _teal : _mint,
         ),
-        title: Text(m.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          m.displayName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         subtitle: Wrap(
           spacing: 6,
           runSpacing: 4,
           children: [
             _chip('موديل: ${m.modelNumber}', chipBg, _teal),
             _chip('الرصيد: ${fmtQty(m.onHand)}', chipBg, _teal),
-            if (m.skuCount > 1)
-              _chip('${m.skuCount} أصناف', chipBg, _teal),
+            if (m.skuCount > 1) _chip('${m.skuCount} أصناف', chipBg, _teal),
             _chip(cover, chipBg, _teal),
           ],
         ),
@@ -531,11 +598,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('اقتراح الطلب',
-                      style: Theme.of(context).textTheme.labelSmall),
-                  Text(fmtQty(m.reorderQty),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, color: _teal)),
+                  Text(
+                    'اقتراح الطلب',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  Text(
+                    fmtQty(m.reorderQty),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: _teal,
+                    ),
+                  ),
                 ],
               )
             : const Text('—'),
@@ -545,15 +618,16 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Widget _chip(String label, Color bg, Color fg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
+    ),
+  );
 
   // ---------- المشتريات ----------
 
@@ -589,9 +663,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
           Card(
             child: ListTile(
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => PurchaseEditScreen(existing: p)),
+                MaterialPageRoute(
+                  builder: (_) => PurchaseEditScreen(existing: p),
+                ),
               ),
-              title: Text(p.supplierName.isEmpty ? 'مورد غير مسمى' : p.supplierName),
+              title: Text(
+                p.supplierName.isEmpty ? 'مورد غير مسمى' : p.supplierName,
+              ),
               subtitle: Text(
                 '${fmtDate(p.dateIso)} • ${p.validLines.length} صنف'
                 '${p.remaining > 0 ? ' • متبقٍ ${fmtMoney(p.remaining)}' : ''}',
@@ -609,10 +687,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('حذف المشتريات'),
-        content: const Text('سيُحذف السجل وتُعكس حركات المخزون الناتجة عنه. متابعة؟'),
+        content: const Text(
+          'سيُحذف السجل وتُعكس حركات المخزون الناتجة عنه. متابعة؟',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
@@ -795,7 +881,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
         title: const Text('حذف المورد'),
         content: Text('حذف «${s.name}»؟ لا يُحذف إن كان مستخدماً في مشتريات.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),

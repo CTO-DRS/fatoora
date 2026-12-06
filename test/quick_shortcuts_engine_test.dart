@@ -42,7 +42,10 @@ void main() {
     });
 
     test('الافتراضي صالح (لا تكرار، ضمن الحد)', () {
-      expect(QuickShortcutsEngine.isValid(QuickShortcutsEngine.defaultShortcuts), isTrue);
+      expect(
+        QuickShortcutsEngine.isValid(QuickShortcutsEngine.defaultShortcuts),
+        isTrue,
+      );
     });
   });
 
@@ -53,18 +56,25 @@ void main() {
 
     test('قائمة ضمن الحد صالحة', () {
       expect(
-        QuickShortcutsEngine.isValid([QuickShortcutId.newInvoice, QuickShortcutId.pos]),
+        QuickShortcutsEngine.isValid([
+          QuickShortcutId.newInvoice,
+          QuickShortcutId.pos,
+        ]),
         isTrue,
       );
     });
 
     test('قائمة بالحد الأقصى صالحة', () {
-      final list = QuickShortcutId.values.take(QuickShortcutsEngine.maxVisible).toList();
+      final list = QuickShortcutId.values
+          .take(QuickShortcutsEngine.maxVisible)
+          .toList();
       expect(QuickShortcutsEngine.isValid(list), isTrue);
     });
 
     test('قائمة تتجاوز الحد غير صالحة', () {
-      final list = QuickShortcutId.values.take(QuickShortcutsEngine.maxVisible + 1).toList();
+      final list = QuickShortcutId.values
+          .take(QuickShortcutsEngine.maxVisible + 1)
+          .toList();
       expect(QuickShortcutsEngine.isValid(list), isFalse);
     });
 
@@ -76,24 +86,25 @@ void main() {
 
   group('QuickShortcutsEngine — add', () {
     test('إضافة اختصار جديد', () {
-      final result = QuickShortcutsEngine.add(
-        [QuickShortcutId.newInvoice],
-        QuickShortcutId.pos,
-      );
+      final result = QuickShortcutsEngine.add([
+        QuickShortcutId.newInvoice,
+      ], QuickShortcutId.pos);
       expect(result.length, 2);
       expect(result, contains(QuickShortcutId.pos));
     });
 
     test('إضافة اختصار موجود لا تغير القائمة', () {
-      final result = QuickShortcutsEngine.add(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos],
+      final result = QuickShortcutsEngine.add([
         QuickShortcutId.newInvoice,
-      );
+        QuickShortcutId.pos,
+      ], QuickShortcutId.newInvoice);
       expect(result.length, 2);
     });
 
     test('إضافة عند الحد الأقصى لا تضيف', () {
-      final full = QuickShortcutId.values.take(QuickShortcutsEngine.maxVisible).toList();
+      final full = QuickShortcutId.values
+          .take(QuickShortcutsEngine.maxVisible)
+          .toList();
       final result = QuickShortcutsEngine.add(
         full,
         QuickShortcutId.values[QuickShortcutsEngine.maxVisible],
@@ -104,75 +115,72 @@ void main() {
 
   group('QuickShortcutsEngine — remove', () {
     test('حذف اختصار موجود', () {
-      final result = QuickShortcutsEngine.remove(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos],
+      final result = QuickShortcutsEngine.remove([
+        QuickShortcutId.newInvoice,
         QuickShortcutId.pos,
-      );
+      ], QuickShortcutId.pos);
       expect(result.length, 1);
       expect(result, isNot(contains(QuickShortcutId.pos)));
     });
 
     test('حذف اختصار غير موجود لا يغير القائمة', () {
-      final result = QuickShortcutsEngine.remove(
-        [QuickShortcutId.newInvoice],
-        QuickShortcutId.pos,
-      );
+      final result = QuickShortcutsEngine.remove([
+        QuickShortcutId.newInvoice,
+      ], QuickShortcutId.pos);
       expect(result.length, 1);
     });
 
     test('حذف من قائمة فارغة يعيد فارغة', () {
-      final result = QuickShortcutsEngine.remove(
-        const [],
-        QuickShortcutId.pos,
-      );
+      final result = QuickShortcutsEngine.remove(const [], QuickShortcutId.pos);
       expect(result, isEmpty);
     });
   });
 
   group('QuickShortcutsEngine — moveUp/moveDown', () {
     test('moveUp يحرك للأعلى', () {
-      final result = QuickShortcutsEngine.moveUp(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos, QuickShortcutId.reports],
+      final result = QuickShortcutsEngine.moveUp([
+        QuickShortcutId.newInvoice,
         QuickShortcutId.pos,
-      );
+        QuickShortcutId.reports,
+      ], QuickShortcutId.pos);
       expect(result[0], QuickShortcutId.pos);
       expect(result[1], QuickShortcutId.newInvoice);
       expect(result[2], QuickShortcutId.reports);
     });
 
     test('moveUp للعنصر الأول لا يغير', () {
-      final result = QuickShortcutsEngine.moveUp(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos],
+      final result = QuickShortcutsEngine.moveUp([
         QuickShortcutId.newInvoice,
-      );
+        QuickShortcutId.pos,
+      ], QuickShortcutId.newInvoice);
       expect(result[0], QuickShortcutId.newInvoice);
       expect(result[1], QuickShortcutId.pos);
     });
 
     test('moveDown يحرك للأسفل', () {
-      final result = QuickShortcutsEngine.moveDown(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos, QuickShortcutId.reports],
+      final result = QuickShortcutsEngine.moveDown([
+        QuickShortcutId.newInvoice,
         QuickShortcutId.pos,
-      );
+        QuickShortcutId.reports,
+      ], QuickShortcutId.pos);
       expect(result[0], QuickShortcutId.newInvoice);
       expect(result[1], QuickShortcutId.reports);
       expect(result[2], QuickShortcutId.pos);
     });
 
     test('moveDown للعنصر الأخير لا يغير', () {
-      final result = QuickShortcutsEngine.moveDown(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos],
+      final result = QuickShortcutsEngine.moveDown([
+        QuickShortcutId.newInvoice,
         QuickShortcutId.pos,
-      );
+      ], QuickShortcutId.pos);
       expect(result[0], QuickShortcutId.newInvoice);
       expect(result[1], QuickShortcutId.pos);
     });
 
     test('moveUp لمعرّف غير موجود لا يغير', () {
-      final result = QuickShortcutsEngine.moveUp(
-        [QuickShortcutId.newInvoice],
-        QuickShortcutId.pos,
-      );
+      final result = QuickShortcutsEngine.moveUp([
+        QuickShortcutId.newInvoice,
+      ], QuickShortcutId.pos);
       expect(result, [QuickShortcutId.newInvoice]);
     });
   });
@@ -191,9 +199,10 @@ void main() {
 
   group('QuickShortcutsEngine — availableToAdd', () {
     test('يعيد الاختصارات غير الموجودة', () {
-      final result = QuickShortcutsEngine.availableToAdd(
-        [QuickShortcutId.newInvoice, QuickShortcutId.pos],
-      );
+      final result = QuickShortcutsEngine.availableToAdd([
+        QuickShortcutId.newInvoice,
+        QuickShortcutId.pos,
+      ]);
       expect(result, isNot(contains(QuickShortcutId.newInvoice)));
       expect(result, isNot(contains(QuickShortcutId.pos)));
       expect(result.length, QuickShortcutId.values.length - 2);
@@ -244,8 +253,10 @@ void main() {
 
     test('toIndices حتمي', () {
       final list = [QuickShortcutId.newInvoice, QuickShortcutId.pos];
-      expect(QuickShortcutsEngine.toIndices(list),
-             QuickShortcutsEngine.toIndices(list));
+      expect(
+        QuickShortcutsEngine.toIndices(list),
+        QuickShortcutsEngine.toIndices(list),
+      );
     });
   });
 

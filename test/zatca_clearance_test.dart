@@ -127,9 +127,7 @@ void main() {
     test('خلص 3 فواتير', () async {
       final service = ZatcaClearanceService(
         client: ZatcaReportingClient(
-          transport: _MockTransport(
-            responseBody: '{"status":"CLEARED"}',
-          ),
+          transport: _MockTransport(responseBody: '{"status":"CLEARED"}'),
         ),
       );
       final result = await service.clearBatch(

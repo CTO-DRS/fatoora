@@ -85,7 +85,10 @@ class AppTheme {
   /// [profile] اختياري لضبط مستوى التباين (منخفض/متوسط/عالي). إن لم
   /// يُمرَّ، يستخدم المتوسط (الافتراضي التاريخي).
   /// [highContrast] اختياري لتفعيل تباين أعلى (حدود أقوى + نص أوضح).
-  static ThemeData darkWith(DarkThemeProfile? profile, {bool highContrast = false}) {
+  static ThemeData darkWith(
+    DarkThemeProfile? profile, {
+    bool highContrast = false,
+  }) {
     final p = profile ?? DarkThemeTuner.profileFor(DarkContrastLevel.medium);
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
@@ -96,7 +99,12 @@ class AppTheme {
       onSurface: p.onSurface,
       surfaceContainerHighest: p.surfaceContainerHighest,
     );
-    return _base(scheme, Brightness.dark, profile: p, highContrast: highContrast);
+    return _base(
+      scheme,
+      Brightness.dark,
+      profile: p,
+      highContrast: highContrast,
+    );
   }
 
   static ThemeData _base(

@@ -32,7 +32,10 @@ void main() {
   group('PaymentQrService.buildPaymentPayload', () {
     test('يحتوي البادئة ورقم الفاتورة والمبلغ', () {
       final doc = _inv(number: 'FTR-100', net: 200, paid: 0);
-      final payload = PaymentQrService.buildPaymentPayload(doc, orgName: 'متجر النور');
+      final payload = PaymentQrService.buildPaymentPayload(
+        doc,
+        orgName: 'متجر النور',
+      );
       expect(payload.startsWith('FAT:PAY|'), isTrue);
       expect(payload, contains('org:متجر النور'));
       expect(payload, contains('inv:FTR-100'));
@@ -42,13 +45,21 @@ void main() {
     });
 
     test('فاتورة مسدّدة لا تضيف remaining', () {
-      final doc = _inv(number: 'FTR-101', net: 100, paid: 115); // grandTotal = 115
+      final doc = _inv(
+        number: 'FTR-101',
+        net: 100,
+        paid: 115,
+      ); // grandTotal = 115
       final payload = PaymentQrService.buildPaymentPayload(doc);
       expect(payload, isNot(contains('remaining')));
     });
 
     test('تاريخ الاستحقاق يُضمَّن إن وُجد', () {
-      final doc = _inv(number: 'FTR-102', net: 50, dueIso: '2026-12-15T09:00:00.000');
+      final doc = _inv(
+        number: 'FTR-102',
+        net: 50,
+        dueIso: '2026-12-15T09:00:00.000',
+      );
       final payload = PaymentQrService.buildPaymentPayload(doc);
       expect(payload, contains('due:'));
     });
@@ -70,7 +81,10 @@ void main() {
   group('PaymentQrService.paymentShareMessage', () {
     test('رسالة كاملة فيها المبلغ والمتبقي', () {
       final doc = _inv(number: 'FTR-200', net: 100, paid: 30);
-      final msg = PaymentQrService.paymentShareMessage(doc, orgName: 'متجر النور');
+      final msg = PaymentQrService.paymentShareMessage(
+        doc,
+        orgName: 'متجر النور',
+      );
       expect(msg, contains('السلام عليكم عميل'));
       expect(msg, contains('FTR-200'));
       expect(msg, contains('المبلغ: 115.00 SAR'));
@@ -80,7 +94,11 @@ void main() {
     });
 
     test('فاتورة مسدّدة لا تضيف المتبقي', () {
-      final doc = _inv(number: 'FTR-201', net: 100, paid: 115); // grandTotal = 115
+      final doc = _inv(
+        number: 'FTR-201',
+        net: 100,
+        paid: 115,
+      ); // grandTotal = 115
       final msg = PaymentQrService.paymentShareMessage(doc);
       expect(msg, isNot(contains('المتبقي')));
     });

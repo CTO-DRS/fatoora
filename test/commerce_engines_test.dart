@@ -175,20 +175,24 @@ void main() {
         clientName: 'عميل الاختبار',
         vatRate: 15,
       );
-      q.items.add(InvoiceItem(
-        id: 'a1',
-        type: 'سكر',
-        quantity: 100,
-        unitPrice: 10,
-        unit: 'كيلو',
-      ));
-      q.items.add(InvoiceItem(
-        id: 'a2',
-        type: 'أرز',
-        quantity: 50,
-        unitPrice: 8,
-        unit: 'كيلو',
-      ));
+      q.items.add(
+        InvoiceItem(
+          id: 'a1',
+          type: 'سكر',
+          quantity: 100,
+          unitPrice: 10,
+          unit: 'كيلو',
+        ),
+      );
+      q.items.add(
+        InvoiceItem(
+          id: 'a2',
+          type: 'أرز',
+          quantity: 50,
+          unitPrice: 8,
+          unit: 'كيلو',
+        ),
+      );
       return q;
     }
 

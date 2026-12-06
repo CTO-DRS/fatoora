@@ -169,9 +169,7 @@ void main() {
     test('allSucceeded = true عند نجاح الكل', () async {
       final service = ZatcaBatchReportingService(
         client: ZatcaReportingClient(
-          transport: _MockTransport(
-            responseBody: '{"status":"REPORTED"}',
-          ),
+          transport: _MockTransport(responseBody: '{"status":"REPORTED"}'),
         ),
       );
       final result = await service.reportBatch(
@@ -240,7 +238,10 @@ void main() {
         failureCount: 1,
         summary: 'ملخص',
       );
-      final updated = ZatcaBatchReportingService.updateReportRows(original, result);
+      final updated = ZatcaBatchReportingService.updateReportRows(
+        original,
+        result,
+      );
       expect(updated[0].status, ZatcaInvoiceStatus.reported);
       expect(updated[1].status, ZatcaInvoiceStatus.failed);
     });
@@ -268,7 +269,10 @@ void main() {
         failureCount: 0,
         summary: '',
       );
-      final updated = ZatcaBatchReportingService.updateReportRows(original, result);
+      final updated = ZatcaBatchReportingService.updateReportRows(
+        original,
+        result,
+      );
       expect(updated[0].status, ZatcaInvoiceStatus.stampedLocal);
     });
   });

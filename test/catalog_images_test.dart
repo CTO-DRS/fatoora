@@ -13,10 +13,7 @@ const String _now = '2026-12-01T12:00:00.000';
 void main() {
   group('CatalogItemRecord — حقول الصورة والتصنيف', () {
     test('القيم الافتراضية فارغة عند إنشاء صنف بلا صورة/تصنيف', () {
-      final rec = CatalogItemRecord(
-        key: 't:منتج',
-        name: 'منتج جديد',
-      );
+      final rec = CatalogItemRecord(key: 't:منتج', name: 'منتج جديد');
       expect(rec.imagePath, '');
       expect(rec.category, '');
     });
@@ -213,7 +210,9 @@ void main() {
           category: 'مجوهرات',
         ),
       ];
-      final summaries = RegistryEngine.catalogSummaries([doc], records: records);
+      final summaries = RegistryEngine.catalogSummaries([
+        doc,
+      ], records: records);
       final ring = summaries.firstWhere((s) => s.name == 'خاتم ذهب');
       expect(ring.imagePath, 'prod_ring.jpg');
       expect(ring.category, 'مجوهرات');

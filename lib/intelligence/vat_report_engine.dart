@@ -40,7 +40,11 @@ class VatRow {
 
 /// تقرير ضريبة القيمة المضافة لفترة.
 class VatReport {
-  const VatReport({required this.range, required this.rows, required this.generatedAt});
+  const VatReport({
+    required this.range,
+    required this.rows,
+    required this.generatedAt,
+  });
 
   final PeriodRange range;
   final List<VatRow> rows;

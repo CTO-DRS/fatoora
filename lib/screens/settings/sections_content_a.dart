@@ -68,7 +68,11 @@ extension _SettingsContentA on _SettingsScreenState {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Icon(Icons.assessment_rounded, color: const Color(0xFF0F766E), size: 22),
+                  Icon(
+                    Icons.assessment_rounded,
+                    color: const Color(0xFF0F766E),
+                    size: 22,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -76,7 +80,10 @@ extension _SettingsContentA on _SettingsScreenState {
                       children: [
                         const Text(
                           'تقرير الفواتير المختومة',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                         Text(
                           'ملخص ضريبي + تفاصيل كل فاتورة + تصدير XML/CSV.',
@@ -127,15 +134,22 @@ extension _SettingsContentA on _SettingsScreenState {
                   side: const BorderSide(color: Color(0x3312B886)),
                 ),
                 child: ListTile(
-                  leading: const Icon(Icons.storefront_rounded,
-                      color: Color(0xFF0F766E)),
-                  title: const Text('المتاجر المتعددة',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  leading: const Icon(
+                    Icons.storefront_rounded,
+                    color: Color(0xFF0F766E),
+                  ),
+                  title: const Text(
+                    'المتاجر المتعددة',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   subtitle: const Text(
-                      'كل متجر بهويته وبياناته المنفصلة — بدّل بين متاجرك',
-                      style: TextStyle(fontSize: 11)),
-                  trailing: const Icon(Icons.chevron_right_rounded,
-                      color: Color(0xFF0F766E)),
+                    'كل متجر بهويته وبياناته المنفصلة — بدّل بين متاجرك',
+                    style: TextStyle(fontSize: 11),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF0F766E),
+                  ),
                   onTap: () => showStoreSwitcherSheet(context),
                 ),
               ),
@@ -263,9 +277,7 @@ extension _SettingsContentA on _SettingsScreenState {
                                   onPressed: _pickBrandLogo,
                                   icon: const Icon(Icons.upload_file_rounded),
                                   label: Text(
-                                    logoBytes == null
-                                        ? 'اختيار شعار'
-                                        : 'تغيير',
+                                    logoBytes == null ? 'اختيار شعار' : 'تغيير',
                                   ),
                                 ),
                                 if (logoBytes != null)
@@ -301,9 +313,8 @@ extension _SettingsContentA on _SettingsScreenState {
                 onTap: () => showCurrencyPicker(
                   context,
                   current: context.read<SettingsProvider>().defaultCurrency,
-                  onSelected: (v) => context
-                      .read<SettingsProvider>()
-                      .updateDefaultCurrency(v),
+                  onSelected: (v) =>
+                      context.read<SettingsProvider>().updateDefaultCurrency(v),
                 ),
                 child: Consumer<SettingsProvider>(
                   builder: (context, settings, _) {

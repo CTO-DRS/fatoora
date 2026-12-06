@@ -130,7 +130,10 @@ void main() {
         );
         expect(card.bytes.length, greaterThan(1000), reason: t.id);
         expect(card.width, ProductCardComposer.defaultWidth);
-        expect(card.height, ProductCardComposer.defaultHeight + BrandBand.bandHeight);
+        expect(
+          card.height,
+          ProductCardComposer.defaultHeight + BrandBand.bandHeight,
+        );
         // ختم PNG.
         expect(card.bytes[0], 0x89);
         expect(card.bytes[1], 0x50);

@@ -18,7 +18,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-
 /// مجلد صور المنتجات داخل مفتاح المرفقات.
 const String kAttachmentProductImages = 'product_images';
 
@@ -38,8 +37,7 @@ final RegExp _safeBaseName = RegExp(r'^[A-Za-z0-9._\-]{1,120}$');
 typedef AttachmentReader = Future<List<int>?> Function(String key);
 
 /// كاتب ملف مرفق قابل للحقن.
-typedef AttachmentWriter =
-    Future<void> Function(String key, List<int> bytes);
+typedef AttachmentWriter = Future<void> Function(String key, List<int> bytes);
 
 /// نتيجة الجمع: مفتاح → base64، وقائمة ما تُرك (تشخيص بلا كذب).
 class AttachmentBundle {
@@ -120,11 +118,7 @@ class BackupAttachmentsCollector {
       files[key] = base64Encode(bytes);
       total += bytes.length;
     }
-    return AttachmentBundle(
-      files: files,
-      skipped: skipped,
-      totalBytes: total,
-    );
+    return AttachmentBundle(files: files, skipped: skipped, totalBytes: total);
   }
 
   /// صلاحية المفتاح: مجلد معروف + اسم أساسي آمن بلا اجتياز مسارات.
@@ -148,9 +142,7 @@ class BackupAttachmentsCollector {
     try {
       final parts = key.split('/');
       final base = await _appBaseDir();
-      final file = File(
-        p.join(base.path, parts[0], parts[1]),
-      );
+      final file = File(p.join(base.path, parts[0], parts[1]));
       if (!await file.exists()) return null;
       return await file.readAsBytes();
     } catch (_) {

@@ -114,7 +114,11 @@ void main() {
       );
       final id = await db.insert('catalog_items', rec.toMap(nowIso: _now));
 
-      final row = await db.query('catalog_items', where: 'id = ?', whereArgs: [id]);
+      final row = await db.query(
+        'catalog_items',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
       expect(row, hasLength(1));
       expect(row.first['model_number'], 'RUN-2026-A');
 
@@ -133,8 +137,9 @@ void main() {
       await migrateToV17(db, nowIso: _now);
 
       final rows = await db.rawQuery('PRAGMA table_info(catalog_items)');
-      final modelCols =
-          rows.where((r) => '${r['name']}' == 'model_number').toList();
+      final modelCols = rows
+          .where((r) => '${r['name']}' == 'model_number')
+          .toList();
       expect(modelCols, hasLength(1), reason: 'عمود رقم الموديل لا يتكرر');
 
       await db.close();
@@ -168,8 +173,11 @@ void main() {
         whereArgs: [insertId],
       );
 
-      final row =
-          await db.query('catalog_items', where: 'id = ?', whereArgs: [insertId]);
+      final row = await db.query(
+        'catalog_items',
+        where: 'id = ?',
+        whereArgs: [insertId],
+      );
       expect(row.first['model_number'], 'LJ-2026-7');
       // البيانات الأصلية محفوظة.
       expect('${row.first['name']}', 'جاكيت جلد');

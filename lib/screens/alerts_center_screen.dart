@@ -207,8 +207,9 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
   }
 
   Future<void> _openDetails() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const AlertsCenterScreen()));
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const AlertsCenterScreen()));
     if (mounted) _reload();
   }
 
@@ -259,14 +260,16 @@ class _AlertsCenterCardState extends State<AlertsCenterCard> {
                   children: [
                     Text(
                       'مركز التنبيهات الذكية',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: accent),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: accent),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -450,14 +453,16 @@ class _AlertTile extends StatelessWidget {
                     children: [
                       Text(
                         alert.title,
-                        style: Theme.of(context).textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         '${categoryLabel(alert.category)}'
                         '${alert.count > 1 ? ' • ${alert.count} عنصر' : ''}',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: color),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: color),
                       ),
                     ],
                   ),
@@ -467,8 +472,9 @@ class _AlertTile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               alert.body,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(height: 1.5),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(height: 1.5),
             ),
             if (alert.actionLabel != null) ...[
               const SizedBox(height: 10),

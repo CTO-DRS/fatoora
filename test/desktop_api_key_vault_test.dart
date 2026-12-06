@@ -73,10 +73,13 @@ void main() {
       final dir = _freshDir();
       final v = _vault(dir);
       await expectLater(
-        v.writeKey(AiProviderKind.gemini, 'ok').then(
-          (_) => DesktopEncryptedSecretStore(directory: () async => dir)
-              .write('telegram', 'leak'),
-        ),
+        v
+            .writeKey(AiProviderKind.gemini, 'ok')
+            .then(
+              (_) => DesktopEncryptedSecretStore(
+                directory: () async => dir,
+              ).write('telegram', 'leak'),
+            ),
         throwsA(isA<ArgumentError>()),
       );
       dir.deleteSync(recursive: true);
@@ -179,9 +182,11 @@ void main() {
   });
 
   test('القائمة البيضاء مطابقة لقائمة قناة Kotlin', () {
-    expect(
-      kDesktopSecretVaultWhitelist,
-      {'gemini', 'openrouter', 'zatca', 'zatca_csid'},
-    );
+    expect(kDesktopSecretVaultWhitelist, {
+      'gemini',
+      'openrouter',
+      'zatca',
+      'zatca_csid',
+    });
   });
 }

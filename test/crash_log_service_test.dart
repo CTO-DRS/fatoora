@@ -76,25 +76,28 @@ void main() {
       expect(await service.load(), isEmpty);
     });
 
-    test('عطلان في اللحظة نفسها يعطيان معرفين مختلفين عبر العدّاد الداخلي', () async {
-      final storage = _MemoryCrashLogPersistence();
-      final service = CrashLogService(storage);
-      final at = DateTime(2026, 7, 7, 15);
-      await service.record(
-        source: CrashSource.flutterError,
-        error: 'عطل واجهة متزامن',
-        now: at,
-      );
-      await service.record(
-        source: CrashSource.platformError,
-        error: 'عطل غير معالج متزامن',
-        now: at,
-      );
-      final loaded = await service.load();
-      expect(loaded.length, 2);
-      expect(loaded.first.id == loaded.last.id, isFalse);
-      expect(loaded.first.title, contains('عطل غير معالج متزامن'));
-    });
+    test(
+      'عطلان في اللحظة نفسها يعطيان معرفين مختلفين عبر العدّاد الداخلي',
+      () async {
+        final storage = _MemoryCrashLogPersistence();
+        final service = CrashLogService(storage);
+        final at = DateTime(2026, 7, 7, 15);
+        await service.record(
+          source: CrashSource.flutterError,
+          error: 'عطل واجهة متزامن',
+          now: at,
+        );
+        await service.record(
+          source: CrashSource.platformError,
+          error: 'عطل غير معالج متزامن',
+          now: at,
+        );
+        final loaded = await service.load();
+        expect(loaded.length, 2);
+        expect(loaded.first.id == loaded.last.id, isFalse);
+        expect(loaded.first.title, contains('عطل غير معالج متزامن'));
+      },
+    );
 
     test('reportText يبني تقريراً شاملاً من المخزون الحالي', () async {
       final storage = _MemoryCrashLogPersistence();

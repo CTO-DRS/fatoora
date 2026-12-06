@@ -49,10 +49,10 @@ class ExtendedAccessibilitySettings {
   /// الإعدادات الافتراضية.
   static const ExtendedAccessibilitySettings defaults =
       ExtendedAccessibilitySettings(
-    base: AccessibilitySettings.defaults,
-    colorMotion: true,
-    iconStyle: IconStyle.outlined,
-  );
+        base: AccessibilitySettings.defaults,
+        colorMotion: true,
+        iconStyle: IconStyle.outlined,
+      );
 
   /// هل الحركة اللونية مفعّلة؟
   bool get hasColorMotion => colorMotion;

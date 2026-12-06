@@ -3,9 +3,11 @@ import 'package:fatoora/models/invoice.dart';
 import 'package:fatoora/models/invoice_item.dart';
 import 'package:fatoora/utils/weekly_summary.dart';
 
-InvoiceDoc d(String date, String item, double price, double paid) => InvoiceDoc(
-  docNumber: 'X', dateIso: date, currency: 'SAR', paidAmount: paid,
-)..items.add(InvoiceItem(id: item + date, type: item, quantity: 1, unitPrice: price));
+InvoiceDoc d(String date, String item, double price, double paid) =>
+    InvoiceDoc(docNumber: 'X', dateIso: date, currency: 'SAR', paidAmount: paid)
+      ..items.add(
+        InvoiceItem(id: item + date, type: item, quantity: 1, unitPrice: price),
+      );
 
 void main() {
   final now = DateTime(2026, 12, 7, 12);

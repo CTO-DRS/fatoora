@@ -56,11 +56,8 @@ class AppLockService {
   /// للحقن (الافتراض 210,000 وفق معيار 2024+) ويُرمَّز في التجزئة المخزّنة
   /// فيتحقق الـPIN بنفس التكرارات المُستخدمة عند التجزئة. الاختبارات
   /// تستخدم تكراراً منخفضاً (مثل 1000) فلا تتجاوز 100 ثانية.
-  static Pbkdf2 _kdfFor(int iterations) => Pbkdf2(
-        macAlgorithm: Hmac.sha256(),
-        iterations: iterations,
-        bits: 256,
-      );
+  static Pbkdf2 _kdfFor(int iterations) =>
+      Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256);
 
   /// بادئة صيغة PBKDF2 الحديثة لتمييزها عن الصيغة القديمة. التكرارات
   /// تُرمَّز في التجزئة: `pbkdf2$<iterations>$<saltHex32>$<hashHex64>`.
@@ -95,10 +92,9 @@ class AppLockService {
         List<int>.generate(_saltLen, (_) => rnd.nextInt(256)),
       );
     }
-    final key = await _kdfFor(iterations).deriveKeyFromPassword(
-      password: pin,
-      nonce: salt,
-    );
+    final key = await _kdfFor(
+      iterations,
+    ).deriveKeyFromPassword(password: pin, nonce: salt);
     final hashBytes = await key.extractBytes();
     return '$_pbkdf2Prefix$iterations\$${_toHex(salt)}\$${_toHex(hashBytes)}';
   }
@@ -117,10 +113,9 @@ class AppLockService {
       final expected = _tryHexToBytes(parts[2]);
       if (salt == null || expected == null) return false;
       try {
-        final key = await _kdfFor(iterations).deriveKeyFromPassword(
-          password: pin,
-          nonce: salt,
-        );
+        final key = await _kdfFor(
+          iterations,
+        ).deriveKeyFromPassword(password: pin, nonce: salt);
         final got = await key.extractBytes();
         return _constantTimeEquals(got, expected);
       } catch (_) {

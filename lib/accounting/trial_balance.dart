@@ -73,8 +73,7 @@ class TrialBalanceTotals {
   final int rowsCount;
 
   /// هل الميزان متوازن؟ (فرق ≤ نصف سنت).
-  bool get isBalanced =>
-      (debitTotal - creditTotal).abs() <= _kBalanceEpsilon;
+  bool get isBalanced => (debitTotal - creditTotal).abs() <= _kBalanceEpsilon;
 
   /// الفرق بين الطرفين (0 عند التوازن).
   double get difference => debitTotal - creditTotal;

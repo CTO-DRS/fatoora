@@ -168,7 +168,7 @@ class PaymentAllocationEngine {
       warnings.add(
         futureDocs > 0
             ? 'كل المستندات المفتوحة بعملة الدفعة بتاريخ لاحق لتاريخ '
-                'الدفعة (عددها: $futureDocs) — لا توزيع عليها.'
+                  'الدفعة (عددها: $futureDocs) — لا توزيع عليها.'
             : 'لا توجد مستندات مرشحة بعملة الدفعة.',
       );
       return PaymentAllocationPlan(
@@ -202,7 +202,8 @@ class PaymentAllocationEngine {
 
     // 5) الترتيب الحتمي: الأقدم أولاً (FIFO وفق اصطلاح المحاسبة)،
     //    وعند تساوي التاريخ برقم المستند تصاعدياً.
-    final ordered = [...pool]..sort((a, b) {
+    final ordered = [...pool]
+      ..sort((a, b) {
         final byDate = normalizeArabic(
           a.dateIso,
         ).compareTo(normalizeArabic(b.dateIso));

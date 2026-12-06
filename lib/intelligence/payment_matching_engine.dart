@@ -233,7 +233,7 @@ class PaymentMatchingEngine {
       warnings.add(
         futureDocs > 0
             ? 'كل المستندات المفتوحة بعملة الدفعة بتاريخ لاحق لتاريخ '
-                'الدفعة (عددها: $futureDocs) — لا تُرشّح تلقائياً.'
+                  'الدفعة (عددها: $futureDocs) — لا تُرشّح تلقائياً.'
             : 'لا توجد مستندات مرشحة بعملة الدفعة.',
       );
       return PaymentMatchingReport(

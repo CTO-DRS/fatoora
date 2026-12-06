@@ -449,9 +449,7 @@ class BackupService {
       'cost': null,
     },
     // purchases — أعمدة أُضيفت في v8.
-    'purchases': {
-      'doc_number': '',
-    },
+    'purchases': {'doc_number': ''},
     // catalog_items — أعمدة أُضيفت في v7 و v8 و v15 و v16 و v17.
     'catalog_items': {
       'min_stock': 0.0,
@@ -476,14 +474,9 @@ class BackupService {
       'default_vat': 0.0,
     },
     // expenses — عمود أُضيف في v14.
-    'expenses': {
-      'cost_center_id': null,
-    },
+    'expenses': {'cost_center_id': null},
     // journal — أعمدة أُضيفت في v9.
-    'journal': {
-      'entry_group': '',
-      'cost_center_id': null,
-    },
+    'journal': {'entry_group': '', 'cost_center_id': null},
   };
 
   /// تعبئة الأعمدة المفقودة في صفوف جدول ما بقيمها الافتراضية التراثية.
@@ -550,9 +543,7 @@ class BackupService {
     if (rawTableMap.keys.any(
       (key) => !DbHelper.backupTableNames.contains(key),
     )) {
-      throw const FormatException(
-        'النسخة تحتوي جداول أعمال غير معروفة.',
-      );
+      throw const FormatException('النسخة تحتوي جداول أعمال غير معروفة.');
     }
     // الجداول الأساسية (أقدم من إصدار النسخة) يجب أن تكون كلها موجودة؛
     // يُسمح بغياب الجداول التي أُضيفت بعد `dbVersion` فقط.

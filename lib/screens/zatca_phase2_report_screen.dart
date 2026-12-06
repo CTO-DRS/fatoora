@@ -56,22 +56,29 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
       if (doc.isDraft || doc.docStatus == DocStatus.cancelled) continue;
       // فلترة زمنية: من inclusive، إلى inclusive (نهاية اليوم).
       if (doc.date.isBefore(_fromDate)) continue;
-      if (doc.date.isAfter(DateTime(_toDate.year, _toDate.month, _toDate.day, 23, 59, 59))) continue;
+      if (doc.date.isAfter(
+        DateTime(_toDate.year, _toDate.month, _toDate.day, 23, 59, 59),
+      ))
+        continue;
       // إصلاح المرحلة 0: التقرير والإبلاغ للفواتير الموقّعة فقط — الفاتورة
       // بلا ختم محلي (QR + UUID) لا تدخل التقرير أصلاً، والمختومة منها تُعرض
       // بحالتها الفعلية (مختومة محلياً أو مُبلّغة للبوابة).
       if (!doc.isZatcaStamped) continue;
-      rows.add(ZatcaPhase2ReportEngine.buildRow(
-        doc,
-        status: doc.isZatcaReported
-            ? ZatcaInvoiceStatus.reported
-            : ZatcaInvoiceStatus.stampedLocal,
-        invoiceHash: doc.zatcaHash,
-        qr: doc.zatcaQr,
-      ));
+      rows.add(
+        ZatcaPhase2ReportEngine.buildRow(
+          doc,
+          status: doc.isZatcaReported
+              ? ZatcaInvoiceStatus.reported
+              : ZatcaInvoiceStatus.stampedLocal,
+          invoiceHash: doc.zatcaHash,
+          qr: doc.zatcaQr,
+        ),
+      );
     }
     final report = ZatcaPhase2ReportEngine.build(
-      sellerName: settings.org.name.isEmpty ? 'متجر بدون اسم' : settings.org.name,
+      sellerName: settings.org.name.isEmpty
+          ? 'متجر بدون اسم'
+          : settings.org.name,
       sellerVat: settings.org.vatNumber,
       fromDate: _fromDate.toIso8601String().substring(0, 10),
       toDate: _toDate.toIso8601String().substring(0, 10),
@@ -95,9 +102,9 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
     // النسخ عبر الحارس مع مسح تلقائي بعد المهلة.
     await ClipboardGuard.instance.copySensitive(text);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم نسخ $label')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('تم نسخ $label')));
   }
 
   Future<void> _shareText(String text, String filename) async {
@@ -105,9 +112,9 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
       await Share.share(text, subject: filename);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر المشاركة')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر المشاركة')));
     }
   }
 
@@ -174,13 +181,21 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
                   obscureText: true,
                 ),
                 const SizedBox(height: 10),
-                const Text('البيئة:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                const Text(
+                  'البيئة:',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
                 for (final e in ZatcaEnvironment.values)
                   RadioListTile<ZatcaEnvironment>(
                     value: e,
                     groupValue: env,
-                    onChanged: (v) => setDialogState(() => env = v ?? ZatcaEnvironment.simulation),
-                    title: Text(e.arabicName, style: const TextStyle(fontSize: 12)),
+                    onChanged: (v) => setDialogState(
+                      () => env = v ?? ZatcaEnvironment.simulation,
+                    ),
+                    title: Text(
+                      e.arabicName,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     activeColor: _kTeal,
@@ -209,7 +224,8 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
                     },
               icon: _reporting
                   ? const SizedBox(
-                      width: 18, height: 18,
+                      width: 18,
+                      height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.cloud_upload_rounded, size: 18),
@@ -238,9 +254,11 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
       final inputs = collected.inputs;
 
       if (inputs.isEmpty) {
-        _toast(collected.unsigned.isEmpty
-            ? 'لا فواتير موقّعة للإبلاغ'
-            : 'لا يمكن الإبلاغ — الفواتير غير موقّعة بعد (الختم المحلي أولاً)');
+        _toast(
+          collected.unsigned.isEmpty
+              ? 'لا فواتير موقّعة للإبلاغ'
+              : 'لا يمكن الإبلاغ — الفواتير غير موقّعة بعد (الختم المحلي أولاً)',
+        );
         return;
       }
       if (collected.unsigned.isNotEmpty) {
@@ -281,9 +299,7 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('تعذر الإبلاغ: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('تعذر الإبلاغ: $e')));
     } finally {
       if (mounted) setState(() => _reporting = false);
     }
@@ -296,11 +312,9 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
   /// التوقيع الثلاثة تُتخطى ويُسجَّل رقمها في [unsigned] بدل إرسال بيانات
   /// وهمية إلى البوابة.
   ({List<ZatcaBatchReportInput> inputs, List<String> unsigned})
-      _collectSignedInputs(Iterable<ZatcaReportRow> rows) {
+  _collectSignedInputs(Iterable<ZatcaReportRow> rows) {
     final docs = context.read<InvoicesProvider>().allInvoices;
-    final byNumber = <String, InvoiceDoc>{
-      for (final d in docs) d.docNumber: d,
-    };
+    final byNumber = <String, InvoiceDoc>{for (final d in docs) d.docNumber: d};
     final inputs = <ZatcaBatchReportInput>[];
     final unsigned = <String>[];
     for (final r in rows) {
@@ -312,12 +326,14 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
         unsigned.add(r.docNumber);
         continue;
       }
-      inputs.add(ZatcaBatchReportInput(
-        docNumber: r.docNumber,
-        uuid: uuid,
-        xml: xml,
-        invoiceHashB64: hash,
-      ));
+      inputs.add(
+        ZatcaBatchReportInput(
+          docNumber: r.docNumber,
+          uuid: uuid,
+          xml: xml,
+          invoiceHashB64: hash,
+        ),
+      );
     }
     return (inputs: inputs, unsigned: unsigned);
   }
@@ -368,7 +384,10 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
           // زر الإبلاغ الدفعي (بند 14) — الفواتير الموقّعة فقط.
           IconButton(
             tooltip: 'إبلاغ ZATCA',
-            icon: const Icon(Icons.cloud_upload_rounded, color: Color(0xFF0F766E)),
+            icon: const Icon(
+              Icons.cloud_upload_rounded,
+              color: Color(0xFF0F766E),
+            ),
             onPressed: () => _showReportingDialog(report),
           ),
           // إصلاح المرحلة 0: زر الخلص (Clearance) معطّل — خدمة الخلص الحالية
@@ -411,7 +430,10 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
               const PopupMenuItem(value: 'pdf', child: Text('تصدير PDF')),
               const PopupMenuItem(value: 'xml', child: Text('نسخ XML')),
               const PopupMenuItem(value: 'csv', child: Text('مشاركة CSV')),
-              const PopupMenuItem(value: 'text', child: Text('نسخ التقرير النصي')),
+              const PopupMenuItem(
+                value: 'text',
+                child: Text('نسخ التقرير النصي'),
+              ),
             ],
           ),
         ],
@@ -451,7 +473,10 @@ class _ZatcaPhase2ReportScreenState extends State<ZatcaPhase2ReportScreen> {
           const SizedBox(height: 10),
           _SummaryCard(report: report),
           const SizedBox(height: 14),
-          const SectionHeader(title: 'الفواتير', icon: Icons.receipt_long_rounded),
+          const SectionHeader(
+            title: 'الفواتير',
+            icon: Icons.receipt_long_rounded,
+          ),
           const SizedBox(height: 10),
           if (report.rows.isEmpty)
             _EmptyCard(message: 'لا توجد فواتير مختومة في هذه الفترة.')
@@ -719,9 +744,13 @@ class _StatTile extends StatelessWidget {
         margin: const EdgeInsetsDirectional.only(end: 6),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: emphasized ? _kMint.withValues(alpha: 0.1) : scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+          color: emphasized
+              ? _kMint.withValues(alpha: 0.1)
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(8),
-          border: emphasized ? Border.all(color: _kMint.withValues(alpha: 0.4)) : null,
+          border: emphasized
+              ? Border.all(color: _kMint.withValues(alpha: 0.4))
+              : null,
         ),
         child: Column(
           children: [
@@ -882,7 +911,11 @@ class _EmptyCard extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(Icons.inbox_rounded, size: 48, color: scheme.onSurfaceVariant.withValues(alpha: 0.4)),
+            Icon(
+              Icons.inbox_rounded,
+              size: 48,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+            ),
             const SizedBox(height: 12),
             Text(
               message,

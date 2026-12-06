@@ -71,7 +71,12 @@ class ExtraReportsPdfService {
         header: (ctx) => _pageHeader(ctx, regular, bold, org, options),
         footer: (ctx) => _pageFooter(ctx, regular),
         build: (ctx) => [
-          _titleBlock('تقرير التدفق النقدي المتوقع', 'توقعات تحصيل 4 أسابيع قادمة', regular, bold),
+          _titleBlock(
+            'تقرير التدفق النقدي المتوقع',
+            'توقعات تحصيل 4 أسابيع قادمة',
+            regular,
+            bold,
+          ),
           pw.SizedBox(height: 12),
           if (forecast.weeks.isEmpty)
             _noDataBlock(regular, bold, 'لا توجد مستحقات لتوقع التحصيل.')
@@ -150,15 +155,26 @@ class ExtraReportsPdfService {
     pw.Font bold,
   ) {
     final rows = <pw.TableRow>[
-      _tableRow(['العملة', 'المبلغ المتوقع', 'عدد المستندات'], regular, _greyText, isHeader: true),
+      _tableRow(
+        ['العملة', 'المبلغ المتوقع', 'عدد المستندات'],
+        regular,
+        _greyText,
+        isHeader: true,
+      ),
     ];
     week.expectedByCurrency.forEach((currency, amount) {
       final count = week.docsByCurrency[currency] ?? 0;
-      rows.add(_tableRow(
-        [currency.isEmpty ? 'غير محددة' : currency, fmtMoney(amount), '$count'],
-        regular,
-        _dark,
-      ));
+      rows.add(
+        _tableRow(
+          [
+            currency.isEmpty ? 'غير محددة' : currency,
+            fmtMoney(amount),
+            '$count',
+          ],
+          regular,
+          _dark,
+        ),
+      );
     });
 
     return _rtl(
@@ -234,16 +250,33 @@ class ExtraReportsPdfService {
         header: (ctx) => _pageHeader(ctx, regular, bold, org, options),
         footer: (ctx) => _pageFooter(ctx, regular),
         build: (ctx) => [
-          _titleBlock('الميزانية العمومية', 'العملة: ${bs.currency.isEmpty ? "غير محددة" : bs.currency}', regular, bold),
+          _titleBlock(
+            'الميزانية العمومية',
+            'العملة: ${bs.currency.isEmpty ? "غير محددة" : bs.currency}',
+            regular,
+            bold,
+          ),
           pw.SizedBox(height: 12),
           if (bs.isEmpty)
             _noDataBlock(regular, bold, 'لا توجد حركات دفتر لعرض الميزانية.')
           else ...[
             _statementSection('الأصول', bs.assetLines, suffix, regular, bold),
             pw.SizedBox(height: 12),
-            _statementSection('الالتزامات', bs.liabilityLines, suffix, regular, bold),
+            _statementSection(
+              'الالتزامات',
+              bs.liabilityLines,
+              suffix,
+              regular,
+              bold,
+            ),
             pw.SizedBox(height: 12),
-            _statementSection('حقوق الملكية', bs.equityLines, suffix, regular, bold),
+            _statementSection(
+              'حقوق الملكية',
+              bs.equityLines,
+              suffix,
+              regular,
+              bold,
+            ),
             pw.SizedBox(height: 12),
             _balanceTotals(bs, suffix, regular, bold),
             if (bs.hasUnclassified) ...[
@@ -279,11 +312,26 @@ class ExtraReportsPdfService {
           children: [
             pw.Row(
               children: [
-                _summaryBox('إجمالي الأصول', '${fmtMoney(bs.totalAssets)}$suffix', regular, bold),
+                _summaryBox(
+                  'إجمالي الأصول',
+                  '${fmtMoney(bs.totalAssets)}$suffix',
+                  regular,
+                  bold,
+                ),
                 pw.SizedBox(width: 6),
-                _summaryBox('الالتزامات', '${fmtMoney(bs.totalLiabilities)}$suffix', regular, bold),
+                _summaryBox(
+                  'الالتزامات',
+                  '${fmtMoney(bs.totalLiabilities)}$suffix',
+                  regular,
+                  bold,
+                ),
                 pw.SizedBox(width: 6),
-                _summaryBox('حقوق الملكية', '${fmtMoney(bs.totalEquity)}$suffix', regular, bold),
+                _summaryBox(
+                  'حقوق الملكية',
+                  '${fmtMoney(bs.totalEquity)}$suffix',
+                  regular,
+                  bold,
+                ),
               ],
             ),
             pw.SizedBox(height: 8),
@@ -335,14 +383,31 @@ class ExtraReportsPdfService {
         header: (ctx) => _pageHeader(ctx, regular, bold, org, options),
         footer: (ctx) => _pageFooter(ctx, regular),
         build: (ctx) => [
-          _titleBlock('قائمة الدخل', 'العملة: ${is_.currency.isEmpty ? "غير محددة" : is_.currency}', regular, bold),
+          _titleBlock(
+            'قائمة الدخل',
+            'العملة: ${is_.currency.isEmpty ? "غير محددة" : is_.currency}',
+            regular,
+            bold,
+          ),
           pw.SizedBox(height: 12),
           if (is_.isEmpty)
             _noDataBlock(regular, bold, 'لا توجد حركات دفتر لعرض قائمة الدخل.')
           else ...[
-            _statementSection('الإيرادات', is_.revenueLines, suffix, regular, bold),
+            _statementSection(
+              'الإيرادات',
+              is_.revenueLines,
+              suffix,
+              regular,
+              bold,
+            ),
             pw.SizedBox(height: 12),
-            _statementSection('المصروفات', is_.expenseLines, suffix, regular, bold),
+            _statementSection(
+              'المصروفات',
+              is_.expenseLines,
+              suffix,
+              regular,
+              bold,
+            ),
             pw.SizedBox(height: 12),
             _incomeSummary(is_, suffix, regular, bold),
             if (is_.hasUnclassified) ...[
@@ -369,16 +434,23 @@ class ExtraReportsPdfService {
         decoration: pw.BoxDecoration(
           color: isProfit ? _mintSoft : _redBg,
           borderRadius: pw.BorderRadius.circular(10),
-          border: pw.Border.all(
-            color: isProfit ? _mint : _redText,
-            width: 0.6,
-          ),
+          border: pw.Border.all(color: isProfit ? _mint : _redText, width: 0.6),
         ),
         child: pw.Row(
           children: [
-            _summaryBox('إجمالي الإيرادات', '${fmtMoney(is_.totalRevenue)}$suffix', regular, bold),
+            _summaryBox(
+              'إجمالي الإيرادات',
+              '${fmtMoney(is_.totalRevenue)}$suffix',
+              regular,
+              bold,
+            ),
             pw.SizedBox(width: 6),
-            _summaryBox('إجمالي المصروفات', '${fmtMoney(is_.totalExpenses)}$suffix', regular, bold),
+            _summaryBox(
+              'إجمالي المصروفات',
+              '${fmtMoney(is_.totalExpenses)}$suffix',
+              regular,
+              bold,
+            ),
             pw.SizedBox(width: 6),
             _summaryBox(
               isProfit ? 'صافي الربح' : 'صافي الخسارة',
@@ -419,22 +491,31 @@ class ExtraReportsPdfService {
       );
     }
     final rows = <pw.TableRow>[
-      _tableRow(['الحساب', 'الوصف', 'المبلغ'], regular, _greyText, isHeader: true),
+      _tableRow(
+        ['الحساب', 'الوصف', 'المبلغ'],
+        regular,
+        _greyText,
+        isHeader: true,
+      ),
     ];
     for (final l in lines) {
-      rows.add(_tableRow(
-        [l.account, l.label, '${fmtMoney(l.signed)}$suffix'],
-        regular,
-        _dark,
-      ));
+      rows.add(
+        _tableRow(
+          [l.account, l.label, '${fmtMoney(l.signed)}$suffix'],
+          regular,
+          _dark,
+        ),
+      );
     }
     final total = lines.fold(0.0, (s, l) => s + l.signed);
-    rows.add(_tableRow(
-      ['المجموع', '', '${fmtMoney(total)}$suffix'],
-      regular,
-      _teal,
-      isHeader: true,
-    ));
+    rows.add(
+      _tableRow(
+        ['المجموع', '', '${fmtMoney(total)}$suffix'],
+        regular,
+        _teal,
+        isHeader: true,
+      ),
+    );
 
     return _rtl(
       pw.Column(
@@ -556,7 +637,11 @@ class ExtraReportsPdfService {
           children: [
             pw.Text(
               label,
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
             pw.SizedBox(height: 2),
             pw.Text(
@@ -593,7 +678,11 @@ class ExtraReportsPdfService {
           if (org.phone.trim().isNotEmpty)
             pw.Text(
               'هاتف: ${org.phone.trim()}',
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
         ],
       );
@@ -619,7 +708,11 @@ class ExtraReportsPdfService {
             pw.SizedBox(width: 8),
             pw.Text(
               'صفحة ${ctx.pageNumber} من ${ctx.pagesCount}',
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
           ],
         ),
@@ -641,7 +734,11 @@ class ExtraReportsPdfService {
             pdfSignature(font: regular, fontSize: 7.5, color: _greyText),
             pw.Text(
               DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
           ],
         ),
@@ -679,7 +776,9 @@ class ExtraReportsPdfService {
                 font: font,
                 fontSize: isHeader ? 7.5 : 8,
                 color: color,
-                fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+                fontWeight: isHeader
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
               ),
               textDirection: pw.TextDirection.rtl,
               textAlign: pw.TextAlign.center,

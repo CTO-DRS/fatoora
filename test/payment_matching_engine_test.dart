@@ -17,17 +17,16 @@ OpenDocCandidate doc(
   String date = '2026-11-01T00:00:00.000',
   String type = 'فاتورة',
   String ref = '',
-}) =>
-    OpenDocCandidate(
-      id: id,
-      docNumber: number,
-      docTypeLabel: type,
-      clientName: client,
-      currency: currency,
-      remaining: remaining,
-      dateIso: date,
-      refNumber: ref,
-    );
+}) => OpenDocCandidate(
+  id: id,
+  docNumber: number,
+  docTypeLabel: type,
+  clientName: client,
+  currency: currency,
+  remaining: remaining,
+  dateIso: date,
+  refNumber: ref,
+);
 
 IncomingPaymentProbe probe(
   double amount, {
@@ -35,19 +34,18 @@ IncomingPaymentProbe probe(
   String date = '2026-11-20T00:00:00.000',
   String note = '',
 }) => IncomingPaymentProbe(
-      amount: amount,
-      currency: currency,
-      dateIso: date,
-      note: note,
-    );
+  amount: amount,
+  currency: currency,
+  dateIso: date,
+  note: note,
+);
 
 void main() {
   group('المطابقة التامة', () {
     test('المبلغ المساوي للمتبقي يتصدر بثقة عالية', () {
-      final r = PaymentMatchingEngine.match(
-        probe(1150),
-        [doc(1, 'FTR-0001', 'شركة النور', 1150)],
-      );
+      final r = PaymentMatchingEngine.match(probe(1150), [
+        doc(1, 'FTR-0001', 'شركة النور', 1150),
+      ]);
       expect(r.suggestions, hasLength(1));
       expect(r.scannedCount, 1);
       expect(r.suggestions.first.confidence, greaterThanOrEqualTo(0.55));
@@ -64,18 +62,27 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(500, note: 'تحويل بنكي عن فاتورة FTR-0007'),
         [
-          doc(2, 'FTR-0001', 'شركة النور', 900,
-              date: '2026-11-05T00:00:00.000'),
-          doc(3, 'FTR-0007', 'مؤسسة الرياض', 800,
-              date: '2026-11-10T00:00:00.000'),
+          doc(
+            2,
+            'FTR-0001',
+            'شركة النور',
+            900,
+            date: '2026-11-05T00:00:00.000',
+          ),
+          doc(
+            3,
+            'FTR-0007',
+            'مؤسسة الرياض',
+            800,
+            date: '2026-11-10T00:00:00.000',
+          ),
         ],
       );
       expect(r.suggestions, hasLength(1));
       expect(r.suggestions.first.doc.docNumber, 'FTR-0007');
       expect(r.suggestions.first.confidence, greaterThanOrEqualTo(0.40));
       expect(
-        r.suggestions.first.reasons
-            .any((x) => x.contains('تذكر رقم المستند')),
+        r.suggestions.first.reasons.any((x) => x.contains('تذكر رقم المستند')),
         isTrue,
       );
     });
@@ -86,10 +93,20 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(300, note: 'عن أحمد العتيبي — دفعة أولى'),
         [
-          doc(4, 'FTR-0002', 'أحمد العتيبي', 1500,
-              date: '2026-11-02T00:00:00.000'),
-          doc(5, 'FTR-0003', 'شركة البحر', 1500,
-              date: '2026-11-03T00:00:00.000'),
+          doc(
+            4,
+            'FTR-0002',
+            'أحمد العتيبي',
+            1500,
+            date: '2026-11-02T00:00:00.000',
+          ),
+          doc(
+            5,
+            'FTR-0003',
+            'شركة البحر',
+            1500,
+            date: '2026-11-03T00:00:00.000',
+          ),
         ],
       );
       expect(r.suggestions.first.doc.clientName, 'أحمد العتيبي');
@@ -105,10 +122,14 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(800, note: 'حوالة من عم — دفعة عن توريد'),
         [
-          doc(10, 'FTR-0011', 'شركة البحر', 800,
-              date: '2026-11-02T00:00:00.000'),
-          doc(11, 'FTR-0010', 'عم', 800,
-              date: '2026-11-02T00:00:00.000'),
+          doc(
+            10,
+            'FTR-0011',
+            'شركة البحر',
+            800,
+            date: '2026-11-02T00:00:00.000',
+          ),
+          doc(11, 'FTR-0010', 'عم', 800, date: '2026-11-02T00:00:00.000'),
         ],
       );
       expect(r.suggestions.first.doc.clientName, 'عم');
@@ -128,18 +149,19 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(900, note: 'عمر حوالة بنكي يوم الخميس'),
         [
-          doc(12, 'FTR-0012', 'عم', 900,
-              date: '2026-11-01T00:00:00.000'),
-          doc(13, 'FTR-0013', 'شركة النور', 900,
-              date: '2026-11-02T00:00:00.000'),
+          doc(12, 'FTR-0012', 'عم', 900, date: '2026-11-01T00:00:00.000'),
+          doc(
+            13,
+            'FTR-0013',
+            'شركة النور',
+            900,
+            date: '2026-11-02T00:00:00.000',
+          ),
         ],
       );
       // «عم» داخل «عمر» ليست كلمة مستقلة — لا تُطابق أبداً.
       for (final s in r.suggestions) {
-        expect(
-          s.reasons.any((x) => x.contains('اسم العميل (عم)')),
-          isFalse,
-        );
+        expect(s.reasons.any((x) => x.contains('اسم العميل (عم)')), isFalse);
       }
     });
 
@@ -174,30 +196,26 @@ void main() {
 
   group('فلتر العملة', () {
     test('لا اقتراحات بعملة مختلفة وتحذير بعددها', () {
-      final r = PaymentMatchingEngine.match(
-        probe(1000, currency: 'ر.س'),
-        [
-          doc(6, 'FTR-0004', 'شركة النور', 1000, currency: 'USD'),
-          doc(7, 'FTR-0005', 'شركة البحر', 1000, currency: 'USD'),
-        ],
-      );
+      final r = PaymentMatchingEngine.match(probe(1000, currency: 'ر.س'), [
+        doc(6, 'FTR-0004', 'شركة النور', 1000, currency: 'USD'),
+        doc(7, 'FTR-0005', 'شركة البحر', 1000, currency: 'USD'),
+      ]);
       expect(r.suggestions, isEmpty);
       expect(
-        r.warnings.any((x) =>
-            x.contains('لا توجد مستندات غير مسددة بعملة الدفعة') &&
-            x.contains('بغيرها: 2')),
+        r.warnings.any(
+          (x) =>
+              x.contains('لا توجد مستندات غير مسددة بعملة الدفعة') &&
+              x.contains('بغيرها: 2'),
+        ),
         isTrue,
       );
     });
 
     test('عملة غير محددة تفحص كل العملات بتحذير', () {
-      final r = PaymentMatchingEngine.match(
-        probe(700, currency: ''),
-        [
-          doc(8, 'FTR-0006', 'شركة النور', 700, currency: 'ر.س'),
-          doc(9, 'INV-001', 'شركة البحر', 700, currency: 'USD'),
-        ],
-      );
+      final r = PaymentMatchingEngine.match(probe(700, currency: ''), [
+        doc(8, 'FTR-0006', 'شركة النور', 700, currency: 'ر.س'),
+        doc(9, 'INV-001', 'شركة البحر', 700, currency: 'USD'),
+      ]);
       expect(r.suggestions, hasLength(2));
       expect(
         r.warnings.any((x) => x.contains('لم تُحدَّد عملة الدفعة')),
@@ -211,10 +229,20 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(600, date: '2026-11-20T00:00:00.000'),
         [
-          doc(10, 'FTR-0008', 'شركة النور', 600,
-              date: '2026-11-25T00:00:00.000'),
-          doc(11, 'FTR-0009', 'شركة البحر', 600,
-              date: '2026-11-01T00:00:00.000'),
+          doc(
+            10,
+            'FTR-0008',
+            'شركة النور',
+            600,
+            date: '2026-11-25T00:00:00.000',
+          ),
+          doc(
+            11,
+            'FTR-0009',
+            'شركة البحر',
+            600,
+            date: '2026-11-01T00:00:00.000',
+          ),
         ],
       );
       expect(r.suggestions, hasLength(1));
@@ -225,14 +253,14 @@ void main() {
 
   group('الدفعات الجزئية والزائدة', () {
     test('الجزئية وحدها دون العتبة مع تحذير التطابق الضعيف', () {
-      final r = PaymentMatchingEngine.match(
-        probe(400),
-        [doc(12, 'FTR-0010', 'شركة النور', 2000)],
-      );
+      final r = PaymentMatchingEngine.match(probe(400), [
+        doc(12, 'FTR-0010', 'شركة النور', 2000),
+      ]);
       expect(r.suggestions, isEmpty);
       expect(
-        r.warnings.any((x) => x.contains('لا يوجد تطابق قوي') &&
-            x.contains('عددها: 1')),
+        r.warnings.any(
+          (x) => x.contains('لا يوجد تطابق قوي') && x.contains('عددها: 1'),
+        ),
         isTrue,
       );
     });
@@ -241,10 +269,20 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(1500, note: 'سداد زائد عن FTR-0012 و FTR-0013'),
         [
-          doc(14, 'FTR-0012', 'شركة النور', 1000,
-              date: '2026-11-02T00:00:00.000'),
-          doc(15, 'FTR-0013', 'شركة البحر', 1000,
-              date: '2026-11-03T00:00:00.000'),
+          doc(
+            14,
+            'FTR-0012',
+            'شركة النور',
+            1000,
+            date: '2026-11-02T00:00:00.000',
+          ),
+          doc(
+            15,
+            'FTR-0013',
+            'شركة البحر',
+            1000,
+            date: '2026-11-03T00:00:00.000',
+          ),
         ],
       );
       expect(r.suggestions, hasLength(2));
@@ -267,17 +305,26 @@ void main() {
       );
       expect(r.suggestions, hasLength(3));
       expect(r.suggestions.first.doc.docNumber, 'FTR-0014');
-      expect(r.suggestions[0].confidence,
-          greaterThanOrEqualTo(r.suggestions[1].confidence));
-      expect(r.suggestions[1].confidence,
-          greaterThanOrEqualTo(r.suggestions[2].confidence));
+      expect(
+        r.suggestions[0].confidence,
+        greaterThanOrEqualTo(r.suggestions[1].confidence),
+      );
+      expect(
+        r.suggestions[1].confidence,
+        greaterThanOrEqualTo(r.suggestions[2].confidence),
+      );
     });
 
     test('الحد الأقصى خمسة اقتراحات والمفحوصة سبعة', () {
       final cands = [
         for (var i = 0; i < 7; i++)
-          doc(20 + i, 'FTR-00${20 + i}', 'عميل $i', 500,
-              date: '2026-11-0${i + 1}T00:00:00.000'),
+          doc(
+            20 + i,
+            'FTR-00${20 + i}',
+            'عميل $i',
+            500,
+            date: '2026-11-0${i + 1}T00:00:00.000',
+          ),
       ];
       final r = PaymentMatchingEngine.match(probe(500, note: 'دفعة'), cands);
       expect(r.suggestions, hasLength(5));
@@ -285,15 +332,22 @@ void main() {
     });
 
     test('التعادل بالثقة يفضّل الأقدم', () {
-      final r = PaymentMatchingEngine.match(
-        probe(1000),
-        [
-          doc(36, 'FTR-0037', 'شركة النور', 1000,
-              date: '2026-11-10T00:00:00.000'),
-          doc(37, 'FTR-0036', 'شركة البحر', 1000,
-              date: '2026-11-01T00:00:00.000'),
-        ],
-      );
+      final r = PaymentMatchingEngine.match(probe(1000), [
+        doc(
+          36,
+          'FTR-0037',
+          'شركة النور',
+          1000,
+          date: '2026-11-10T00:00:00.000',
+        ),
+        doc(
+          37,
+          'FTR-0036',
+          'شركة البحر',
+          1000,
+          date: '2026-11-01T00:00:00.000',
+        ),
+      ]);
       expect(r.suggestions.first.doc.docNumber, 'FTR-0036');
     });
   });
@@ -301,10 +355,9 @@ void main() {
   group('الرفض المبرر', () {
     test('مبلغ غير صالح (صفر/سالب) تحذير بلا اقتراحات', () {
       for (final amount in [0.0, -50.0]) {
-        final r = PaymentMatchingEngine.match(
-          probe(amount),
-          [doc(30, 'FTR-0020', 'شركة النور', 500)],
-        );
+        final r = PaymentMatchingEngine.match(probe(amount), [
+          doc(30, 'FTR-0020', 'شركة النور', 500),
+        ]);
         expect(r.suggestions, isEmpty);
         expect(
           r.warnings.any((x) => x.contains('مبلغ الدفعة غير صالح')),
@@ -323,10 +376,9 @@ void main() {
     });
 
     test('المستند المسدد لا يُرشّح', () {
-      final r = PaymentMatchingEngine.match(
-        probe(300),
-        [doc(32, 'FTR-0022', 'شركة النور', 0)],
-      );
+      final r = PaymentMatchingEngine.match(probe(300), [
+        doc(32, 'FTR-0022', 'شركة النور', 0),
+      ]);
       expect(r.suggestions, isEmpty);
       expect(
         r.warnings.any((x) => x.contains('لا توجد مستندات غير مسددة أصلاً')),
@@ -340,18 +392,27 @@ void main() {
       final r = PaymentMatchingEngine.match(
         probe(200, note: 'رد عن الفاتورة FTR-0030'),
         [
-          doc(33, 'CRN-0002', 'شركة النور', 200,
-              ref: 'FTR-0030',
-              date: '2026-11-05T00:00:00.000',
-              type: 'إشعار دائن'),
-          doc(34, 'FTR-0031', 'شركة البحر', 200,
-              date: '2026-11-06T00:00:00.000'),
+          doc(
+            33,
+            'CRN-0002',
+            'شركة النور',
+            200,
+            ref: 'FTR-0030',
+            date: '2026-11-05T00:00:00.000',
+            type: 'إشعار دائن',
+          ),
+          doc(
+            34,
+            'FTR-0031',
+            'شركة البحر',
+            200,
+            date: '2026-11-06T00:00:00.000',
+          ),
         ],
       );
       expect(r.suggestions.first.doc.docNumber, 'CRN-0002');
       expect(
-        r.suggestions.first.reasons
-            .any((x) => x.contains('الفاتورة الأصلية')),
+        r.suggestions.first.reasons.any((x) => x.contains('الفاتورة الأصلية')),
         isTrue,
       );
     });
@@ -375,8 +436,9 @@ void main() {
       );
       expect(r.suggestions, hasLength(1));
       expect(
-        r.suggestions.first.reasons
-            .any((x) => x.contains('اسم المورد (مؤسسة الصفوة)')),
+        r.suggestions.first.reasons.any(
+          (x) => x.contains('اسم المورد (مؤسسة الصفوة)'),
+        ),
         isTrue,
       );
       expect(
@@ -392,23 +454,21 @@ void main() {
         dateIso: '2026-11-20T00:00:00.000',
         note: 'تحويل عن FTR-0001 شركة النور',
       );
-      final sales = PaymentMatchingEngine.match(
-        p,
-        [doc(41, 'FTR-0001', 'شركة النور', 1150)],
-        side: MatchSide.sales,
-      );
-      final purch = PaymentMatchingEngine.match(
-        p,
-        [doc(41, 'FTR-0001', 'شركة النور', 1150)],
-        side: MatchSide.purchases,
-      );
+      final sales = PaymentMatchingEngine.match(p, [
+        doc(41, 'FTR-0001', 'شركة النور', 1150),
+      ], side: MatchSide.sales);
+      final purch = PaymentMatchingEngine.match(p, [
+        doc(41, 'FTR-0001', 'شركة النور', 1150),
+      ], side: MatchSide.purchases);
       expect(purch.suggestions, hasLength(sales.suggestions.length));
       expect(
         purch.suggestions.first.confidence,
         sales.suggestions.first.confidence,
       );
-      expect(purch.suggestions.first.doc.docNumber,
-          sales.suggestions.first.doc.docNumber);
+      expect(
+        purch.suggestions.first.doc.docNumber,
+        sales.suggestions.first.doc.docNumber,
+      );
     });
 
     test('الافتراضي مبيعات — الصياغة القديمة بلا انحدار', () {
@@ -418,8 +478,9 @@ void main() {
       );
       expect(r.suggestions, hasLength(1));
       expect(
-        r.suggestions.first.reasons
-            .any((x) => x.contains('اسم العميل (شركة النور)')),
+        r.suggestions.first.reasons.any(
+          (x) => x.contains('اسم العميل (شركة النور)'),
+        ),
         isTrue,
       );
     });

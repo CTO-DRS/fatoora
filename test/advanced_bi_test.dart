@@ -19,7 +19,15 @@ InvoiceDoc _inv({
     paidAmount: total,
     items: items.isNotEmpty
         ? items
-        : [InvoiceItem(id: 'i', code: 'D', type: 'صنف', quantity: 1, unitPrice: total)],
+        : [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'صنف',
+              quantity: 1,
+              unitPrice: total,
+            ),
+          ],
     createdAtIso: date,
     updatedAtIso: date,
   );
@@ -33,19 +41,35 @@ void main() {
         docs: docs,
         now: DateTime(2026, 12, 1),
       );
-      expect(alerts.any((a) => a.type == ProactiveAlertType.customerChurn), isTrue);
+      expect(
+        alerts.any((a) => a.type == ProactiveAlertType.customerChurn),
+        isTrue,
+      );
     });
 
     test('يكشف صنف راكد', () {
-      final docs = [_inv(
-        date: '2026-06-01T10:00:00.000',
-        items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)],
-      )];
+      final docs = [
+        _inv(
+          date: '2026-06-01T10:00:00.000',
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
+      ];
       final alerts = ProactiveIntelligenceEngine.build(
         docs: docs,
         now: DateTime(2026, 12, 1),
       );
-      expect(alerts.any((a) => a.type == ProactiveAlertType.unusedProduct), isTrue);
+      expect(
+        alerts.any((a) => a.type == ProactiveAlertType.unusedProduct),
+        isTrue,
+      );
     });
 
     test('لا تنبيهات لبيانات حديثة', () {
@@ -54,15 +78,38 @@ void main() {
         docs: docs,
         now: DateTime(2026, 12, 1),
       );
-      expect(alerts.where((a) => a.type == ProactiveAlertType.customerChurn), isEmpty);
+      expect(
+        alerts.where((a) => a.type == ProactiveAlertType.customerChurn),
+        isEmpty,
+      );
     });
   });
 
   group('ProfitabilityAnalysisEngine', () {
     test('يحلل ربحية الأصناف', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 10, unitPrice: 50)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'شاي', quantity: 5, unitPrice: 30)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 10,
+              unitPrice: 50,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'شاي',
+              quantity: 5,
+              unitPrice: 30,
+            ),
+          ],
+        ),
       ];
       final results = ProfitabilityAnalysisEngine.analyze(docs: docs);
       expect(results.length, 2);
@@ -71,7 +118,17 @@ void main() {
 
     test('هامش سلبي → discontinue', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'خاسر', quantity: 1, unitPrice: 10)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'خاسر',
+              quantity: 1,
+              unitPrice: 10,
+            ),
+          ],
+        ),
       ];
       final results = ProfitabilityAnalysisEngine.analyze(
         docs: docs,
@@ -82,7 +139,17 @@ void main() {
 
     test('هامش صحي → keepPrice', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'مربح', quantity: 5, unitPrice: 100)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'مربح',
+              quantity: 5,
+              unitPrice: 100,
+            ),
+          ],
+        ),
       ];
       final results = ProfitabilityAnalysisEngine.analyze(
         docs: docs,
@@ -93,8 +160,28 @@ void main() {
 
     test('مرتبة بالربح تنازلياً', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'أقل', quantity: 1, unitPrice: 10)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'أعلى', quantity: 10, unitPrice: 100)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'أقل',
+              quantity: 1,
+              unitPrice: 10,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'أعلى',
+              quantity: 10,
+              unitPrice: 100,
+            ),
+          ],
+        ),
       ];
       final results = ProfitabilityAnalysisEngine.analyze(docs: docs);
       expect(results.first.itemName, 'أعلى');
@@ -150,7 +237,17 @@ void main() {
     test('يوصي بأسعار ديناميكية', () {
       final docs = [
         for (var i = 0; i < 25; i++)
-          _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 2, unitPrice: 50)]),
+          _inv(
+            items: [
+              InvoiceItem(
+                id: 'i',
+                code: 'D',
+                type: 'سكر',
+                quantity: 2,
+                unitPrice: 50,
+              ),
+            ],
+          ),
       ];
       final recs = DynamicPricingEngine.recommend(docs: docs);
       expect(recs, isNotEmpty);
@@ -159,18 +256,51 @@ void main() {
 
     test('طلب منخفض → تخفيض', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'نادر', quantity: 1, unitPrice: 100)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'نادر', quantity: 1, unitPrice: 100)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'نادر',
+              quantity: 1,
+              unitPrice: 100,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'نادر',
+              quantity: 1,
+              unitPrice: 100,
+            ),
+          ],
+        ),
       ];
       final recs = DynamicPricingEngine.recommend(docs: docs);
       expect(recs.first.demandLevel, DemandLevel.low);
-      expect(recs.first.recommendedPrice, lessThanOrEqualTo(recs.first.currentPrice));
+      expect(
+        recs.first.recommendedPrice,
+        lessThanOrEqualTo(recs.first.currentPrice),
+      );
     });
 
     test('موسم ذروة + طلب عالٍ → رفع', () {
       final docs = [
         for (var i = 0; i < 25; i++)
-          _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'تمر', quantity: 2, unitPrice: 50)]),
+          _inv(
+            items: [
+              InvoiceItem(
+                id: 'i',
+                code: 'D',
+                type: 'تمر',
+                quantity: 2,
+                unitPrice: 50,
+              ),
+            ],
+          ),
       ];
       final seasonal = {1: 50.0, 6: 80.0, 12: 200.0}; // ديسمبر = ذروة.
       final recs = DynamicPricingEngine.recommend(
@@ -187,7 +317,12 @@ void main() {
     test('يصنّف العملاء لشرائح', () {
       final docs = [
         for (var i = 0; i < 10; i++)
-          _inv(client: 'VIP', date: '2026-11-${(i ~/ 3 + 1).toString().padLeft(2, '0')}T10:00:00.000', total: 1000),
+          _inv(
+            client: 'VIP',
+            date:
+                '2026-11-${(i ~/ 3 + 1).toString().padLeft(2, '0')}T10:00:00.000',
+            total: 1000,
+          ),
         _inv(client: 'غائب', date: '2026-01-01T10:00:00.000', total: 50),
       ];
       final results = RFMAnalysisEngine.analyze(

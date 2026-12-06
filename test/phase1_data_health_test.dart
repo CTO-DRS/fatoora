@@ -131,41 +131,43 @@ void main() {
   });
 
   group('بارامتر البنك في خطط القيود (R12)', () {
-    test('planPurchase يقيد الدفع على البنك عند isBank=true وعلى الصندوق خلاف ذلك',
-        () {
-      final bank = PostingPlans.planPurchase(
-        dateIso: '2026-01-01',
-        currency: 'SAR',
-        sourceId: 1,
-        subtotal: 100,
-        vatAmount: 15,
-        total: 115,
-        paidAmount: 115,
-        isBank: true,
-      );
-      expect(bank.ok, isTrue);
-      expect(bank.entry!.isBalanced, isTrue);
-      final bankCredit = bank.entry!.lines
-          .where((l) => l.credit > 0)
-          .map((l) => l.account);
-      expect(bankCredit, contains('bank'));
-      expect(bankCredit, isNot(contains('cash')));
+    test(
+      'planPurchase يقيد الدفع على البنك عند isBank=true وعلى الصندوق خلاف ذلك',
+      () {
+        final bank = PostingPlans.planPurchase(
+          dateIso: '2026-01-01',
+          currency: 'SAR',
+          sourceId: 1,
+          subtotal: 100,
+          vatAmount: 15,
+          total: 115,
+          paidAmount: 115,
+          isBank: true,
+        );
+        expect(bank.ok, isTrue);
+        expect(bank.entry!.isBalanced, isTrue);
+        final bankCredit = bank.entry!.lines
+            .where((l) => l.credit > 0)
+            .map((l) => l.account);
+        expect(bankCredit, contains('bank'));
+        expect(bankCredit, isNot(contains('cash')));
 
-      final cash = PostingPlans.planPurchase(
-        dateIso: '2026-01-01',
-        currency: 'SAR',
-        sourceId: 2,
-        subtotal: 100,
-        vatAmount: 15,
-        total: 115,
-        paidAmount: 50,
-      );
-      expect(cash.ok, isTrue);
-      expect(
-        cash.entry!.lines.where((l) => l.credit > 0).map((l) => l.account),
-        contains('cash'),
-      );
-    });
+        final cash = PostingPlans.planPurchase(
+          dateIso: '2026-01-01',
+          currency: 'SAR',
+          sourceId: 2,
+          subtotal: 100,
+          vatAmount: 15,
+          total: 115,
+          paidAmount: 50,
+        );
+        expect(cash.ok, isTrue);
+        expect(
+          cash.entry!.lines.where((l) => l.credit > 0).map((l) => l.account),
+          contains('cash'),
+        );
+      },
+    );
 
     test('planCreditNote يرد بنكياً عند isBank=true', () {
       final note = PostingPlans.planCreditNote(
@@ -186,135 +188,139 @@ void main() {
       );
     });
 
-    test('المشتريات البنكية تُخزن عمود is_bank وتُقيَّد على البنك في الدفتر',
-        () async {
-      final db = await freshDb();
-      final purchase = PurchaseDoc(
-        supplierName: 'مورد البنك',
-        dateIso: '2026-01-01',
-        vatRate: 15,
-        paidAmount: 115,
-        isBank: true,
-        lines: [
-          PurchaseLine(itemName: 'صنف', quantity: 1, unitCost: 100),
-        ],
-      );
-      final id = await db.savePurchase(purchase);
-      expect(id, greaterThan(0));
+    test(
+      'المشتريات البنكية تُخزن عمود is_bank وتُقيَّد على البنك في الدفتر',
+      () async {
+        final db = await freshDb();
+        final purchase = PurchaseDoc(
+          supplierName: 'مورد البنك',
+          dateIso: '2026-01-01',
+          vatRate: 15,
+          paidAmount: 115,
+          isBank: true,
+          lines: [PurchaseLine(itemName: 'صنف', quantity: 1, unitCost: 100)],
+        );
+        final id = await db.savePurchase(purchase);
+        expect(id, greaterThan(0));
 
-      final bankLines = await db.getJournal(
-        account: 'bank',
-        sourceType: 'purchase',
-      );
-      expect(bankLines, isNotEmpty);
+        final bankLines = await db.getJournal(
+          account: 'bank',
+          sourceType: 'purchase',
+        );
+        expect(bankLines, isNotEmpty);
 
-      final cashPurchase = PurchaseDoc(
-        supplierName: 'مورد النقد',
-        dateIso: '2026-01-01',
-        vatRate: 15,
-        paidAmount: 57.5,
-        lines: [
-          PurchaseLine(itemName: 'صنف', quantity: 1, unitCost: 50),
-        ],
-      );
-      await db.savePurchase(cashPurchase);
-      final cashLines = await db.getJournal(
-        account: 'cash',
-        sourceType: 'purchase',
-      );
-      expect(cashLines, isNotEmpty);
+        final cashPurchase = PurchaseDoc(
+          supplierName: 'مورد النقد',
+          dateIso: '2026-01-01',
+          vatRate: 15,
+          paidAmount: 57.5,
+          lines: [PurchaseLine(itemName: 'صنف', quantity: 1, unitCost: 50)],
+        );
+        await db.savePurchase(cashPurchase);
+        final cashLines = await db.getJournal(
+          account: 'cash',
+          sourceType: 'purchase',
+        );
+        expect(cashLines, isNotEmpty);
 
-      final loaded = await db.getPurchases();
-      expect(loaded.map((p) => p.isBank), contains(true));
-      expect(loaded.map((p) => p.isBank), contains(false));
-    });
+        final loaded = await db.getPurchases();
+        expect(loaded.map((p) => p.isBank), contains(true));
+        expect(loaded.map((p) => p.isBank), contains(false));
+      },
+    );
   });
 
   group('تفرد أرقام المستندات باستعلام مفهرس (R10)', () {
-    test('يرفض التطابق حتى مع اختلاف الحالة والحواف ويقبل الأنواع المختلفة',
-        () async {
-      final db = await freshDb();
-      await db.saveInvoice(_doc(number: 'FTR-0001', client: 'أ'));
+    test(
+      'يرفض التطابق حتى مع اختلاف الحالة والحواف ويقبل الأنواع المختلفة',
+      () async {
+        final db = await freshDb();
+        await db.saveInvoice(_doc(number: 'FTR-0001', client: 'أ'));
 
-      // تطابق بعد المسافات وحالة الأحرف — مرفوض.
-      await expectLater(
-        db.saveInvoice(_doc(number: '  ftr-0001 ', client: 'ب')),
-        throwsStateError,
-      );
+        // تطابق بعد المسافات وحالة الأحرف — مرفوض.
+        await expectLater(
+          db.saveInvoice(_doc(number: '  ftr-0001 ', client: 'ب')),
+          throwsStateError,
+        );
 
-      // رقم آخر من النوع نفسه — مقبول.
-      final id = await db.saveInvoice(_doc(number: 'FTR-0002', client: 'ج'));
-      expect(id, greaterThan(0));
+        // رقم آخر من النوع نفسه — مقبول.
+        final id = await db.saveInvoice(_doc(number: 'FTR-0002', client: 'ج'));
+        expect(id, greaterThan(0));
 
-      // الرقم نفسه لنوع مستند مختلف — مقبول.
-      final noteId = await db.saveInvoice(
-        _doc(number: 'FTR-0001', type: DocType.creditNote, client: 'د'),
-      );
-      expect(noteId, greaterThan(0));
-    });
+        // الرقم نفسه لنوع مستند مختلف — مقبول.
+        final noteId = await db.saveInvoice(
+          _doc(number: 'FTR-0001', type: DocType.creditNote, client: 'د'),
+        );
+        expect(noteId, greaterThan(0));
+      },
+    );
   });
 
   group('الاستعلامات المجهزة بصفحات (R6)', () {
-    test('الترقيم والفلترة والبحث والمختومة والأعداد — بلا تكرار ولا فقدان',
-        () async {
-      final db = await freshDb();
-      for (var i = 1; i <= 5; i++) {
-        await db.saveInvoice(_doc(number: 'FTR-000$i', client: 'عميل $i'));
-      }
-      await db.saveInvoice(
-        _doc(number: 'JRD-0001', type: DocType.inventory, client: 'جرد'),
-      );
-      await db.saveInvoice(_doc(number: 'FTR-0006', client: 'ختم', stamped: true));
+    test(
+      'الترقيم والفلترة والبحث والمختومة والأعداد — بلا تكرار ولا فقدان',
+      () async {
+        final db = await freshDb();
+        for (var i = 1; i <= 5; i++) {
+          await db.saveInvoice(_doc(number: 'FTR-000$i', client: 'عميل $i'));
+        }
+        await db.saveInvoice(
+          _doc(number: 'JRD-0001', type: DocType.inventory, client: 'جرد'),
+        );
+        await db.saveInvoice(
+          _doc(number: 'FTR-0006', client: 'ختم', stamped: true),
+        );
 
-      expect(await db.countInvoices(), 7);
-      expect(await db.countInvoices(docType: DocType.invoice), 6);
-      expect(await db.countInvoices(stampedOnly: true), 1);
+        expect(await db.countInvoices(), 7);
+        expect(await db.countInvoices(docType: DocType.invoice), 6);
+        expect(await db.countInvoices(stampedOnly: true), 1);
 
-      // صفحات نوع الفاتورة: 2 + 2 + 2 = 6 بلا تكرار.
-      final page1 = await db.getInvoicesPage(
-        docType: DocType.invoice,
-        limit: 2,
-        offset: 0,
-      );
-      final page2 = await db.getInvoicesPage(
-        docType: DocType.invoice,
-        limit: 2,
-        offset: 2,
-      );
-      final page3 = await db.getInvoicesPage(
-        docType: DocType.invoice,
-        limit: 2,
-        offset: 4,
-      );
-      expect(page1.length, 2);
-      expect(page2.length, 2);
-      expect(page3.length, 2);
-      final seen = [
-        ...page1,
-        ...page2,
-        ...page3,
-      ].map((d) => d.docNumber).toSet();
-      expect(seen.length, 6);
+        // صفحات نوع الفاتورة: 2 + 2 + 2 = 6 بلا تكرار.
+        final page1 = await db.getInvoicesPage(
+          docType: DocType.invoice,
+          limit: 2,
+          offset: 0,
+        );
+        final page2 = await db.getInvoicesPage(
+          docType: DocType.invoice,
+          limit: 2,
+          offset: 2,
+        );
+        final page3 = await db.getInvoicesPage(
+          docType: DocType.invoice,
+          limit: 2,
+          offset: 4,
+        );
+        expect(page1.length, 2);
+        expect(page2.length, 2);
+        expect(page3.length, 2);
+        final seen = [
+          ...page1,
+          ...page2,
+          ...page3,
+        ].map((d) => d.docNumber).toSet();
+        expect(seen.length, 6);
 
-      // الأحدث حفظاً أولاً — آخر مستند هو المختوم FTR-0006، وتحمل الصفحة أصنافه.
-      expect(page1.first.docNumber, 'FTR-0006');
-      expect(page1.first.items, isNotEmpty);
+        // الأحدث حفظاً أولاً — آخر مستند هو المختوم FTR-0006، وتحمل الصفحة أصنافه.
+        expect(page1.first.docNumber, 'FTR-0006');
+        expect(page1.first.items, isNotEmpty);
 
-      // المختومة فقط.
-      final stampedPage = await db.getInvoicesPage(stampedOnly: true);
-      expect(stampedPage.map((d) => d.docNumber).toList(), ['FTR-0006']);
+        // المختومة فقط.
+        final stampedPage = await db.getInvoicesPage(stampedOnly: true);
+        expect(stampedPage.map((d) => d.docNumber).toList(), ['FTR-0006']);
 
-      // بحث باسم العميل ورقم المستند (غير حساس للحالة).
-      final byClient = await db.getInvoicesPage(search: 'عميل 3');
-      expect(byClient.map((d) => d.docNumber).toList(), ['FTR-0003']);
-      final byNumber = await db.getInvoicesPage(search: 'ftr-000');
-      expect(byNumber.length, 6);
+        // بحث باسم العميل ورقم المستند (غير حساس للحالة).
+        final byClient = await db.getInvoicesPage(search: 'عميل 3');
+        expect(byClient.map((d) => d.docNumber).toList(), ['FTR-0003']);
+        final byNumber = await db.getInvoicesPage(search: 'ftr-000');
+        expect(byNumber.length, 6);
 
-      // أرقام المستندات (عمود واحد) للاستخدامات الخفيفة.
-      final numbers = await db.getInvoiceDocNumbers();
-      expect(numbers.length, 7);
-      expect(numbers, contains('FTR-0001'));
-    });
+        // أرقام المستندات (عمود واحد) للاستخدامات الخفيفة.
+        final numbers = await db.getInvoiceDocNumbers();
+        expect(numbers.length, 7);
+        expect(numbers, contains('FTR-0001'));
+      },
+    );
   });
 
   group('التحديث الجزئي للمزود بدل التحميل الكامل (R6)', () {
@@ -346,17 +352,16 @@ void main() {
   });
 
   group('تغليف نقاط الكتابة داخل DbHelper (R19)', () {
-    test('الكتابة ترفع عدّاد guardWrite — تبديل المتجر مرفوض أثناءها',
-        () async {
-      final db = await freshDb();
-      final write = db.saveSupplier(SupplierRecord(name: 'مورد'));
-      expect(DbHelper.isWriteInProgress, isTrue);
-      await expectLater(
-        db.switchStore('other'),
-        throwsStateError,
-      );
-      await write;
-      expect(DbHelper.isWriteInProgress, isFalse);
-    });
+    test(
+      'الكتابة ترفع عدّاد guardWrite — تبديل المتجر مرفوض أثناءها',
+      () async {
+        final db = await freshDb();
+        final write = db.saveSupplier(SupplierRecord(name: 'مورد'));
+        expect(DbHelper.isWriteInProgress, isTrue);
+        await expectLater(db.switchStore('other'), throwsStateError);
+        await write;
+        expect(DbHelper.isWriteInProgress, isFalse);
+      },
+    );
   });
 }

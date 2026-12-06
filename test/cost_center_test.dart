@@ -48,10 +48,7 @@ void main() {
       expect(out.keys, ['branch1', 'branch2']);
       expect(out['branch1'], closeTo(60, 0.0001));
       expect(out['branch2'], closeTo(30, 0.0001));
-      expect(
-        out.values.fold(0.0, (s, v) => s + v),
-        closeTo(90, 0.0001),
-      );
+      expect(out.values.fold(0.0, (s, v) => s + v), closeTo(90, 0.0001));
     });
 
     test('رفض الأوزان السالبة والمجموع الصفري والمبلغ السالب', () {

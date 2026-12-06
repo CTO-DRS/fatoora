@@ -14,12 +14,12 @@ final _now = DateTime(2026, 12, 1);
 String _key(String name) => stockKeyFor(name: name);
 
 StockMovement _buy(String name, double q) => StockMovement(
-      itemKey: _key(name),
-      itemName: name,
-      qty: q,
-      kind: 'purchase',
-      dateIso: '2026-11-01T00:00:00',
-    );
+  itemKey: _key(name),
+  itemName: name,
+  qty: q,
+  kind: 'purchase',
+  dateIso: '2026-11-01T00:00:00',
+);
 
 InvoiceDoc _sale(
   String name,
@@ -29,22 +29,21 @@ InvoiceDoc _sale(
   DocType t = DocType.invoice,
   bool draft = false,
   DateTime? date,
-}) =>
-    InvoiceDoc(
-      docNumber: 'X-${name.hashCode.abs()}',
-      docType: t,
-      dateIso: (date ?? DateTime(2026, 11, 20)).toIso8601String(),
-      isDraft: draft,
-      items: [
-        InvoiceItem(
-          id: InvoiceItem.newId(),
-          type: name,
-          code: code,
-          quantity: q,
-          unitPrice: price,
-        ),
-      ],
-    );
+}) => InvoiceDoc(
+  docNumber: 'X-${name.hashCode.abs()}',
+  docType: t,
+  dateIso: (date ?? DateTime(2026, 11, 20)).toIso8601String(),
+  isDraft: draft,
+  items: [
+    InvoiceItem(
+      id: InvoiceItem.newId(),
+      type: name,
+      code: code,
+      quantity: q,
+      unitPrice: price,
+    ),
+  ],
+);
 
 CatalogItemRecord _rec(
   String name, {
@@ -53,16 +52,15 @@ CatalogItemRecord _rec(
   int leadDays = 0,
   double packSize = 0,
   String code = '',
-}) =>
-    CatalogItemRecord(
-      key: _key(name),
-      name: name,
-      code: code,
-      modelNumber: model,
-      minStock: minStock,
-      leadDays: leadDays,
-      packSize: packSize,
-    );
+}) => CatalogItemRecord(
+  key: _key(name),
+  name: name,
+  code: code,
+  modelNumber: model,
+  minStock: minStock,
+  leadDays: leadDays,
+  packSize: packSize,
+);
 
 void main() {
   group('StockEngine.bestSellers — أكثر المنتجات مبيعاً', () {
@@ -113,9 +111,7 @@ void main() {
 
     test('المبيعات خارج النافذة لا تدخل القائمة', () {
       final best = StockEngine.bestSellers(
-        docs: [
-          _sale('شاي', 40, date: DateTime(2026, 9, 1)),
-        ],
+        docs: [_sale('شاي', 40, date: DateTime(2026, 9, 1))],
         now: _now,
         windowDays: 30,
       );
@@ -144,10 +140,7 @@ void main() {
     });
 
     test('نص القائمة للمشاركة', () {
-      final best = StockEngine.bestSellers(
-        docs: [_sale('شاي', 40)],
-        now: _now,
-      );
+      final best = StockEngine.bestSellers(docs: [_sale('شاي', 40)], now: _now);
       final t = StockEngine.bestSellersListText(best);
       expect(t, contains('شاي'));
       expect(t, contains('40'));
@@ -201,10 +194,7 @@ void main() {
           _buy('قميص أزرق', 10),
           _buy('حذاء', 8), // بلا موديل → يُستثنى.
         ],
-        docs: [
-          _sale('قميص أبيض', 18),
-          _sale('قميص أزرق', 9),
-        ],
+        docs: [_sale('قميص أبيض', 18), _sale('قميص أزرق', 9)],
         records: [
           _rec('قميص أبيض', model: 'SH-A1', minStock: 5, leadDays: 7),
           _rec('قميص أزرق', model: 'SH-A1', minStock: 5, leadDays: 7),
@@ -252,10 +242,7 @@ void main() {
     test('تقريب كمية الطلب إلى مضاعف العبوة على مستوى الموديل', () {
       final models = StockEngine.reorderByModel(
         movements: [_buy('أحمر', 100), _buy('أزرق', 100)],
-        docs: [
-          _sale('أحمر', 95),
-          _sale('أزرق', 90),
-        ],
+        docs: [_sale('أحمر', 95), _sale('أزرق', 90)],
         records: [
           _rec('أحمر', model: 'CL-X', leadDays: 7, packSize: 12),
           _rec('أزرق', model: 'CL-X', leadDays: 7, packSize: 12),
@@ -270,18 +257,20 @@ void main() {
       expect(m.reorderQty, greaterThan(0));
     });
 
-    test('موديل بلا مبيعات: daysCover = null ولا اقتراح طلب إن كان الرصيد كافياً',
-        () {
-      final models = StockEngine.reorderByModel(
-        movements: [_buy('أحمر', 50)],
-        docs: const [],
-        records: [_rec('أحمر', model: 'CL-Z')],
-        now: _now,
-      );
-      final m = models.single;
-      expect(m.daysCover, isNull);
-      expect(m.reorderQty, 0, reason: 'لا مبيعات ولا حد طلب → لا طلب');
-    });
+    test(
+      'موديل بلا مبيعات: daysCover = null ولا اقتراح طلب إن كان الرصيد كافياً',
+      () {
+        final models = StockEngine.reorderByModel(
+          movements: [_buy('أحمر', 50)],
+          docs: const [],
+          records: [_rec('أحمر', model: 'CL-Z')],
+          now: _now,
+        );
+        final m = models.single;
+        expect(m.daysCover, isNull);
+        expect(m.reorderQty, 0, reason: 'لا مبيعات ولا حد طلب → لا طلب');
+      },
+    );
 
     test('نص القائمة للمشاركة يتضمن رقم الموديل', () {
       final models = StockEngine.reorderByModel(

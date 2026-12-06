@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../branding.dart';
+import 'card_layers.dart';
 import 'product_card_composer.dart';
 
 const String kSealAsset = 'assets/branding/seal.png';
@@ -37,7 +38,11 @@ class BrandBand {
   }
 
   /// يلصق الشريط أسفل [card] ويرجع بطاقة أطول بـ [bandHeight].
-  static Future<ComposedProductCard> wrap(ComposedProductCard card) async {
+  static Future<ComposedProductCard> wrap(
+    ComposedProductCard card, {
+    String offerText = '',
+    Color accent = const Color(0xFF12B886),
+  }) async {
     final codec = await ui.instantiateImageCodec(card.bytes);
     final frame = await codec.getNextFrame();
     codec.dispose();
@@ -64,6 +69,7 @@ class BrandBand {
     final recorder = ui.PictureRecorder();
     final c = Canvas(recorder);
     c.drawImage(src, Offset.zero, Paint()..filterQuality = FilterQuality.high);
+    CardLayers.ribbon(c, w.toDouble(), offerText, accent);
     final top = h.toDouble();
     c.drawRect(
       Rect.fromLTWH(0, top, w.toDouble(), bandHeight.toDouble()),
@@ -93,9 +99,10 @@ class BrandBand {
     final lines = const [kCardSignatureLine1, kCardSignatureLine2];
     for (var i = 0; i < lines.length; i++) {
       final first = i == 0;
-      final color = first
+      final preferred = first
           ? (dark ? const Color(0xFFE8EFF2) : const Color(0xFF12304A))
           : (dark ? const Color(0xFF5FD3C6) : const Color(0xFF0E8C9A));
+      final color = _readable(preferred, bg, dark);
       final p = TextPainter(
         text: TextSpan(
           text: lines[i],
@@ -126,5 +133,19 @@ class BrandBand {
       width: w,
       height: outH,
     );
+  }
+
+  static double _contrast(Color a, Color b) {
+    final l1 = a.computeLuminance() + 0.05, l2 = b.computeLuminance() + 0.05;
+    return l1 > l2 ? l1 / l2 : l2 / l1;
+  }
+
+  /// يبقي اللون المفضل إن كان مقروءاً على الخلفية، وإلا كحلي/أبيض بحسب الأوضح.
+  static Color _readable(Color preferred, Color bg, bool dark) {
+    if (_contrast(preferred, bg) >= 4.0) return preferred;
+    const navy = Color(0xFF0B1F33);
+    return _contrast(navy, bg) >= _contrast(Colors.white, bg)
+        ? navy
+        : Colors.white;
   }
 }

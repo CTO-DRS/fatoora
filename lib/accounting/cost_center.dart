@@ -57,7 +57,10 @@ List<String> validateAllocation({
       break;
     }
   }
-  final total = weights.fold(0.0, (s, w) => s + (w.isNaN || w.isInfinite ? 0 : w));
+  final total = weights.fold(
+    0.0,
+    (s, w) => s + (w.isNaN || w.isInfinite ? 0 : w),
+  );
   if (weights.isNotEmpty && total <= 0) {
     errors.add('مجموع الأوزان صفر — لا يوجد توزيع');
   }
@@ -66,7 +69,10 @@ List<String> validateAllocation({
 
 /// توزيع [amount] على [weights] بالترتيب — أجزاء بمجموع يساوي الأصل.
 /// ترجع قائمة فارغة عند وجود أخطاء تحقق.
-List<double> allocateAmount({required double amount, required List<double> weights}) {
+List<double> allocateAmount({
+  required double amount,
+  required List<double> weights,
+}) {
   final errors = validateAllocation(amount: amount, weights: weights);
   if (errors.isNotEmpty) return const [];
   if (weights.length == 1) return [_round2(amount)];

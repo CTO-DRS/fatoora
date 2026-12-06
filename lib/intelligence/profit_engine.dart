@@ -67,7 +67,11 @@ class ProfitEngine {
   ProfitEngine._();
 
   /// تكلفة وحدة الصنف: متوسط التكلفة أولاً ثم آخر تكلفة ثم قيمة السطر.
-  static double unitCostFor(InvoiceItem item, {double? avgCost, double? lastCost}) {
+  static double unitCostFor(
+    InvoiceItem item, {
+    double? avgCost,
+    double? lastCost,
+  }) {
     if (item.cost != null && item.cost! > 0) return item.cost!;
     if (avgCost != null && avgCost > 0) return avgCost;
     if (lastCost != null && lastCost > 0) return lastCost;
@@ -93,12 +97,14 @@ class ProfitEngine {
       if (c > 0) {
         final lineCost = c * (item.quantity ?? item.wholesaleQty ?? 0.0);
         cost += lineCost;
-        lines.add(LineProfit(
-          item: item,
-          revenue: rev,
-          cost: lineCost,
-          profit: rev - lineCost,
-        ));
+        lines.add(
+          LineProfit(
+            item: item,
+            revenue: rev,
+            cost: lineCost,
+            profit: rev - lineCost,
+          ),
+        );
       } else {
         unknown += rev;
       }
@@ -212,7 +218,10 @@ class ReorderEngine {
     final safety = daily * effectiveLead * safetyFactor;
     final rop = daily * effectiveLead + safety;
     final floor = rop > minStock ? rop : minStock;
-    final netAvailable = (availableQty - reservedQty).clamp(0.0, double.infinity);
+    final netAvailable = (availableQty - reservedQty).clamp(
+      0.0,
+      double.infinity,
+    );
     final gap = floor - netAvailable;
     if (gap <= 0 || daily <= 0) {
       return ReorderPlan(

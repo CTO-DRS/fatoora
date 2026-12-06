@@ -67,24 +67,33 @@ void main() {
     });
 
     test('اقتباس مزدوج داخل خلية', () {
-      final table = SmartTableParser.parseDelimited(
-        'name,note\n"a""b",x',
-      );
+      final table = SmartTableParser.parseDelimited('name,note\n"a""b",x');
       expect(table.rows[0][0], 'a"b');
     });
 
     test('صفوف فارغة تُهمل', () {
-      final table = SmartTableParser.parseDelimited(
-        'a,b\n1,2\n\n\n3,4',
-      );
+      final table = SmartTableParser.parseDelimited('a,b\n1,2\n\n\n3,4');
       expect(table.rows.length, 2);
     });
 
     test('فك ترميز Windows-1256 العربي', () {
       // «اسم الصنف,السعر» بترميز cp1256.
       final bytes = <int>[
-        0xC7, 0xD3, 0xE3, 0x20, 0xC7, 0xE1, 0xD5, 0xE4, 0xDD,
-        0x2C, 0xC7, 0xE1, 0xD3, 0xDA, 0xD1,
+        0xC7,
+        0xD3,
+        0xE3,
+        0x20,
+        0xC7,
+        0xE1,
+        0xD5,
+        0xE4,
+        0xDD,
+        0x2C,
+        0xC7,
+        0xE1,
+        0xD3,
+        0xDA,
+        0xD1,
       ];
       final text = decodeSmart(bytes);
       expect(text, 'اسم الصنف,السعر');
@@ -96,7 +105,9 @@ void main() {
 
     test('UTF-8 مع BOM', () {
       final bytes = Uint8List.fromList([
-        0xEF, 0xBB, 0xBF,
+        0xEF,
+        0xBB,
+        0xBF,
         ...utf8.encode('الصنف,السعر\nزيت,25'),
       ]);
       final table = SmartTableParser.parseCsvBytes(bytes);
@@ -262,9 +273,7 @@ void main() {
         '<sst><si><t>اسم الصنف</t></si><si><t>السعر</t></si>'
         '<si><t>زيت زيتون</t></si><si><t>سكر</t></si></sst>',
       );
-      archive.addFile(
-        arc.ArchiveFile.bytes('xl/sharedStrings.xml', sharedXml),
-      );
+      archive.addFile(arc.ArchiveFile.bytes('xl/sharedStrings.xml', sharedXml));
       final wbXml = utf8.encode(
         '<workbook><sheets>'
         '<sheet name="Sheet1" sheetId="1" r:id="rId1"/>'
@@ -343,9 +352,21 @@ void main() {
       // «اسم الصنف» و«السعر 25.5» بترميز cp1256 داخل أوامر Tj.
       final content = <int>[
         ...utf8.encode('BT 50 700 Td ('),
-        0xC7, 0xD3, 0xE3, 0x20, 0xC7, 0xE1, 0xD5, 0xE4, 0xDD,
+        0xC7,
+        0xD3,
+        0xE3,
+        0x20,
+        0xC7,
+        0xE1,
+        0xD5,
+        0xE4,
+        0xDD,
         ...utf8.encode(') Tj 0 -20 Td ('),
-        0xC7, 0xE1, 0xD3, 0xDA, 0xD1,
+        0xC7,
+        0xE1,
+        0xD3,
+        0xDA,
+        0xD1,
         ...utf8.encode(') Tj ET'),
       ];
       final pdf = buildPdf(content);
@@ -391,18 +412,9 @@ void main() {
 
   group('كشف المصدر والسطور', () {
     test('امتدات مختلفة', () {
-      expect(
-        detectSource('a.xlsx', Uint8List(0)),
-        ImportSource.xlsx,
-      );
-      expect(
-        detectSource('a.CSV', Uint8List(0)),
-        ImportSource.csv,
-      );
-      expect(
-        detectSource('a.json', Uint8List(0)),
-        ImportSource.json,
-      );
+      expect(detectSource('a.xlsx', Uint8List(0)), ImportSource.xlsx);
+      expect(detectSource('a.CSV', Uint8List(0)), ImportSource.csv);
+      expect(detectSource('a.json', Uint8List(0)), ImportSource.json);
       expect(
         detectSource('a.pdf', Uint8List.fromList(utf8.encode('%PDF'))),
         ImportSource.pdf,
@@ -437,10 +449,7 @@ void main() {
         '<w:tc><w:p><w:r><w:t>$text</w:t></w:r></w:p></w:tc>';
 
     test('كشف الصيغة docx بالامتداد وبالمحتوى', () {
-      expect(
-        detectSource('قائمة.docx', Uint8List(0)),
-        ImportSource.word,
-      );
+      expect(detectSource('قائمة.docx', Uint8List(0)), ImportSource.word);
       final zip = buildDocx('<w:p><w:r><w:t>س</w:t></w:r></w:p>');
       expect(detectSource('unknown.bin', zip), ImportSource.word);
     });
@@ -458,7 +467,8 @@ void main() {
     });
 
     test('جدول في المستند يُقرأ ويُعيَّن عربياً', () {
-      final body = '<w:tbl>'
+      final body =
+          '<w:tbl>'
           '<w:tr>${cell('اسم الصنف')}${cell('الكمية')}${cell('السعر')}</w:tr>'
           '<w:tr>${cell('زيت زيتون')}${cell('10')}${cell('25.5')}</w:tr>'
           '<w:tr>${cell('سكر')}${cell('3')}${cell('8')}</w:tr>'
@@ -473,7 +483,8 @@ void main() {
     });
 
     test('فقرات بلا جدول تُقرأ كأسطر نصية', () {
-      final body = '<w:p><w:r><w:t>زيت زيتون 10 كجم 25.5</w:t></w:r></w:p>'
+      final body =
+          '<w:p><w:r><w:t>زيت زيتون 10 كجم 25.5</w:t></w:r></w:p>'
           '<w:p><w:r><w:t>سكر 3 كيس 8</w:t></w:r></w:p>';
       final analysis = analyzeTableFile('ملاحظات.docx', buildDocx(body));
       expect(analysis.source, ImportSource.word);

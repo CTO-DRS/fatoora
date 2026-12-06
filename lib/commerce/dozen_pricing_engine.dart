@@ -79,8 +79,10 @@ class DozenPricingEngine {
     final allAtPiecePrice = totalPieces * piecePrice;
     final savings = allAtPiecePrice <= 0
         ? 0.0
-        : ((allAtPiecePrice - lineTotal) / allAtPiecePrice * 100)
-            .clamp(-100, 100);
+        : ((allAtPiecePrice - lineTotal) / allAtPiecePrice * 100).clamp(
+            -100,
+            100,
+          );
 
     return DozenPricingResult(
       dozens: d,
@@ -151,7 +153,10 @@ class DozenPricingEngine {
     int dozens = 0;
     int extraPieces = 0;
     // نمط: عدد قبل "درزن/دزينة/د".
-    final dozenRe = RegExp(r'(\d+)\s*(?:درزن|دزينة|دزينه|د\u0651?)', caseSensitive: false);
+    final dozenRe = RegExp(
+      r'(\d+)\s*(?:درزن|دزينة|دزينه|د\u0651?)',
+      caseSensitive: false,
+    );
     final dm = dozenRe.firstMatch(s);
     if (dm != null) {
       dozens = int.tryParse(dm.group(1)!) ?? 0;

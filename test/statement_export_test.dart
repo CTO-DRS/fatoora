@@ -32,40 +32,43 @@ InvoiceDoc _invoice({
 
 void main() {
   group('StatementExportService.buildStatementCsv', () {
-    test('كشف بفاتورة ودفعة يخرج ترويسة وحركة مدين وحركة دائن وسطور الملخص', () {
-      final inv = _invoice(
-        number: 'FTR-100',
-        date: '2026-11-01T09:00:00.000',
-        client: 'عميل الآجل',
-        grand: 200,
-        paid: 50,
-        vat: 0,
-      );
-      // نضيف دفعة صريحة.
-      inv.payments.add(
-        PaymentRecord(id: 1, dateIso: '2026-11-05T10:00:00.000', amount: 50),
-      );
-      final st = StatementBuilder.build(
-        customerName: 'عميل الآجل',
-        docs: [inv],
-        currency: 'SAR',
-      );
-      final csv = StatementExportService.buildStatementCsv(st);
+    test(
+      'كشف بفاتورة ودفعة يخرج ترويسة وحركة مدين وحركة دائن وسطور الملخص',
+      () {
+        final inv = _invoice(
+          number: 'FTR-100',
+          date: '2026-11-01T09:00:00.000',
+          client: 'عميل الآجل',
+          grand: 200,
+          paid: 50,
+          vat: 0,
+        );
+        // نضيف دفعة صريحة.
+        inv.payments.add(
+          PaymentRecord(id: 1, dateIso: '2026-11-05T10:00:00.000', amount: 50),
+        );
+        final st = StatementBuilder.build(
+          customerName: 'عميل الآجل',
+          docs: [inv],
+          currency: 'SAR',
+        );
+        final csv = StatementExportService.buildStatementCsv(st);
 
-      // تعريف العميل والعملة.
-      expect(csv, contains('العميل,عميل الآجل'));
-      expect(csv, contains('العملة,SAR'));
-      // ترويسة الجدول.
-      expect(csv, contains('التاريخ,البيان,مدين,دائن,الرصيد'));
-      // حركة المدين (الفاتورة).
-      expect(csv, contains('فاتورة FTR-100'));
-      // حركة الدائن (الدفعة) — التاريخ بصيغة fmtDate بالشرطة المائلة.
-      expect(csv, contains('دفعة 2026/11/05'));
-      // سطور الملخص.
-      expect(csv, contains('إجمالي الفواتير,200'));
-      expect(csv, contains('إجمالي الدفعات,50'));
-      expect(csv, contains('الرصيد الختامي,150'));
-    });
+        // تعريف العميل والعملة.
+        expect(csv, contains('العميل,عميل الآجل'));
+        expect(csv, contains('العملة,SAR'));
+        // ترويسة الجدول.
+        expect(csv, contains('التاريخ,البيان,مدين,دائن,الرصيد'));
+        // حركة المدين (الفاتورة).
+        expect(csv, contains('فاتورة FTR-100'));
+        // حركة الدائن (الدفعة) — التاريخ بصيغة fmtDate بالشرطة المائلة.
+        expect(csv, contains('دفعة 2026/11/05'));
+        // سطور الملخص.
+        expect(csv, contains('إجمالي الفواتير,200'));
+        expect(csv, contains('إجمالي الدفعات,50'));
+        expect(csv, contains('الرصيد الختامي,150'));
+      },
+    );
 
     test('كشف بلا حركات يبقى صالحاً بسطور الملخص صفر', () {
       final st = StatementBuilder.build(

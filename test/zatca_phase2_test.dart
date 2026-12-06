@@ -72,7 +72,8 @@ class _FakeTransport implements ZatcaHttpTransport {
     lastDecodedBody = jsonDecode(body) as Map<String, dynamic>;
     return ZatcaHttpResponse(
       statusCode: 200,
-      body: bodyOverride ??
+      body:
+          bodyOverride ??
           jsonEncode({
             'status': 'REPORTED',
             'validationResults': {'warnings': [], 'errors': []},
@@ -92,27 +93,31 @@ void main() {
       expect(xml, contains('<cbc:IssueTime>09:30:00</cbc:IssueTime>'));
       expect(
         xml,
-        contains('<cbc:InvoiceTypeCode name="0200000">388'
-            '</cbc:InvoiceTypeCode>'),
+        contains(
+          '<cbc:InvoiceTypeCode name="0200000">388'
+          '</cbc:InvoiceTypeCode>',
+        ),
       );
       expect(xml, contains('<cbc:DocumentCurrencyCode>SAR'));
     });
 
-    test('الأرقام المحاسبية: مجموع 245 وصافي 195 وضريبة 29.25 وإجمالي 224.25',
-        () {
-      final xml = _buildXml();
-      expect(xml, contains('>245.00<'));
-      expect(
-        xml,
-        contains('<cbc:TaxExclusiveAmount currencyID="SAR">195.00'),
-      );
-      expect(xml, contains('>29.25<'));
-      expect(
-        xml,
-        contains('<cbc:PayableAmount currencyID="SAR">224.25'),
-      );
-      expect(xml, contains('<cbc:AllowanceTotalAmount currencyID="SAR">50.00'));
-    });
+    test(
+      'الأرقام المحاسبية: مجموع 245 وصافي 195 وضريبة 29.25 وإجمالي 224.25',
+      () {
+        final xml = _buildXml();
+        expect(xml, contains('>245.00<'));
+        expect(
+          xml,
+          contains('<cbc:TaxExclusiveAmount currencyID="SAR">195.00'),
+        );
+        expect(xml, contains('>29.25<'));
+        expect(xml, contains('<cbc:PayableAmount currencyID="SAR">224.25'));
+        expect(
+          xml,
+          contains('<cbc:AllowanceTotalAmount currencyID="SAR">50.00'),
+        );
+      },
+    );
 
     test('سطرا الأصناف والتصنيف الضريبي القياسي', () {
       final xml = _buildXml();
@@ -243,8 +248,7 @@ void main() {
   });
 
   group('البصمة والختم ECDSA', () {
-    test('بصمة XML تطابق المتجه المرجعي المحسوب مستقلاً (SHA-256/Base64)',
-        () {
+    test('بصمة XML تطابق المتجه المرجعي المحسوب مستقلاً (SHA-256/Base64)', () {
       // المتجه حُسب بشهادة مستقلة خارج التطبيق على نفس مدخلات هذا الاختبار
       // وهو مرساة انحدار تكتشف أي تغيير في تركيب الـXML أو الحتمية.
       final xml = _buildXml();
@@ -321,10 +325,7 @@ void main() {
         y: ZatcaStamp.generateKeyMaterial().y,
       );
       expect(
-        () => ZatcaStamp.signRaw(
-          bad,
-          utf8.encode('رسالة'),
-        ),
+        () => ZatcaStamp.signRaw(bad, utf8.encode('رسالة')),
         throwsArgumentError,
       );
     });
@@ -338,7 +339,8 @@ void main() {
       expect(restored.y, key.y);
       expect(() => ZatcaKeyMaterial.fromJson('ليس JSON'), throwsA(anything));
       expect(
-        () => ZatcaKeyMaterial.fromJson(jsonEncode({'d': '', 'x': '', 'y': ''})),
+        () =>
+            ZatcaKeyMaterial.fromJson(jsonEncode({'d': '', 'x': '', 'y': ''})),
         throwsFormatException,
       );
     });
@@ -395,10 +397,7 @@ void main() {
       expect(
         () => ZatcaInvoiceBuilder().stamp(
           doc: _buildDoc(),
-          seller: ZatcaSeller(
-            name: 'ن' * 200,
-            vatNumber: '310122393500003',
-          ),
+          seller: ZatcaSeller(name: 'ن' * 200, vatNumber: '310122393500003'),
           uuid: _uuid,
           key: key,
         ),
@@ -528,8 +527,7 @@ void main() {
       expect(result.errors, isEmpty);
       expect(transport.lastAuth, 'Bearer TESTCSID');
       expect(transport.lastAcceptVersion, 'V2');
-      expect(transport.lastDecodedBody?['invoiceHash'],
-          stamped.invoiceHashB64);
+      expect(transport.lastDecodedBody?['invoiceHash'], stamped.invoiceHashB64);
       expect(transport.lastDecodedBody?['uuid'], _uuid);
       final xmlB64 = transport.lastDecodedBody?['invoice'] as String;
       expect(utf8.decode(base64Decode(xmlB64)), stamped.xml);
@@ -606,10 +604,7 @@ void main() {
         ZatcaEnvironment.simulation.reportUri().host,
         'gw-fatura.zatca.gov.sa',
       );
-      expect(
-        ZatcaEnvironment.production.reportUri().host,
-        'gw.zatca.gov.sa',
-      );
+      expect(ZatcaEnvironment.production.reportUri().host, 'gw.zatca.gov.sa');
       expect(
         ZatcaEnvironment.production.reportUri().path,
         '/e-invoicing/core/simplified_invoices/reporting',

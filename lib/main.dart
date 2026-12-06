@@ -288,9 +288,9 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
           // تطبيق مقياس الخط من إعدادات الوصول (بند 14 — دفعة 23).
           builder: (context, child) {
             return MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: theme.textScaler,
-              ),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: theme.textScaler),
               child: child!,
             );
           },
@@ -465,8 +465,10 @@ class _PinDialogState extends State<_PinDialog> {
     // التصاعدي، فلا تُستخدم عملية التحقق نفسها قناة للتخمين.
     final remaining = AppLockService.instance.pinLockoutRemaining();
     if (remaining > Duration.zero) {
-      setState(() =>
-          _error = 'محاولات كثيرة فاشلة — انتظر ${_fmt(remaining)} قبل المحاولة');
+      setState(
+        () => _error =
+            'محاولات كثيرة فاشلة — انتظر ${_fmt(remaining)} قبل المحاولة',
+      );
       return;
     }
     final pin = _controller.text.trim();

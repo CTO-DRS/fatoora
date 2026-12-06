@@ -116,8 +116,7 @@ class CsvGuard {
   /// بناء سطر CSV كامل من قائمة قيم (نقية قابلة للاختبار).
   static String row(List<Object?> cells) {
     return [
-      for (final c in cells)
-        c == null ? '' : sanitize(c.toString()),
+      for (final c in cells) c == null ? '' : sanitize(c.toString()),
     ].map((v) => v.contains(',') || v.contains('"') ? '"$v"' : v).join(',');
   }
 

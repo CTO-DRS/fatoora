@@ -5,13 +5,19 @@ import 'package:fatoora/utils/platform_detector.dart';
 void main() {
   group('PlatformDetector — platformLabelFor', () {
     test('Android', () {
-      expect(PlatformDetector.platformLabelFor(TargetPlatform.android), 'Android');
+      expect(
+        PlatformDetector.platformLabelFor(TargetPlatform.android),
+        'Android',
+      );
     });
     test('iOS', () {
       expect(PlatformDetector.platformLabelFor(TargetPlatform.iOS), 'iOS');
     });
     test('Windows', () {
-      expect(PlatformDetector.platformLabelFor(TargetPlatform.windows), 'Windows');
+      expect(
+        PlatformDetector.platformLabelFor(TargetPlatform.windows),
+        'Windows',
+      );
     });
     test('Linux', () {
       expect(PlatformDetector.platformLabelFor(TargetPlatform.linux), 'Linux');
@@ -20,7 +26,10 @@ void main() {
       expect(PlatformDetector.platformLabelFor(TargetPlatform.macOS), 'macOS');
     });
     test('Fuchsia', () {
-      expect(PlatformDetector.platformLabelFor(TargetPlatform.fuchsia), 'Fuchsia');
+      expect(
+        PlatformDetector.platformLabelFor(TargetPlatform.fuchsia),
+        'Fuchsia',
+      );
     });
   });
 
@@ -77,13 +86,19 @@ void main() {
 
   group('PlatformDetector — supportsCameraFor', () {
     test('Android = true', () {
-      expect(PlatformDetector.supportsCameraFor(TargetPlatform.android), isTrue);
+      expect(
+        PlatformDetector.supportsCameraFor(TargetPlatform.android),
+        isTrue,
+      );
     });
     test('iOS = true', () {
       expect(PlatformDetector.supportsCameraFor(TargetPlatform.iOS), isTrue);
     });
     test('Windows = false', () {
-      expect(PlatformDetector.supportsCameraFor(TargetPlatform.windows), isFalse);
+      expect(
+        PlatformDetector.supportsCameraFor(TargetPlatform.windows),
+        isFalse,
+      );
     });
     test('Linux = false', () {
       expect(PlatformDetector.supportsCameraFor(TargetPlatform.linux), isFalse);
@@ -95,28 +110,40 @@ void main() {
 
   group('PlatformDetector — supportsBiometricsFor', () {
     test('Android = true', () {
-      expect(PlatformDetector.supportsBiometricsFor(TargetPlatform.android), isTrue);
+      expect(
+        PlatformDetector.supportsBiometricsFor(TargetPlatform.android),
+        isTrue,
+      );
     });
     test('iOS = true', () {
-      expect(PlatformDetector.supportsBiometricsFor(TargetPlatform.iOS), isTrue);
+      expect(
+        PlatformDetector.supportsBiometricsFor(TargetPlatform.iOS),
+        isTrue,
+      );
     });
     test('Windows = true (Windows Hello)', () {
-      expect(PlatformDetector.supportsBiometricsFor(TargetPlatform.windows), isTrue);
+      expect(
+        PlatformDetector.supportsBiometricsFor(TargetPlatform.windows),
+        isTrue,
+      );
     });
     test('macOS = true (Touch ID)', () {
-      expect(PlatformDetector.supportsBiometricsFor(TargetPlatform.macOS), isTrue);
+      expect(
+        PlatformDetector.supportsBiometricsFor(TargetPlatform.macOS),
+        isTrue,
+      );
     });
     test('Linux = false', () {
-      expect(PlatformDetector.supportsBiometricsFor(TargetPlatform.linux), isFalse);
+      expect(
+        PlatformDetector.supportsBiometricsFor(TargetPlatform.linux),
+        isFalse,
+      );
     });
   });
 
   group('PlatformDetector — getters على المنصة الحالية', () {
     test('currentPlatform يطابق إحدى قيم enum', () {
-      expect(
-        PlatformDetector.currentPlatform,
-        isA<TargetPlatform>(),
-      );
+      expect(PlatformDetector.currentPlatform, isA<TargetPlatform>());
     });
     test('platformLabel غير فارغ', () {
       expect(PlatformDetector.platformLabel, isNotEmpty);

@@ -94,16 +94,16 @@ void main() {
       expect(transport.uri!.host, 'generativelanguage.googleapis.com');
       expect(transport.uri!.path, '/v1beta/models/gemini-test:generateContent');
       expect(transport.headers!['x-goog-api-key'], 'test-secret-key');
-    final requestJson = jsonDecode(transport.body!) as Map<String, dynamic>;
-    final contents = requestJson['contents'] as List;
-    final parts = ((contents.single as Map)['parts'] as List);
-    expect(
-      (parts.single as Map)['text'],
-      AiCloudService.buildPrompt(
-        question: question,
-        localAnswer: localAnswer,
-      ),
-    );
+      final requestJson = jsonDecode(transport.body!) as Map<String, dynamic>;
+      final contents = requestJson['contents'] as List;
+      final parts = ((contents.single as Map)['parts'] as List);
+      expect(
+        (parts.single as Map)['text'],
+        AiCloudService.buildPrompt(
+          question: question,
+          localAnswer: localAnswer,
+        ),
+      );
       expect(transport.body, isNot(contains('test-secret-key')));
     },
   );

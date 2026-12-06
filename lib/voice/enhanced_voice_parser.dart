@@ -11,14 +11,7 @@
 library;
 
 /// نوع العملية المكتشفة.
-enum BusinessAction {
-  sell,
-  buy,
-  collect,
-  report,
-  clearance,
-  unknown,
-}
+enum BusinessAction { sell, buy, collect, report, clearance, unknown }
 
 extension BusinessActionX on BusinessAction {
   String get label => switch (this) {
@@ -78,23 +71,44 @@ class EnhancedVoiceParser {
   /// الأرقام المكتوبة بالحروف العربية.
   static const Map<String, int> wordNumbers = {
     'صفر': 0,
-    'واحد': 1, 'واحدة': 1,
-    'اثنان': 2, 'اثنين': 2, 'اثنتان': 2, 'اثنتين': 2,
-    'ثلاثة': 3, 'ثلاث': 3,
-    'أربعة': 4, 'اربعة': 4, 'أربع': 4, 'اربع': 4,
-    'خمسة': 5, 'خمس': 5,
-    'ستة': 6, 'ست': 6,
-    'سبعة': 7, 'سبع': 7,
-    'ثمانية': 8, 'ثمان': 8,
-    'تسعة': 9, 'تسع': 9,
-    'عشرة': 10, 'عشر': 10,
-    'عشرون': 20, 'عشرين': 20,
-    'ثلاثون': 30, 'ثلاثين': 30,
-    'أربعون': 40, 'أربعين': 40,
-    'خمسون': 50, 'خمسين': 50,
-    'مئة': 100, 'مية': 100,
-    'مائتان': 200, 'مئتين': 200,
-    'ألف': 1000, 'الف': 1000,
+    'واحد': 1,
+    'واحدة': 1,
+    'اثنان': 2,
+    'اثنين': 2,
+    'اثنتان': 2,
+    'اثنتين': 2,
+    'ثلاثة': 3,
+    'ثلاث': 3,
+    'أربعة': 4,
+    'اربعة': 4,
+    'أربع': 4,
+    'اربع': 4,
+    'خمسة': 5,
+    'خمس': 5,
+    'ستة': 6,
+    'ست': 6,
+    'سبعة': 7,
+    'سبع': 7,
+    'ثمانية': 8,
+    'ثمان': 8,
+    'تسعة': 9,
+    'تسع': 9,
+    'عشرة': 10,
+    'عشر': 10,
+    'عشرون': 20,
+    'عشرين': 20,
+    'ثلاثون': 30,
+    'ثلاثين': 30,
+    'أربعون': 40,
+    'أربعين': 40,
+    'خمسون': 50,
+    'خمسين': 50,
+    'مئة': 100,
+    'مية': 100,
+    'مائتان': 200,
+    'مئتين': 200,
+    'ألف': 1000,
+    'الف': 1000,
   };
 
   /// كشف نوع العملية.
@@ -115,7 +129,15 @@ class EnhancedVoiceParser {
     if (_containsAny(s, ['اشتري', 'اشترى', 'مشتريات', 'شراء'])) {
       return BusinessAction.buy;
     }
-    if (_containsAny(s, ['فاتوره', 'بِع', 'بع', 'بيع', 'انشئ', 'انشئ', 'اصنع'])) {
+    if (_containsAny(s, [
+      'فاتوره',
+      'بِع',
+      'بع',
+      'بيع',
+      'انشئ',
+      'انشئ',
+      'اصنع',
+    ])) {
       return BusinessAction.sell;
     }
     return BusinessAction.unknown;
@@ -134,8 +156,7 @@ class EnhancedVoiceParser {
     for (final w in words) {
       // إزالة حروف الجر والعطف من بداية الكلمة (و، ب، ل، ف، ك).
       var cleanWord = w;
-      while (cleanWord.length > 1 &&
-          RegExp(r'^[وبلفك]').hasMatch(cleanWord)) {
+      while (cleanWord.length > 1 && RegExp(r'^[وبلفك]').hasMatch(cleanWord)) {
         cleanWord = cleanWord.substring(1);
       }
       final n = normalizedMap[cleanWord] ?? wordNumbers[cleanWord];
@@ -158,7 +179,8 @@ class EnhancedVoiceParser {
   /// كشف العملة من النص.
   static DetectedCurrency? detectCurrency(String text) {
     final s = _normalize(text);
-    if (_containsAny(s, ['ريال سعودي', 'ر.س', 'ريال'])) return DetectedCurrency.sar;
+    if (_containsAny(s, ['ريال سعودي', 'ر.س', 'ريال']))
+      return DetectedCurrency.sar;
     if (_containsAny(s, ['دولار', '\$'])) return DetectedCurrency.usd;
     if (_containsAny(s, ['درهم'])) return DetectedCurrency.aed;
     if (_containsAny(s, ['يورو'])) return DetectedCurrency.eur;
@@ -239,7 +261,9 @@ class EnhancedVoiceParser {
     final currency = detectCurrency(text);
     final date = detectRelativeDate(text, now: now);
     final compound = isCompoundCommand(text);
-    final subActions = compound ? extractSubActions(text) : const <BusinessAction>[];
+    final subActions = compound
+        ? extractSubActions(text)
+        : const <BusinessAction>[];
     final client = extractClientName(text);
 
     final confidence = _calculateConfidence(

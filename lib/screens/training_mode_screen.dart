@@ -59,9 +59,7 @@ class _TrainingModeScreenState extends State<TrainingModeScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذر الدخول لوضع التدريب — حاول مجدداً'),
-        ),
+        const SnackBar(content: Text('تعذر الدخول لوضع التدريب — حاول مجدداً')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -125,9 +123,9 @@ class _TrainingModeScreenState extends State<TrainingModeScreen> {
             Text(
               'جرّب كل ميزات فاتورة ببيانات تجريبية بلا خوف',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
             Card(
@@ -270,9 +268,7 @@ class _FeatureLine extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: const Color(0xFF0F766E)),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(text, style: const TextStyle(fontSize: 12.5)),
-          ),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
         ],
       ),
     );

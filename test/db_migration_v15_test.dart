@@ -102,40 +102,46 @@ void main() {
       await db.close();
     });
 
-    test('مسار الصورة والتصنيف يُكتبان ويُقرآن دورة كاملة عبر fromMap',
-        () async {
-      final db = await openV14('v15_test_2.db');
-      await migrateToV15(db, nowIso: _now);
-      await migrateToV16(db, nowIso: _now);
-      // toMap على CatalogItemRecord يُصدر الآن model_number (v17)؛
-      // نُضيف الترحيل لضمان وجود العمود قبل الإدراج عبر toMap.
-      await migrateToV17(db, nowIso: _now);
+    test(
+      'مسار الصورة والتصنيف يُكتبان ويُقرآن دورة كاملة عبر fromMap',
+      () async {
+        final db = await openV14('v15_test_2.db');
+        await migrateToV15(db, nowIso: _now);
+        await migrateToV16(db, nowIso: _now);
+        // toMap على CatalogItemRecord يُصدر الآن model_number (v17)؛
+        // نُضيف الترحيل لضمان وجود العمود قبل الإدراج عبر toMap.
+        await migrateToV17(db, nowIso: _now);
 
-      final rec = CatalogItemRecord(
-        key: 't:ساعة',
-        name: 'ساعة يد فاخرة',
-        code: 'W001',
-        unit: 'قطعة',
-        defaultPrice: 2500.0,
-        barcode: '6290099',
-        imagePath: 'prod_1701436800000.jpg',
-        category: 'ساعات',
-      );
-      final id = await db.insert('catalog_items', rec.toMap(nowIso: _now));
+        final rec = CatalogItemRecord(
+          key: 't:ساعة',
+          name: 'ساعة يد فاخرة',
+          code: 'W001',
+          unit: 'قطعة',
+          defaultPrice: 2500.0,
+          barcode: '6290099',
+          imagePath: 'prod_1701436800000.jpg',
+          category: 'ساعات',
+        );
+        final id = await db.insert('catalog_items', rec.toMap(nowIso: _now));
 
-      final row = await db.query('catalog_items', where: 'id = ?', whereArgs: [id]);
-      expect(row, hasLength(1));
-      expect(row.first['image_path'], 'prod_1701436800000.jpg');
-      expect(row.first['category'], 'ساعات');
+        final row = await db.query(
+          'catalog_items',
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        expect(row, hasLength(1));
+        expect(row.first['image_path'], 'prod_1701436800000.jpg');
+        expect(row.first['category'], 'ساعات');
 
-      final loaded = CatalogItemRecord.fromMap(row.first);
-      expect(loaded.imagePath, 'prod_1701436800000.jpg');
-      expect(loaded.category, 'ساعات');
-      expect(loaded.name, 'ساعة يد فاخرة');
-      expect(loaded.defaultPrice, 2500.0);
+        final loaded = CatalogItemRecord.fromMap(row.first);
+        expect(loaded.imagePath, 'prod_1701436800000.jpg');
+        expect(loaded.category, 'ساعات');
+        expect(loaded.name, 'ساعة يد فاخرة');
+        expect(loaded.defaultPrice, 2500.0);
 
-      await db.close();
-    });
+        await db.close();
+      },
+    );
 
     test('التشغيل المتكرر آمن (idempotent)', () async {
       final db = await openV14('v15_test_3.db');
@@ -146,7 +152,9 @@ void main() {
       await migrateToV16(db, nowIso: _now);
 
       final rows = await db.rawQuery('PRAGMA table_info(catalog_items)');
-      final imgCols = rows.where((r) => '${r['name']}' == 'image_path').toList();
+      final imgCols = rows
+          .where((r) => '${r['name']}' == 'image_path')
+          .toList();
       final catCols = rows.where((r) => '${r['name']}' == 'category').toList();
       expect(imgCols, hasLength(1), reason: 'عمود الصورة لا يتكرر');
       expect(catCols, hasLength(1), reason: 'عمود التصنيف لا يتكرر');
@@ -184,7 +192,11 @@ void main() {
         whereArgs: [insertId],
       );
 
-      final row = await db.query('catalog_items', where: 'id = ?', whereArgs: [insertId]);
+      final row = await db.query(
+        'catalog_items',
+        where: 'id = ?',
+        whereArgs: [insertId],
+      );
       expect(row.first['image_path'], 'prod_999.jpg');
       expect(row.first['category'], 'مجوهرات');
       // البيانات الأصلية محفوظة.

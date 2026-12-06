@@ -46,9 +46,24 @@ void main() {
 
     test('إحصاءات المصروفات مجمعة', () {
       final list = [
-        ExpenseRecord(title: 'كهرباء', category: 'كهرباء ومياه', amount: 300, dateIso: '2026-06-01'),
-        ExpenseRecord(title: 'بنزين', category: 'وقود', amount: 150, dateIso: '2026-06-02'),
-        ExpenseRecord(title: 'كهرباء مكررة', category: 'كهرباء ومياه', amount: 100, dateIso: '2026-06-03'),
+        ExpenseRecord(
+          title: 'كهرباء',
+          category: 'كهرباء ومياه',
+          amount: 300,
+          dateIso: '2026-06-01',
+        ),
+        ExpenseRecord(
+          title: 'بنزين',
+          category: 'وقود',
+          amount: 150,
+          dateIso: '2026-06-02',
+        ),
+        ExpenseRecord(
+          title: 'كهرباء مكررة',
+          category: 'كهرباء ومياه',
+          amount: 100,
+          dateIso: '2026-06-03',
+        ),
       ];
       final s = buildExpenseStats(list);
       expect(s.total, 550);
@@ -66,7 +81,9 @@ void main() {
         clientName: 'عميل',
         paidAmount: 500,
       );
-      doc.items.add(InvoiceItem(id: 'i1', type: 'صنف', quantity: 1, unitPrice: 1000));
+      doc.items.add(
+        InvoiceItem(id: 'i1', type: 'صنف', quantity: 1, unitPrice: 1000),
+      );
       doc.payments.add(PaymentRecord(amount: 400, dateIso: '2026-06-02'));
       final report = DataHealthEngine.check(docs: [doc]);
       expect(
@@ -85,7 +102,15 @@ void main() {
         clientName: 'عميل',
         paidAmount: 0,
       );
-      doc.items.add(InvoiceItem(id: 'i2', type: 'صنف', quantity: 2, unitPrice: 50, cost: 30));
+      doc.items.add(
+        InvoiceItem(
+          id: 'i2',
+          type: 'صنف',
+          quantity: 2,
+          unitPrice: 50,
+          cost: 30,
+        ),
+      );
       final report = DataHealthEngine.check(docs: [doc]);
       expect(report.warnings, 0);
       expect(report.errors, 0);
@@ -93,13 +118,37 @@ void main() {
 
     test('توازن دفتر الأستاذ', () {
       final balanced = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, credit: 0, currency: 'ر.س'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', debit: 0, credit: 100, currency: 'ر.س'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          credit: 0,
+          currency: 'ر.س',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          debit: 0,
+          credit: 100,
+          currency: 'ر.س',
+        ),
       ];
       expect(DataHealthEngine.checkLedger(balanced), isEmpty);
       final unbalanced = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, credit: 0, currency: 'ر.س'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', debit: 0, credit: 80, currency: 'ر.س'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          credit: 0,
+          currency: 'ر.س',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          debit: 0,
+          credit: 80,
+          currency: 'ر.س',
+        ),
       ];
       expect(DataHealthEngine.checkLedger(unbalanced), hasLength(1));
     });
@@ -113,11 +162,10 @@ void main() {
         dateIso: '2026-06-01',
         clientName: 'مؤسسة النور',
       );
-      doc.items.add(InvoiceItem(id: 'i1', type: 'سكر أبيض', quantity: 5, unitPrice: 10));
-      final results = GlobalSearchEngine.search(
-        'النور',
-        docs: [doc],
+      doc.items.add(
+        InvoiceItem(id: 'i1', type: 'سكر أبيض', quantity: 5, unitPrice: 10),
       );
+      final results = GlobalSearchEngine.search('النور', docs: [doc]);
       expect(results, isNotEmpty);
       expect(results.first.kind, SearchKind.client);
 
@@ -135,7 +183,9 @@ void main() {
         dateIso: '2026-06-01',
         clientName: 'عميل',
       );
-      doc.items.add(InvoiceItem(id: 'i1', type: 'سكر', quantity: 42, unitPrice: 1));
+      doc.items.add(
+        InvoiceItem(id: 'i1', type: 'سكر', quantity: 42, unitPrice: 1),
+      );
       final r = GlobalSearchEngine.search('٤٢', docs: [doc]);
       expect(r, isNotEmpty);
     });
@@ -153,7 +203,9 @@ void main() {
         clientName: 'عميل تجريبي',
         vatRate: 15,
       );
-      doc.items.add(InvoiceItem(id: 'g1', type: 'سكر', quantity: 10, unitPrice: 100));
+      doc.items.add(
+        InvoiceItem(id: 'g1', type: 'سكر', quantity: 10, unitPrice: 100),
+      );
       return doc;
     }
 
@@ -166,9 +218,7 @@ void main() {
 
     test('انحراف السعر عن سعر العميل السابق', () {
       final doc = makeDoc();
-      final ctx = GuardContext(
-        clientLastPrice: {'عميل تجريبي|t:سكر': 60},
-      );
+      final ctx = GuardContext(clientLastPrice: {'عميل تجريبي|t:سكر': 60});
       final msgs = ErrorGuard.inspect(doc, ctx);
       expect(msgs.any((m) => m.code == 'price_deviation'), true);
     });
@@ -187,7 +237,9 @@ void main() {
 
     test('نقص البيانات الأساسية', () {
       final doc = InvoiceDoc(docNumber: 'FTR-0501', dateIso: '2026-06-10');
-      doc.items.add(InvoiceItem(id: 'g2', type: 'سكر', quantity: 5, unitPrice: 10));
+      doc.items.add(
+        InvoiceItem(id: 'g2', type: 'سكر', quantity: 5, unitPrice: 10),
+      );
       final msgs = ErrorGuard.inspect(doc, const GuardContext());
       expect(msgs.any((m) => m.code == 'missing_data'), true);
     });
@@ -202,8 +254,14 @@ void main() {
     });
 
     test('سياق من مستندات سابقة يبني أقصى الأسعار', () {
-      final d1 = InvoiceDoc(docNumber: 'FTR-0001', dateIso: '2026-05-01', clientName: 'أحمد');
-      d1.items.add(InvoiceItem(id: 'h1', type: 'سكر', quantity: 1, unitPrice: 100));
+      final d1 = InvoiceDoc(
+        docNumber: 'FTR-0001',
+        dateIso: '2026-05-01',
+        clientName: 'أحمد',
+      );
+      d1.items.add(
+        InvoiceItem(id: 'h1', type: 'سكر', quantity: 1, unitPrice: 100),
+      );
       final ctx = ErrorGuard.contextFrom([d1], 'ر.س');
       expect(ctx.maxKnownPrice['t:سكر'], 100);
       expect(ctx.clientLastPrice['أحمد|t:سكر'], 100);

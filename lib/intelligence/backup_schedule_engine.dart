@@ -139,7 +139,8 @@ class AutoBackupRunResult {
     String? path,
     String? message,
   }) {
-    final at = DateTime.tryParse(startedAtIso ?? '') ??
+    final at =
+        DateTime.tryParse(startedAtIso ?? '') ??
         DateTime.fromMillisecondsSinceEpoch(0);
     return AutoBackupRunResult(
       ok: ok,
@@ -212,7 +213,8 @@ class BackupScheduleEngine {
     final days = due.difference(now).inDays;
     if (days <= 0) {
       final hours = due.difference(now).inHours;
-      if (hours <= 0) return 'مستحق خلال ${due.difference(now).inMinutes} دقيقة';
+      if (hours <= 0)
+        return 'مستحق خلال ${due.difference(now).inMinutes} دقيقة';
       return 'مستحق خلال $hours ساعة';
     }
     return 'مستحق خلال $days ${days == 1 ? 'يوم' : 'أيام'}';

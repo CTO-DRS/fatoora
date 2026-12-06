@@ -33,7 +33,11 @@ extension _DashboardStatCards on DashboardScreen {
           Row(
             children: [
               cell('فواتير', fmtInt(t.count), scheme.primary),
-              cell('مبيعات ${t.currency}'.trim(), fmtMoney(t.total), scheme.primary),
+              cell(
+                'مبيعات ${t.currency}'.trim(),
+                fmtMoney(t.total),
+                scheme.primary,
+              ),
               cell('محصّل', fmtMoney(t.collected), const Color(0xFF059669)),
               cell('آجل', fmtMoney(t.remaining), const Color(0xFFDC2626)),
             ],

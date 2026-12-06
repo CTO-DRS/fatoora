@@ -30,7 +30,11 @@ class _AccessibilitySettingsCard extends StatelessWidget {
               // حجم الخط.
               Row(
                 children: [
-                  Icon(Icons.format_size_rounded, size: 18, color: scheme.primary),
+                  Icon(
+                    Icons.format_size_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -73,7 +77,10 @@ class _AccessibilitySettingsCard extends StatelessWidget {
                 ),
                 subtitle: Text(
                   'يزيد تباين الألوان لضعاف البصر.',
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 value: theme.highContrast,
                 onChanged: (v) => theme.setHighContrast(v),
@@ -82,14 +89,20 @@ class _AccessibilitySettingsCard extends StatelessWidget {
               // تقليل الحركة.
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: Icon(Icons.motion_photos_off_rounded, color: scheme.primary),
+                secondary: Icon(
+                  Icons.motion_photos_off_rounded,
+                  color: scheme.primary,
+                ),
                 title: const Text(
                   'تقليل الحركة',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 subtitle: Text(
                   'يعطّل الانتقالات والحركات التزيينية.',
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 value: theme.reduceMotion,
                 onChanged: (v) => theme.setReduceMotion(v),
@@ -98,14 +111,20 @@ class _AccessibilitySettingsCard extends StatelessWidget {
               // تسميات قارئ الشاشة.
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: Icon(Icons.record_voice_over_outlined, color: scheme.primary),
+                secondary: Icon(
+                  Icons.record_voice_over_outlined,
+                  color: scheme.primary,
+                ),
                 title: const Text(
                   'تسميات قارئ الشاشة',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 subtitle: Text(
                   'يضيف أوصافاً عربية للعناصر التفاعلية (TalkBack/VoiceOver).',
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 value: theme.screenReaderLabels,
                 onChanged: (v) => theme.setScreenReaderLabels(v),
@@ -121,7 +140,10 @@ class _AccessibilitySettingsCard extends StatelessWidget {
                 ),
                 subtitle: Text(
                   'تدرجات لونية وحركات تزيينية — عطّلها لواجهة أبسط.',
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
                 value: theme.colorMotion,
                 onChanged: (v) => theme.setColorMotion(v),
@@ -211,7 +233,9 @@ class _IconStyleChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+              color: selected
+                  ? Colors.white
+                  : Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -255,7 +279,9 @@ class _FontSizeChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12 * level.scale, // معاينة الحجم!
               fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+              color: selected
+                  ? Colors.white
+                  : Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),

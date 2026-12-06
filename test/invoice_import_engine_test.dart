@@ -12,8 +12,7 @@ ImportTable table(
   List<String> headers,
   List<List<String>> rows, {
   bool detected = true,
-}) =>
-    ImportTable(headers: headers, rows: rows)..headerDetected = detected;
+}) => ImportTable(headers: headers, rows: rows)..headerDetected = detected;
 
 void main() {
   group('استخراج فاتورة نموذجية', () {
@@ -128,9 +127,7 @@ void main() {
       expect(ex.ok, isTrue);
       expect(ex.draft!.lines, hasLength(1));
       expect(
-        ex.draft!.warnings
-            .where((w) => w.contains('كمية غير صالحة'))
-            .length,
+        ex.draft!.warnings.where((w) => w.contains('كمية غير صالحة')).length,
         2,
       );
     });
@@ -175,22 +172,32 @@ void main() {
 
   group('الرفض المبرر', () {
     test('جدول بعمود واحد يُرفض مع التوجيه للمسح الضوئي', () {
-      final t = table(['النص'], [['سكر 10 كراتين'], ['أرز']]);
+      final t = table(
+        ['النص'],
+        [
+          ['سكر 10 كراتين'],
+          ['أرز'],
+        ],
+      );
       final ex = extractInvoiceFromTable(t);
       expect(ex.ok, isFalse);
       expect(ex.rejection, contains('عمود واحد'));
     });
 
     test('جدول بلا أعمدة فاتورة يُرفض ويوجه لأهداف أخرى', () {
-      final t = table(['الاسم', 'الهاتف'], [['محمد', '0501234567']]);
+      final t = table(
+        ['الاسم', 'الهاتف'],
+        [
+          ['محمد', '0501234567'],
+        ],
+      );
       final ex = extractInvoiceFromTable(t);
       expect(ex.ok, isFalse);
       expect(ex.rejection, contains('الأصناف'));
     });
 
     test('جدول فارغ يُرفض', () {
-      final ex =
-          extractInvoiceFromTable(table(['الصنف', 'الكمية'], []));
+      final ex = extractInvoiceFromTable(table(['الصنف', 'الكمية'], []));
       expect(ex.ok, isFalse);
       expect(ex.rejection, contains('فارغ'));
     });

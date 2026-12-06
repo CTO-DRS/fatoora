@@ -79,11 +79,23 @@ void main() {
   group('QuickItemSearch — search', () {
     final catalog = [
       CatalogItemRecord(
-          key: 't:خاتم', name: 'خاتم ذهب', code: 'R001', barcode: '6291'),
+        key: 't:خاتم',
+        name: 'خاتم ذهب',
+        code: 'R001',
+        barcode: '6291',
+      ),
       CatalogItemRecord(
-          key: 't:خاتم فضة', name: 'خاتم فضة', code: 'R002', barcode: '6292'),
+        key: 't:خاتم فضة',
+        name: 'خاتم فضة',
+        code: 'R002',
+        barcode: '6292',
+      ),
       CatalogItemRecord(
-          key: 't:ساعة', name: 'ساعة يد', code: 'W001', barcode: '6293'),
+        key: 't:ساعة',
+        name: 'ساعة يد',
+        code: 'W001',
+        barcode: '6293',
+      ),
     ];
 
     test('بحث "خاتم" يطابق الاسمين', () {
@@ -133,20 +145,27 @@ void main() {
         createdAtIso: _now,
         updatedAtIso: _now,
       );
-      doc.items.add(InvoiceItem(
-        id: InvoiceItem.newId(),
-        type: 'خاتم ذهب',
-        quantity: 2,
-        unitPrice: 1500,
-      ));
-      doc.items.add(InvoiceItem(
-        id: InvoiceItem.newId(),
-        type: 'ساعة يد',
-        quantity: 1,
-        unitPrice: 800,
-      ));
+      doc.items.add(
+        InvoiceItem(
+          id: InvoiceItem.newId(),
+          type: 'خاتم ذهب',
+          quantity: 2,
+          unitPrice: 1500,
+        ),
+      );
+      doc.items.add(
+        InvoiceItem(
+          id: InvoiceItem.newId(),
+          type: 'ساعة يد',
+          quantity: 1,
+          unitPrice: 800,
+        ),
+      );
       doc.vatRate = 15;
-      const store = StoreCardIdentity(name: 'مجوهرات النور', phone: '0551234567');
+      const store = StoreCardIdentity(
+        name: 'مجوهرات النور',
+        phone: '0551234567',
+      );
       final result = await WhatsAppInvoiceService.compose(
         doc: doc,
         catalog: const [],
@@ -191,12 +210,14 @@ void main() {
         createdAtIso: _now,
         updatedAtIso: _now,
       );
-      doc.items.add(InvoiceItem(
-        id: InvoiceItem.newId(),
-        type: 'منتج',
-        quantity: 1,
-        unitPrice: 1000,
-      ));
+      doc.items.add(
+        InvoiceItem(
+          id: InvoiceItem.newId(),
+          type: 'منتج',
+          quantity: 1,
+          unitPrice: 1000,
+        ),
+      );
       doc.paidAmount = 400;
       const store = StoreCardIdentity();
       final result = await WhatsAppInvoiceService.compose(
@@ -218,12 +239,14 @@ void main() {
         createdAtIso: _now,
         updatedAtIso: _now,
       );
-      doc.items.add(InvoiceItem(
-        id: InvoiceItem.newId(),
-        type: 'منتج',
-        quantity: 1,
-        unitPrice: 500,
-      ));
+      doc.items.add(
+        InvoiceItem(
+          id: InvoiceItem.newId(),
+          type: 'منتج',
+          quantity: 1,
+          unitPrice: 500,
+        ),
+      );
       doc.paidAmount = 500;
       const store = StoreCardIdentity();
       final result = await WhatsAppInvoiceService.compose(

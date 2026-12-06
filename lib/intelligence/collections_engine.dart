@@ -119,11 +119,13 @@ class CollectionsEngine {
           !history.shouldRemind(doc.id!, now: n)) {
         continue;
       }
-      out.add(CollectionItem(
-        doc: doc,
-        daysLate: daysLate < 0 ? 0 : daysLate,
-        tone: toneFor(daysLate),
-      ));
+      out.add(
+        CollectionItem(
+          doc: doc,
+          daysLate: daysLate < 0 ? 0 : daysLate,
+          tone: toneFor(daysLate),
+        ),
+      );
     }
     // الأشد خطراً أولاً: أكبر تأخر ثم أكبر مبلغ.
     out.sort((a, b) {
@@ -150,8 +152,9 @@ class CollectionsEngine {
       final credit = creditDaysByClient[name] ?? 30;
       final overdue = doc.isOverdue(creditDays: credit, now: n);
       final due = doc.effectiveDueDate(credit);
-      final daysLate =
-          overdue ? (n.difference(due).inDays.clamp(0, 100000)) : 0;
+      final daysLate = overdue
+          ? (n.difference(due).inDays.clamp(0, 100000))
+          : 0;
       final agg = map[name] ?? _RiskAgg();
       agg.totalDue += doc.remaining;
       if (overdue) {
@@ -229,7 +232,8 @@ class ReminderMessages {
   }) {
     final c = clientName.trim().isEmpty ? 'مولة الكريم' : clientName.trim();
     final org = orgName.trim().isEmpty ? 'مؤسستنا' : orgName.trim();
-    final money = '$amount${currency.trim().isEmpty ? '' : ' ${currency.trim()}'}';
+    final money =
+        '$amount${currency.trim().isEmpty ? '' : ' ${currency.trim()}'}';
     final due = dueDateLabel == null ? '' : ' بتاريخ الاستحقاق $dueDateLabel';
     switch (tone) {
       case ReminderTone.friendly:

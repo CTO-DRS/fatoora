@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fatoora/intelligence/search_engine.dart' show SearchKind, GlobalSearchEngine;
+import 'package:fatoora/intelligence/search_engine.dart'
+    show SearchKind, GlobalSearchEngine;
 import 'package:fatoora/intelligence/search_index.dart';
 import 'package:fatoora/models/invoice.dart';
 import 'package:fatoora/models/invoice_item.dart';
@@ -31,14 +32,18 @@ InvoiceDoc _doc({
   );
 }
 
-InvoiceItem _item(String type, String code, {double qty = 1, double price = 50}) =>
-    InvoiceItem(
-      id: 'i1',
-      code: code,
-      type: type,
-      quantity: qty,
-      unitPrice: price,
-    );
+InvoiceItem _item(
+  String type,
+  String code, {
+  double qty = 1,
+  double price = 50,
+}) => InvoiceItem(
+  id: 'i1',
+  code: code,
+  type: type,
+  quantity: qty,
+  unitPrice: price,
+);
 
 void main() {
   group('SearchIndex.build — بناء الفهرس', () {
@@ -59,7 +64,11 @@ void main() {
       final doc = _doc(
         items: [_item('سكر', 'D-001'), _item('أرز', 'D-002')],
         payments: [
-          PaymentRecord(amount: 50, dateIso: '2026-12-01', method: PaymentMethod.cash),
+          PaymentRecord(
+            amount: 50,
+            dateIso: '2026-12-01',
+            method: PaymentMethod.cash,
+          ),
         ],
       );
       final index = SearchIndex.build([doc]);
@@ -149,10 +158,7 @@ void main() {
     });
 
     test('بحث بمورد', () {
-      final index = SearchIndex.build(
-        [_doc()],
-        suppliers: ['مؤسسة التوزيع'],
-      );
+      final index = SearchIndex.build([_doc()], suppliers: ['مؤسسة التوزيع']);
       final results = index.search('التوزيع');
       expect(results, isNotEmpty);
       expect(results.first.kind, SearchKind.supplier);
@@ -257,12 +263,12 @@ void main() {
   group('SearchIndex — توافق مع GlobalSearchEngine', () {
     test('نفس الاستعلام يعطي نفس عدد النتائج والترتيب', () {
       final docs = [
-        _doc(number: 'FTR-0042', client: 'مؤسسة النخيل', items: [
-          _item('سكر', 'D-001'),
-        ]),
-        _doc(number: 'FTR-0099', client: 'سكر', items: [
-          _item('أرز', 'D-002'),
-        ]),
+        _doc(
+          number: 'FTR-0042',
+          client: 'مؤسسة النخيل',
+          items: [_item('سكر', 'D-001')],
+        ),
+        _doc(number: 'FTR-0099', client: 'سكر', items: [_item('أرز', 'D-002')]),
       ];
       final index = SearchIndex.build(docs);
       final indexed = index.search('سكر');
@@ -270,7 +276,11 @@ void main() {
       expect(indexed.length, direct.length);
       for (var i = 0; i < indexed.length; i++) {
         expect(indexed[i].kind, direct[i].kind, reason: 'اختلاف النوع عند $i');
-        expect(indexed[i].title, direct[i].title, reason: 'اختلاف العنوان عند $i');
+        expect(
+          indexed[i].title,
+          direct[i].title,
+          reason: 'اختلاف العنوان عند $i',
+        );
         // الدرجات قريبة (نفس المنطق، قد تكون متطابقة تماماً).
         expect(
           (indexed[i].score - direct[i].score).abs(),
@@ -301,7 +311,11 @@ void main() {
   group('SearchIndex — حتمية', () {
     test('بناء مرتين يعطي نفس الحجم', () {
       final docs = [
-        _doc(number: 'FTR-0001', client: 'عميل 1', items: [_item('صنف', 'D-1')]),
+        _doc(
+          number: 'FTR-0001',
+          client: 'عميل 1',
+          items: [_item('صنف', 'D-1')],
+        ),
         _doc(number: 'FTR-0002', client: 'عميل 2'),
       ];
       final i1 = SearchIndex.build(docs);
@@ -330,10 +344,7 @@ void main() {
           _doc(
             number: 'FTR-${d.toString().padLeft(4, '0')}',
             client: 'عميل $d',
-            items: [
-              for (var i = 0; i < 5; i++)
-                _item('صنف $i', 'D-${d}_$i'),
-            ],
+            items: [for (var i = 0; i < 5; i++) _item('صنف $i', 'D-${d}_$i')],
           ),
       ];
       final index = SearchIndex.build(docs);

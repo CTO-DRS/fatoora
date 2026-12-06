@@ -24,11 +24,7 @@ import 'package:pointycastle/export.dart';
 
 /// خامة المفتاح: المركب الخاص d والمركبان العامان x و y (كل منها 32 بايتاً).
 class ZatcaKeyMaterial {
-  const ZatcaKeyMaterial({
-    required this.d,
-    required this.x,
-    required this.y,
-  });
+  const ZatcaKeyMaterial({required this.d, required this.x, required this.y});
 
   final Uint8List d;
   final Uint8List x;
@@ -114,19 +110,16 @@ class ZatcaStamp {
 
   /// بصمة الفاتورة: SHA-256 ثم Base64.
   static String hashXml(String xml) {
-    final digest = SHA256Digest().process(
-      Uint8List.fromList(utf8.encode(xml)),
-    );
+    final digest = SHA256Digest().process(Uint8List.fromList(utf8.encode(xml)));
     return base64Encode(digest);
   }
 
   /// توليد زوج مفاتيح P-256 جديد بعشوائية آمنة.
   static ZatcaKeyMaterial generateKeyMaterial() {
     final generator = ECKeyGenerator()
-      ..init(ParametersWithRandom(
-        ECKeyGeneratorParameters(_domain),
-        _fortuna(),
-      ));
+      ..init(
+        ParametersWithRandom(ECKeyGeneratorParameters(_domain), _fortuna()),
+      );
     final pair = generator.generateKeyPair();
     final priv = pair.privateKey as ECPrivateKey;
     final pub = pair.publicKey as ECPublicKey;
@@ -148,8 +141,8 @@ class ZatcaStamp {
         _fortuna(),
       ),
     );
-    final sig = signer.generateSignature(Uint8List.fromList(message))
-        as ECSignature;
+    final sig =
+        signer.generateSignature(Uint8List.fromList(message)) as ECSignature;
     return ZatcaSignatureParts(r: sig.r, s: sig.s).toRawBytes();
   }
 
@@ -162,12 +155,7 @@ class ZatcaStamp {
   }) {
     try {
       final parts = ZatcaSignatureParts.fromRawBytes(rawSignature);
-      return verifyParts(
-        x: x,
-        y: y,
-        message: message,
-        parts: parts,
-      );
+      return verifyParts(x: x, y: y, message: message, parts: parts);
     } on FormatException {
       return false;
     } on ArgumentError {
@@ -183,10 +171,7 @@ class ZatcaStamp {
     required ZatcaSignatureParts parts,
   }) {
     final verifier = ECDSASigner(SHA256Digest());
-    verifier.init(
-      false,
-      PublicKeyParameter<ECPublicKey>(_publicKey(x, y)),
-    );
+    verifier.init(false, PublicKeyParameter<ECPublicKey>(_publicKey(x, y)));
     return verifier.verifySignature(
       Uint8List.fromList(message),
       ECSignature(parts.r, parts.s),
@@ -207,11 +192,7 @@ class ZatcaStamp {
           ..add(ASN1ObjectIdentifier([1, 2, 840, 10045, 2, 1]))
           ..add(ASN1ObjectIdentifier([1, 2, 840, 10045, 3, 1, 7])),
       )
-      ..add(
-        ASN1BitString(
-          stringValues: [4, ...key.x, ...key.y],
-        ),
-      );
+      ..add(ASN1BitString(stringValues: [4, ...key.x, ...key.y]));
     return outer.encode();
   }
 
@@ -273,6 +254,5 @@ Uint8List _bigIntTo32(BigInt value) {
   return out;
 }
 
-String _hex(List<int> bytes) => bytes
-    .map((b) => b.toRadixString(16).padLeft(2, '0'))
-    .join();
+String _hex(List<int> bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

@@ -33,10 +33,7 @@ const Map<int, List<String>> _catalogColsAddedAfter = {
 /// عمود expenses.cost_center_id أُضيف في v14، فيُزال فقط لمحاكاة ما قبل v14.
 const List<String> _expenseColsAddedAfterV13 = ['cost_center_id'];
 
-Map<String, Object?> _stripKeys(
-  Map<String, Object?> row,
-  List<String> keys,
-) {
+Map<String, Object?> _stripKeys(Map<String, Object?> row, List<String> keys) {
   final copy = Map<String, Object?>.from(row);
   for (final key in keys) {
     copy.remove(key);
@@ -92,32 +89,38 @@ void main() {
     _helpers.clear();
   });
 
-  test('parseBackup يقبل نسخة بصيغة v14 ويعبّئ أعمدة v15/v16/v17 بالافتراضي', () {
-    final v17 = _buildV17Payload();
-    final v14Payload = _buildLegacyPayload(v17Payload: v17, legacyVersion: 14);
-    // التأكيد أنّ المحاكاة فعلاً أزالت الأعمدة الأحدث.
-    final catalogRows =
-        (v14Payload['business_tables']! as Map)['catalog_items']! as List;
-    expect(catalogRows, hasLength(1));
-    expect(catalogRows.single, isNot(contains('image_path')));
-    expect(catalogRows.single, isNot(contains('category')));
-    expect(catalogRows.single, isNot(contains('dozen_price')));
-    expect(catalogRows.single, isNot(contains('model_number')));
-    expect(v14Payload['database_version'], 14);
+  test(
+    'parseBackup يقبل نسخة بصيغة v14 ويعبّئ أعمدة v15/v16/v17 بالافتراضي',
+    () {
+      final v17 = _buildV17Payload();
+      final v14Payload = _buildLegacyPayload(
+        v17Payload: v17,
+        legacyVersion: 14,
+      );
+      // التأكيد أنّ المحاكاة فعلاً أزالت الأعمدة الأحدث.
+      final catalogRows =
+          (v14Payload['business_tables']! as Map)['catalog_items']! as List;
+      expect(catalogRows, hasLength(1));
+      expect(catalogRows.single, isNot(contains('image_path')));
+      expect(catalogRows.single, isNot(contains('category')));
+      expect(catalogRows.single, isNot(contains('dozen_price')));
+      expect(catalogRows.single, isNot(contains('model_number')));
+      expect(v14Payload['database_version'], 14);
 
-    final data = BackupService.parseBackup(jsonEncode(v14Payload));
-    expect(data.hasFullSnapshot, isTrue);
-    expect(data.catalogItems, hasLength(1));
-    final item = data.catalogItems.single;
-    // القيم الأحدث تُعبّأ بالافتراضي الموروث من الترحيلات.
-    expect(item.imagePath, '');
-    expect(item.category, '');
-    expect(item.dozenPrice, isNull);
-    expect(item.modelNumber, '');
-    // القيم الأصلية من النسخة تبقى محفوظة.
-    expect(item.name, 'خاتم ذهب');
-    expect(item.code, 'SKU-GOLD-001');
-  });
+      final data = BackupService.parseBackup(jsonEncode(v14Payload));
+      expect(data.hasFullSnapshot, isTrue);
+      expect(data.catalogItems, hasLength(1));
+      final item = data.catalogItems.single;
+      // القيم الأحدث تُعبّأ بالافتراضي الموروث من الترحيلات.
+      expect(item.imagePath, '');
+      expect(item.category, '');
+      expect(item.dozenPrice, isNull);
+      expect(item.modelNumber, '');
+      // القيم الأصلية من النسخة تبقى محفوظة.
+      expect(item.name, 'خاتم ذهب');
+      expect(item.code, 'SKU-GOLD-001');
+    },
+  );
 
   test('parseBackup يقبل نسخة بصيغة v15 ويعبّئ أعمدة v16/v17 فقط', () {
     final v17 = _buildV17Payload();
@@ -220,29 +223,35 @@ void main() {
     expect(goldRow['code'], 'SKU-GOLD-001');
   });
 
-  test('استعادة كاملة لنسخة v16 على قاعدة v17 تنجح بالأعمدة الموجودة', () async {
-    final source = await _openDb();
-    await _seedRichCatalog(source);
-    final snapshot = await source.readBackupSnapshot();
-    final v17 = BackupService.buildFullBackupJson(
-      snapshot,
-      defaultCurrency: 'SAR',
-    );
-    final v16Payload = _buildLegacyPayload(v17Payload: v17, legacyVersion: 16);
-    final encoded = jsonEncode(v16Payload);
+  test(
+    'استعادة كاملة لنسخة v16 على قاعدة v17 تنجح بالأعمدة الموجودة',
+    () async {
+      final source = await _openDb();
+      await _seedRichCatalog(source);
+      final snapshot = await source.readBackupSnapshot();
+      final v17 = BackupService.buildFullBackupJson(
+        snapshot,
+        defaultCurrency: 'SAR',
+      );
+      final v16Payload = _buildLegacyPayload(
+        v17Payload: v17,
+        legacyVersion: 16,
+      );
+      final encoded = jsonEncode(v16Payload);
 
-    final target = await _openDb();
-    final data = BackupService.parseBackup(encoded);
-    await target.replaceAllBackupTables(data.businessTables);
+      final target = await _openDb();
+      final data = BackupService.parseBackup(encoded);
+      await target.replaceAllBackupTables(data.businessTables);
 
-    final restored = await target.readBackupSnapshot();
-    final row = restored['catalog_items']!.single;
-    // dozen_price محفوظ من النسخة، model_number معبّأ بالافتراضي.
-    expect(row['dozen_price'], 1200.0);
-    expect(row['model_number'], '');
-    expect(row['image_path'], 'img/gold-ring.jpg');
-    expect(row['category'], 'مجوهرات');
-  });
+      final restored = await target.readBackupSnapshot();
+      final row = restored['catalog_items']!.single;
+      // dozen_price محفوظ من النسخة، model_number معبّأ بالافتراضي.
+      expect(row['dozen_price'], 1200.0);
+      expect(row['model_number'], '');
+      expect(row['image_path'], 'img/gold-ring.jpg');
+      expect(row['category'], 'مجوهرات');
+    },
+  );
 }
 
 /// يبني محتوى نسخة v17 نظيف يحتوي صنف كتالوج واحد بأعمدة v15/v16/v17

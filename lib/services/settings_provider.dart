@@ -325,6 +325,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _hideAppPreview = false;
   bool _voiceCommandsEnabled = true;
   bool _voiceContinuous = false;
+
   /// بوابة كلمة السحرية للأوامر الصوتية — افتراضياً معطلة لأنها
   /// تغيّر سلوك من يعتمد على الأمر المباشر.
   bool _voiceWakeWord = false;
@@ -332,6 +333,7 @@ class SettingsProvider extends ChangeNotifier {
   /// عبارة كلمة السحرية المخصصة (v0.3.16) — تُبدل من لوحة التخصيص
   /// في الإعدادات، وتُرفض أي عبارة لا تجتاز التحقق فتبقى السابقة.
   String _voiceWakePhrase = WakeWordEngine.defaultWakePhrase;
+
   /// إعدادات ختم الفاتورة الإلكترونية (ZATCA المرحلة الثانية):
   /// العنوان الضريبي للبائع وبيئة الإبلاغ.
   String _zatcaStreet = '';
@@ -494,10 +496,9 @@ class SettingsProvider extends ChangeNotifier {
       _a4MarginMm = (_psDbl(prefs, _keyA4Margin) ?? _a4MarginMm)
           .clamp(3.0, 24.0)
           .toDouble();
-      _thermalMarginMm =
-          (_psDbl(prefs, _keyThermalMargin) ?? _thermalMarginMm)
-              .clamp(1.0, 8.0)
-              .toDouble();
+      _thermalMarginMm = (_psDbl(prefs, _keyThermalMargin) ?? _thermalMarginMm)
+          .clamp(1.0, 8.0)
+          .toDouble();
       _fontScale = (_psDbl(prefs, _keyFontScale) ?? _fontScale)
           .clamp(0.8, 1.4)
           .toDouble();
@@ -542,7 +543,8 @@ class SettingsProvider extends ChangeNotifier {
           _psDbl(prefs, _keyLoyaltyPointsPerCurrency) ?? 1.0;
       _loyaltyPointValue = _psDbl(prefs, _keyLoyaltyPointValue) ?? 0.10;
       _loyaltyMinRedeem = _psDbl(prefs, _keyLoyaltyMinRedeem) ?? 100;
-      _loyaltyEarnOnPaidOnly = _psBool(prefs, _keyLoyaltyEarnOnPaidOnly) ?? true;
+      _loyaltyEarnOnPaidOnly =
+          _psBool(prefs, _keyLoyaltyEarnOnPaidOnly) ?? true;
       _settingsLoaded = true;
       notifyListeners();
     } catch (_) {
@@ -648,11 +650,11 @@ class SettingsProvider extends ChangeNotifier {
 
   /// سياسة الولاء الفعّالة (تُمرّر للمحرك عند كسب/استرداد النقاط).
   LoyaltyPolicy loyaltyPolicy() => LoyaltyPolicy(
-        pointsPerCurrency: _loyaltyPointsPerCurrency,
-        pointValue: _loyaltyPointValue,
-        minRedeemPoints: _loyaltyMinRedeem,
-        earnOnPaidOnly: _loyaltyEarnOnPaidOnly,
-      );
+    pointsPerCurrency: _loyaltyPointsPerCurrency,
+    pointValue: _loyaltyPointValue,
+    minRedeemPoints: _loyaltyMinRedeem,
+    earnOnPaidOnly: _loyaltyEarnOnPaidOnly,
+  );
 
   /// تحديث إعدادات الولاء (null يعني إبقاء القيمة كما هي).
   Future<void> updateLoyaltySettings({

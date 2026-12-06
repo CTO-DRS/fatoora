@@ -81,7 +81,8 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
       setState(() {
         _hasKey = false;
         _hasCsid = false;
-        _error = 'الخزنة المشفرة غير متاحة على هذه البيئة '
+        _error =
+            'الخزنة المشفرة غير متاحة على هذه البيئة '
             '(${e.runtimeType}) — الختم متاح على أندرويد في هذه الشريحة.';
       });
     }
@@ -116,7 +117,9 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(replace ? 'استبدال المفتاح الحالي؟' : 'توليد مفتاح ختم جديد؟'),
+        title: Text(
+          replace ? 'استبدال المفتاح الحالي؟' : 'توليد مفتاح ختم جديد؟',
+        ),
         content: Text(
           replace
               ? 'الفواتير المختومة بالمفتاح القديم تبقى صالحة بالتحقق بمفتاحها '
@@ -502,7 +505,8 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
                   ? 'إدخال رمز جديد للاستبدال (اختياري)'
                   : 'الصق رمز CSID هنا',
               border: const OutlineInputBorder(),
-              helperText: 'يُخزن مشفراً على الجهاز ولا يُعرض أو يُسجل في أي مكان',
+              helperText:
+                  'يُخزن مشفراً على الجهاز ولا يُعرض أو يُسجل في أي مكان',
             ),
           ),
           const SizedBox(height: 10),
@@ -570,17 +574,11 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: TextStyle(fontSize: 12, color: scheme.error),
-            ),
+            Text(_error!, style: TextStyle(fontSize: 12, color: scheme.error)),
           ],
           if (_info != null) ...[
             const SizedBox(height: 8),
-            Text(
-              _info!,
-              style: TextStyle(fontSize: 12, color: scheme.primary),
-            ),
+            Text(_info!, style: TextStyle(fontSize: 12, color: scheme.primary)),
           ],
           const SizedBox(height: 12),
           child,
@@ -592,10 +590,8 @@ class _ZatcaSettingsPanelState extends State<ZatcaSettingsPanel> {
 
 /// تجميع حقول العنوان في مكان واحد لتقصير قائمة أعضاء الحالة.
 abstract final class AppThemeField {
-  static InputDecoration get street => const InputDecoration(
-    labelText: 'الشارع',
-    border: OutlineInputBorder(),
-  );
+  static InputDecoration get street =>
+      const InputDecoration(labelText: 'الشارع', border: OutlineInputBorder());
 
   static InputDecoration get building => const InputDecoration(
     labelText: 'رقم المبنى',
@@ -608,15 +604,11 @@ abstract final class AppThemeField {
     border: OutlineInputBorder(),
   );
 
-  static InputDecoration get district => const InputDecoration(
-    labelText: 'الحي',
-    border: OutlineInputBorder(),
-  );
+  static InputDecoration get district =>
+      const InputDecoration(labelText: 'الحي', border: OutlineInputBorder());
 
-  static InputDecoration get city => const InputDecoration(
-    labelText: 'المدينة',
-    border: OutlineInputBorder(),
-  );
+  static InputDecoration get city =>
+      const InputDecoration(labelText: 'المدينة', border: OutlineInputBorder());
 
   static InputDecoration get postal => const InputDecoration(
     labelText: 'الرمز البريدي',
@@ -624,8 +616,6 @@ abstract final class AppThemeField {
     counterText: '',
   );
 
-  static InputDecoration get region => const InputDecoration(
-    labelText: 'المنطقة',
-    border: OutlineInputBorder(),
-  );
+  static InputDecoration get region =>
+      const InputDecoration(labelText: 'المنطقة', border: OutlineInputBorder());
 }

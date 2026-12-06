@@ -41,8 +41,7 @@ class OcrInvoiceData {
   /// تحذيرات للمستخدم (حقول غير مؤكدة).
   final List<String> warnings;
 
-  bool get hasHighConfidence =>
-      confidence.values.every((c) => c >= 0.6);
+  bool get hasHighConfidence => confidence.values.every((c) => c >= 0.6);
 }
 
 /// سطر صنف مستخرج.
@@ -73,8 +72,7 @@ class OcrLine {
   final bool suspect;
   final String suspectReason;
 
-  double get lineTotal =>
-      total ?? ((quantity ?? 0) * (price ?? 0));
+  double get lineTotal => total ?? ((quantity ?? 0) * (price ?? 0));
 
   bool get isEmpty =>
       model.trim().isEmpty &&
@@ -89,11 +87,39 @@ class OcrInvoiceParser {
 
   /// كلمات عناوين لا تُعتبر أصنافاً أبداً.
   static const Set<String> _headerWords = {
-    'الصنف', 'الاصناف', 'المنتج', 'الكمية', 'العدد', 'الوحدة', 'السعر',
-    'الاجمالي', 'الإجمالي', 'المجموع', 'الملاحظات', 'الموديل', 'النوع',
-    'الرقم', 'الكود', 'التاريخ', 'الفاتورة', 'اسم', 'اسم العميل',
-    'المورد', 'العميل', 'الخصم', 'الضريبة', 'المتوسط', 'الطابع', 'م',
-    'صف', 'الصف', 'الصفحة', 'الصلاة', 'الطلب', 'الخ', 'الشكر',
+    'الصنف',
+    'الاصناف',
+    'المنتج',
+    'الكمية',
+    'العدد',
+    'الوحدة',
+    'السعر',
+    'الاجمالي',
+    'الإجمالي',
+    'المجموع',
+    'الملاحظات',
+    'الموديل',
+    'النوع',
+    'الرقم',
+    'الكود',
+    'التاريخ',
+    'الفاتورة',
+    'اسم',
+    'اسم العميل',
+    'المورد',
+    'العميل',
+    'الخصم',
+    'الضريبة',
+    'المتوسط',
+    'الطابع',
+    'م',
+    'صف',
+    'الصف',
+    'الصفحة',
+    'الصلاة',
+    'الطلب',
+    'الخ',
+    'الشكر',
   };
 
   /// التطبيع القوي لسطر OCR.
@@ -125,10 +151,9 @@ class OcrInvoiceParser {
   /// تحويل مقطع رقم مُلتقط إلى قيمة عشرية (يفك الأرقام الهندية
   /// والفارسية ويزيل فواصل الآلاف).
   static double? _parseNumber(String raw) {
-    final n = normalizeDigits(raw)
-        .replaceAll('٬', ',')
-        .replaceAll('٫', '.')
-        .replaceAll(',', '');
+    final n = normalizeDigits(
+      raw,
+    ).replaceAll('٬', ',').replaceAll('٫', '.').replaceAll(',', '');
     return double.tryParse(n);
   }
 
@@ -151,7 +176,9 @@ class OcrInvoiceParser {
     final words = n.split(' ').where((w) => w.isNotEmpty).toList();
     if (words.isNotEmpty &&
         words.length <= 8 &&
-        !words.any((w) => RegExp('[0-9\\u0660-\\u0669\\u06F0-\\u06F9]').hasMatch(w))) {
+        !words.any(
+          (w) => RegExp('[0-9\\u0660-\\u0669\\u06F0-\\u06F9]').hasMatch(w),
+        )) {
       var headerCount = 0;
       for (final w in words) {
         for (final h in _headerWords) {
@@ -191,9 +218,14 @@ class OcrInvoiceParser {
   /// استخراج رقم الفاتورة من نص.
   static String extractInvoiceNumber(String text) {
     final patterns = [
-      RegExp(r'(?:فاتورة\s*رقم|رقم\s*الفاتورة|فاتورة|رقم)[:\s#]*([A-Za-z0-9\u0660-\u0669\-\/]{2,20})'),
+      RegExp(
+        r'(?:فاتورة\s*رقم|رقم\s*الفاتورة|فاتورة|رقم)[:\s#]*([A-Za-z0-9\u0660-\u0669\-\/]{2,20})',
+      ),
       // الإنجليزية: الأطول أولاً كي لا يُلتقط «No» من «Invoice No».
-      RegExp(r'(?:invoice\s*no|invoice\s*number|invoice|number|no)[:\s#]*([A-Za-z0-9\-\/]{2,20})', caseSensitive: false),
+      RegExp(
+        r'(?:invoice\s*no|invoice\s*number|invoice|number|no)[:\s#]*([A-Za-z0-9\-\/]{2,20})',
+        caseSensitive: false,
+      ),
     ];
     for (final p in patterns) {
       final m = p.firstMatch(text);
@@ -216,14 +248,10 @@ class OcrInvoiceParser {
     String client = '';
     String supplier = '';
     final clientRe = RegExp(
-      r'(?:العميل|الزبون|حضرة|حضرات|السيد)\s*[:\-]?\s*(.+)'
+      r'(?:العميل|الزبون|حضرة|حضرات|السيد)\s*[:\-]?\s*(.+)',
     );
-    final supplierRe = RegExp(
-      r'(?:المورد|البائع)\s*[:\-]?\s*(.+)'
-    );
-    final genericRe = RegExp(
-      r'(?:المؤسسة|الشركة|مؤسسة|شركة)\s*[:\-]?\s*(.+)'
-    );
+    final supplierRe = RegExp(r'(?:المورد|البائع)\s*[:\-]?\s*(.+)');
+    final genericRe = RegExp(r'(?:المؤسسة|الشركة|مؤسسة|شركة)\s*[:\-]?\s*(.+)');
     for (final line in rows) {
       if (client.isEmpty) {
         final m = clientRe.firstMatch(line);
@@ -266,9 +294,31 @@ class OcrInvoiceParser {
   /// كلمات الوحدات المعروفة (تُستخدم في الاستخراج وتجريدها من الاسم).
   /// لا تُضف كلمات من حرفين — تتسرب داخل كلمات أخرى (مثل «مل» داخل «عامل»).
   static const List<String> _unitWords = [
-    'كرتون', 'كراتين', 'باكت', 'علبة', 'علب', 'كيس', 'درزن', 'صندوق',
-    'حبة', 'حبات', 'قطعة', 'قطع', 'متر', 'كيلو', 'كيلوجرام', 'كجم',
-    'لتر', 'ليتر', 'طن', 'شنطة', 'عبوة', 'شريط', 'وحدة', 'لوح', 'لفة',
+    'كرتون',
+    'كراتين',
+    'باكت',
+    'علبة',
+    'علب',
+    'كيس',
+    'درزن',
+    'صندوق',
+    'حبة',
+    'حبات',
+    'قطعة',
+    'قطع',
+    'متر',
+    'كيلو',
+    'كيلوجرام',
+    'كجم',
+    'لتر',
+    'ليتر',
+    'طن',
+    'شنطة',
+    'عبوة',
+    'شريط',
+    'وحدة',
+    'لوح',
+    'لفة',
   ];
 
   /// استخراج الوحدة من سطر — بمطابقة كلمة كاملة (بعد قص علامات الترقيم
@@ -279,13 +329,22 @@ class OcrInvoiceParser {
       for (final u in _unitWords) {
         if (nw == normalizeArabic(u)) {
           switch (u) {
-            case 'كراتين': return 'كرتون';
-            case 'علبة': case 'علب': return 'باكت';
-            case 'حبات': return 'حبة';
-            case 'قطع': return 'قطعة';
-            case 'كيلوجرام': case 'كجم': return 'كيلو';
-            case 'ليتر': return 'لتر';
-            default: return u;
+            case 'كراتين':
+              return 'كرتون';
+            case 'علبة':
+            case 'علب':
+              return 'باكت';
+            case 'حبات':
+              return 'حبة';
+            case 'قطع':
+              return 'قطعة';
+            case 'كيلوجرام':
+            case 'كجم':
+              return 'كيلو';
+            case 'ليتر':
+              return 'لتر';
+            default:
+              return u;
           }
         }
       }
@@ -342,9 +401,7 @@ class OcrInvoiceParser {
     final vatRe = RegExp(
       '(?:ضريبة\\s*القيمة\\s*المضافة|الضريبة|VAT)\\s*(?:\\(?([0-9\\u0660-\\u0669]+)\\s*(?:٪|%)\\)?)?\\s*[:\\s]*($_numPattern)',
     );
-    final discRe = RegExp(
-      '(?:الخصم|خصم)\\s*[:\\s]*($_numPattern)',
-    );
+    final discRe = RegExp('(?:الخصم|خصم)\\s*[:\\s]*($_numPattern)');
     // تخزين التظاهرات للفلترة لاحقاً في حلقة الأسطر.
     String? totalRaw;
     String? vatRaw;
@@ -442,47 +499,55 @@ class OcrInvoiceParser {
         var name = noRowNum;
         // إزالة الأرقام من الاسم (بما فيها فواصل الآلاف والعشري) وكلمة الوحدة.
         name = _stripUnitWords(
-          name.replaceAll(_numberToken, ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+          name
+              .replaceAll(_numberToken, ' ')
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim(),
         );
         if (name.isEmpty || isHeaderText(name)) continue;
 
         // كشف التكرار: نفس الاسم والكمية والسعر.
-        final dup = items.any((e) =>
-            e.model == name && e.quantity == qty && e.price == price);
+        final dup = items.any(
+          (e) => e.model == name && e.quantity == qty && e.price == price,
+        );
         if (dup) {
           rowConf = 0.4;
           suspect = true;
           reason = 'صف مكرر في النص الأصلي';
         }
-        items.add(OcrLine(
-          raw: line,
-          model: name,
-          quantity: qty,
-          unit: unit,
-          price: price,
-          total: lineTotal,
-          rowConfidence: rowConf,
-          suspect: suspect,
-          suspectReason: reason,
-        ));
+        items.add(
+          OcrLine(
+            raw: line,
+            model: name,
+            quantity: qty,
+            unit: unit,
+            price: price,
+            total: lineTotal,
+            rowConfidence: rowConf,
+            suspect: suspect,
+            suspectReason: reason,
+          ),
+        );
       } else if (nums.length == 1 && noRowNum.length > 3 && unit.isNotEmpty) {
         // سطر يحمل كمية ووحدة بلا سعر — غير مؤكد.
-        items.add(OcrLine(
-          raw: line,
-          model: _stripUnitWords(
-            stripRowNumber(
-              line
-                  .replaceAll(_numberToken, ' ')
-                  .replaceAll(RegExp(r'\s+'), ' ')
-                  .trim(),
+        items.add(
+          OcrLine(
+            raw: line,
+            model: _stripUnitWords(
+              stripRowNumber(
+                line
+                    .replaceAll(_numberToken, ' ')
+                    .replaceAll(RegExp(r'\s+'), ' ')
+                    .trim(),
+              ),
             ),
+            quantity: nums[0],
+            unit: unit,
+            rowConfidence: 0.4,
+            suspect: true,
+            suspectReason: 'سطر ناقص — تعذر فصل السعر عن الكمية',
           ),
-          quantity: nums[0],
-          unit: unit,
-          rowConfidence: 0.4,
-          suspect: true,
-          suspectReason: 'سطر ناقص — تعذر فصل السعر عن الكمية',
-        ));
+        );
       }
     }
 

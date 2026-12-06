@@ -26,8 +26,11 @@ void main() {
     test('ترتيب scale تصاعدي', () {
       final scales = FontSizeLevel.values.map((l) => l.scale).toList();
       for (var i = 1; i < scales.length; i++) {
-        expect(scales[i], greaterThan(scales[i - 1]),
-            reason: 'الترتيب غير تصاعدي عند $i');
+        expect(
+          scales[i],
+          greaterThan(scales[i - 1]),
+          reason: 'الترتيب غير تصاعدي عند $i',
+        );
       }
     });
   });
@@ -170,15 +173,26 @@ void main() {
     });
 
     test('needsLargerTouchTargets للكبير والكبير جداً', () {
-      expect(AccessibilityEngine.needsLargerTouchTargets(FontSizeLevel.normal), isFalse);
-      expect(AccessibilityEngine.needsLargerTouchTargets(FontSizeLevel.large), isTrue);
-      expect(AccessibilityEngine.needsLargerTouchTargets(FontSizeLevel.extraLarge), isTrue);
+      expect(
+        AccessibilityEngine.needsLargerTouchTargets(FontSizeLevel.normal),
+        isFalse,
+      );
+      expect(
+        AccessibilityEngine.needsLargerTouchTargets(FontSizeLevel.large),
+        isTrue,
+      );
+      expect(
+        AccessibilityEngine.needsLargerTouchTargets(FontSizeLevel.extraLarge),
+        isTrue,
+      );
     });
 
     test('touchTargetSize يزيد مع حجم الخط', () {
       final small = AccessibilityEngine.touchTargetSize(FontSizeLevel.normal);
       final large = AccessibilityEngine.touchTargetSize(FontSizeLevel.large);
-      final extraLarge = AccessibilityEngine.touchTargetSize(FontSizeLevel.extraLarge);
+      final extraLarge = AccessibilityEngine.touchTargetSize(
+        FontSizeLevel.extraLarge,
+      );
       expect(large, greaterThan(small));
       expect(extraLarge, greaterThan(large));
     });
@@ -196,7 +210,9 @@ void main() {
     test('iconScaleFor يزيد مع حجم الخط', () {
       final normal = AccessibilityEngine.iconScaleFor(FontSizeLevel.normal);
       final large = AccessibilityEngine.iconScaleFor(FontSizeLevel.large);
-      final extraLarge = AccessibilityEngine.iconScaleFor(FontSizeLevel.extraLarge);
+      final extraLarge = AccessibilityEngine.iconScaleFor(
+        FontSizeLevel.extraLarge,
+      );
       expect(large, greaterThan(normal));
       expect(extraLarge, greaterThan(large));
     });

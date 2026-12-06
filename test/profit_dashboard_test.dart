@@ -41,7 +41,10 @@ void main() {
           _inv(
             number: 'FTR-1',
             date: '2026-12-01T09:00:00.000',
-            items: [_item('سكر', 10, 12, cost: 8), _item('أرز', 5, 20, cost: 15)],
+            items: [
+              _item('سكر', 10, 12, cost: 8),
+              _item('أرز', 5, 20, cost: 15),
+            ],
           ),
           _inv(
             number: 'FTR-2',
@@ -57,7 +60,10 @@ void main() {
       expect(sugar.quantity, 16);
       expect(dashboard.rows, hasLength(2));
       // مرتّب تنازلياً بالربح.
-      expect(dashboard.rows.first.profit, greaterThanOrEqualTo(dashboard.rows.last.profit));
+      expect(
+        dashboard.rows.first.profit,
+        greaterThanOrEqualTo(dashboard.rows.last.profit),
+      );
     });
 
     test('صنف بلا تكلفة معروفة يدخل في unknownCostRevenue لا الربح', () {
@@ -166,7 +172,10 @@ void main() {
           _inv(
             number: 'FTR-9',
             date: '2026-12-01T09:00:00.000',
-            items: [_item('أ', 10, 100, cost: 90), _item('ب', 10, 100, cost: 10)],
+            items: [
+              _item('أ', 10, 100, cost: 90),
+              _item('ب', 10, 100, cost: 10),
+            ],
           ),
         ],
       );

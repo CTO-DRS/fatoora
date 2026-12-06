@@ -54,7 +54,8 @@ class _SyncSettingsSectionState extends State<_SyncSettingsSection> {
       final settings = context.read<SettingsProvider>();
       final backup = context.read<InvoicesProvider>();
       // بناء payload مبسّط (في التطبيق الفعلي يُستخدم BackupService الكامل).
-      final payload = '{"storeName":"${settings.org.name}","count":${backup.totalCount}}';
+      final payload =
+          '{"storeName":"${settings.org.name}","count":${backup.totalCount}}';
       final snapshot = SyncEngine.buildSnapshot(
         storeName: settings.org.name.isEmpty ? 'متجري' : settings.org.name,
         payload: payload,
@@ -78,7 +79,10 @@ class _SyncSettingsSectionState extends State<_SyncSettingsSection> {
     }
   }
 
-  Future<void> _showEmailDialog(EmailSyncSnapshot snapshot, String mailtoLink) async {
+  Future<void> _showEmailDialog(
+    EmailSyncSnapshot snapshot,
+    String mailtoLink,
+  ) async {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -104,7 +108,10 @@ class _SyncSettingsSectionState extends State<_SyncSettingsSection> {
                 child: SingleChildScrollView(
                   child: SelectableText(
                     SyncEngine.buildEmailMessage(snapshot),
-                    style: const TextStyle(fontSize: 10, fontFamily: 'monospace'),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                 ),
               ),
@@ -135,14 +142,21 @@ class _SyncSettingsSectionState extends State<_SyncSettingsSection> {
                 RadioListTile<SyncChannel>(
                   value: ch,
                   groupValue: _channel,
-                  onChanged: (v) => setState(() => _channel = v ?? SyncChannel.none),
+                  onChanged: (v) =>
+                      setState(() => _channel = v ?? SyncChannel.none),
                   title: Text(
                     ch.label,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                   subtitle: Text(
                     ch.description,
-                    style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   activeColor: const Color(0xFF0F766E),
                   contentPadding: EdgeInsets.zero,
@@ -190,18 +204,20 @@ class _SyncSettingsSectionState extends State<_SyncSettingsSection> {
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF0F766E),
                   ),
-                  onPressed: _busy ? null : () {
-                    final config = SupabaseConfig(
-                      url: _urlController.text.trim(),
-                      anonKey: _keyController.text.trim(),
-                      tableName: _tableController.text.trim(),
-                    );
-                    if (SyncEngine.validateSupabaseConfig(config)) {
-                      _toast('إعدادات Supabase صالحة — جاهزة للمزامنة');
-                    } else {
-                      _toast('إعدادات غير صالحة — تحقق من URL والمفتاح');
-                    }
-                  },
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          final config = SupabaseConfig(
+                            url: _urlController.text.trim(),
+                            anonKey: _keyController.text.trim(),
+                            tableName: _tableController.text.trim(),
+                          );
+                          if (SyncEngine.validateSupabaseConfig(config)) {
+                            _toast('إعدادات Supabase صالحة — جاهزة للمزامنة');
+                          } else {
+                            _toast('إعدادات غير صالحة — تحقق من URL والمفتاح');
+                          }
+                        },
                   icon: const Icon(Icons.check_rounded, size: 18),
                   label: const Text('تحقق من الإعدادات'),
                 ),
@@ -245,7 +261,10 @@ class _SyncSettingsSectionState extends State<_SyncSettingsSection> {
                 Text(
                   'ستُبنى لقطة بيانات مشفّرة بـ checksum ويُعرض نص رسالة البريد '
                   'للنسخ والإرسال. الاستيراد يتم بلصق اللقطة على الجهاز المستلم.',
-                  style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

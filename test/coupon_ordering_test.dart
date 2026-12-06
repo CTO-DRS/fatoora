@@ -152,13 +152,19 @@ void main() {
       expect(valid, isNotNull);
       expect(valid!.discount, 120);
       final rowsAfterValidate = await db.getCoupons();
-      expect(rowsAfterValidate.firstWhere((r) => r['id'] == id)['used_count'], 0);
+      expect(
+        rowsAfterValidate.firstWhere((r) => r['id'] == id)['used_count'],
+        0,
+      );
       // 2) محاكاة حفظ فاتورة ناجح (لا نحتاج فاتورة فعلية هنا)...
       // 3) consume بعد الحفظ.
       final ok = await db.consumeCoupon('PROMO');
       expect(ok, isTrue);
       final rowsAfterConsume = await db.getCoupons();
-      expect(rowsAfterConsume.firstWhere((r) => r['id'] == id)['used_count'], 1);
+      expect(
+        rowsAfterConsume.firstWhere((r) => r['id'] == id)['used_count'],
+        1,
+      );
     });
 
     test('فشل الحفظ (لا consume) يترك الكوبون سليماً', () async {

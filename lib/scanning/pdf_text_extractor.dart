@@ -117,7 +117,8 @@ class PdfTextExtractor {
         lines: const [],
         pageCount: pageCount,
         readable: false,
-        note: 'لم يُعثر على نص قابل للاستخراج في الملف — جرّب التقاط '
+        note:
+            'لم يُعثر على نص قابل للاستخراج في الملف — جرّب التقاط '
             'صورة للصفحة عبر المسح الضوئي',
       );
     }
@@ -127,8 +128,7 @@ class PdfTextExtractor {
       allLines.addAll(_extractLines(c));
     }
     final clean = [
-      for (final l in allLines)
-        l.trim().isEmpty ? '' : l.trim(),
+      for (final l in allLines) l.trim().isEmpty ? '' : l.trim(),
     ].where((l) => l.isNotEmpty).toList();
     final readable = _isReadable(clean);
     return PdfExtraction(
@@ -138,7 +138,7 @@ class PdfTextExtractor {
       note: readable
           ? null
           : 'النص المستخرج قد يكون غير دقيق (خطوط مرمزة) — '
-              'راجعه قبل الاستيراد أو استخدم المسح الضوئي',
+                'راجعه قبل الاستيراد أو استخدم المسح الضوئي',
     );
   }
 
@@ -195,7 +195,8 @@ class PdfTextExtractor {
         }
       } else if (ev is _OpEvent) {
         const newlineOps = {'Td', 'TD', 'T*', 'Tm', 'ET', 'BT'};
-        final isStringOp = ev.name == 'Tj' ||
+        final isStringOp =
+            ev.name == 'Tj' ||
             ev.name == 'TJ' ||
             ev.name == "'" ||
             ev.name == '"';
@@ -334,7 +335,10 @@ class PdfTextExtractor {
           if (b != null) bytes.add(b);
         }
         if (hexBody.length.isOdd && hexBody.isNotEmpty) {
-          final b = int.tryParse(hexBody.substring(hexBody.length - 1), radix: 16);
+          final b = int.tryParse(
+            hexBody.substring(hexBody.length - 1),
+            radix: 16,
+          );
           if (b != null) bytes.add(b << 4);
         }
         events.add(_StrEvent(_decodePdfString(bytes)));

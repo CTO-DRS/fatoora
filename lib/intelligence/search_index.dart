@@ -80,48 +80,52 @@ class SearchIndex {
 
     for (final doc in docs) {
       // رقم المستند.
-      entries.add(_IndexEntry(
-        kind: SearchKind.doc,
-        normalizedText: _norm(doc.docNumber),
-        title: '${doc.docType.label} ${doc.docNumber}',
-        subtitle: doc.clientName,
-        scoreWeight: 1.1, // +0.1 كما في GlobalSearchEngine
-        docId: doc.id,
-        docNumber: doc.docNumber,
-        amount: doc.grandTotal,
-        dateIso: doc.dateIso,
-      ));
-
-      // اسم العميل.
-      if (doc.clientName.isNotEmpty) {
-        entries.add(_IndexEntry(
-          kind: SearchKind.client,
-          normalizedText: _norm(doc.clientName),
-          title: doc.clientName,
-          subtitle: '${doc.docType.label} ${doc.docNumber}',
-          scoreWeight: 1.0,
+      entries.add(
+        _IndexEntry(
+          kind: SearchKind.doc,
+          normalizedText: _norm(doc.docNumber),
+          title: '${doc.docType.label} ${doc.docNumber}',
+          subtitle: doc.clientName,
+          scoreWeight: 1.1, // +0.1 كما في GlobalSearchEngine
           docId: doc.id,
           docNumber: doc.docNumber,
           amount: doc.grandTotal,
           dateIso: doc.dateIso,
-        ));
+        ),
+      );
+
+      // اسم العميل.
+      if (doc.clientName.isNotEmpty) {
+        entries.add(
+          _IndexEntry(
+            kind: SearchKind.client,
+            normalizedText: _norm(doc.clientName),
+            title: doc.clientName,
+            subtitle: '${doc.docType.label} ${doc.docNumber}',
+            scoreWeight: 1.0,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            amount: doc.grandTotal,
+            dateIso: doc.dateIso,
+          ),
+        );
       }
 
       // الرقم المرجعي والملاحظات.
       final refNotes = '${doc.refNumber} ${doc.notes}';
       if (refNotes.trim().isNotEmpty) {
-        entries.add(_IndexEntry(
-          kind: SearchKind.note,
-          normalizedText: _norm(refNotes),
-          title: doc.docNumber,
-          subtitle: doc.notes.isEmpty
-              ? 'مرجع: ${doc.refNumber}'
-              : doc.notes,
-          scoreWeight: 0.8,
-          docId: doc.id,
-          docNumber: doc.docNumber,
-          dateIso: doc.dateIso,
-        ));
+        entries.add(
+          _IndexEntry(
+            kind: SearchKind.note,
+            normalizedText: _norm(refNotes),
+            title: doc.docNumber,
+            subtitle: doc.notes.isEmpty ? 'مرجع: ${doc.refNumber}' : doc.notes,
+            scoreWeight: 0.8,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            dateIso: doc.dateIso,
+          ),
+        );
       }
 
       // الأسطر (أصناف).
@@ -129,48 +133,55 @@ class SearchIndex {
         if (item.isEmpty) continue;
         final itemText = '${item.type} ${item.code} ${item.reference}';
         if (itemText.trim().isEmpty) continue;
-        entries.add(_IndexEntry(
-          kind: SearchKind.item,
-          normalizedText: _norm(itemText),
-          title: item.type.isEmpty ? item.code : item.type,
-          subtitle:
-              '${doc.docType.label} ${doc.docNumber} — كمية ${item.quantity ?? '-'}',
-          scoreWeight: 0.9,
-          docId: doc.id,
-          docNumber: doc.docNumber,
-          amount: item.effectiveTotal,
-          dateIso: doc.dateIso,
-        ));
+        entries.add(
+          _IndexEntry(
+            kind: SearchKind.item,
+            normalizedText: _norm(itemText),
+            title: item.type.isEmpty ? item.code : item.type,
+            subtitle:
+                '${doc.docType.label} ${doc.docNumber} — كمية ${item.quantity ?? '-'}',
+            scoreWeight: 0.9,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            amount: item.effectiveTotal,
+            dateIso: doc.dateIso,
+          ),
+        );
       }
 
       // الدفعات.
       for (final p in doc.payments) {
         final payText = '${p.note} ${p.amount}';
         if (payText.trim().isEmpty) continue;
-        entries.add(_IndexEntry(
-          kind: SearchKind.payment,
-          normalizedText: _norm(payText),
-          title: 'دفعة ${GlobalSearchEngine.fmtAmount(p.amount)}${doc.currencySuffix}',
-          subtitle: '${doc.docNumber} — ${p.method.label}',
-          scoreWeight: 0.7,
-          docId: doc.id,
-          docNumber: doc.docNumber,
-          amount: p.amount,
-          dateIso: p.dateIso,
-        ));
+        entries.add(
+          _IndexEntry(
+            kind: SearchKind.payment,
+            normalizedText: _norm(payText),
+            title:
+                'دفعة ${GlobalSearchEngine.fmtAmount(p.amount)}${doc.currencySuffix}',
+            subtitle: '${doc.docNumber} — ${p.method.label}',
+            scoreWeight: 0.7,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            amount: p.amount,
+            dateIso: p.dateIso,
+          ),
+        );
       }
     }
 
     // الموردون.
     for (final sup in suppliers) {
       if (sup.trim().isEmpty) continue;
-      entries.add(_IndexEntry(
-        kind: SearchKind.supplier,
-        normalizedText: _norm(sup),
-        title: sup,
-        subtitle: 'مورد',
-        scoreWeight: 0.85,
-      ));
+      entries.add(
+        _IndexEntry(
+          kind: SearchKind.supplier,
+          normalizedText: _norm(sup),
+          title: sup,
+          subtitle: 'مورد',
+          scoreWeight: 0.85,
+        ),
+      );
     }
 
     return SearchIndex._(entries, entries.length);
@@ -188,16 +199,18 @@ class SearchIndex {
     for (final e in _entries) {
       final s = _scoreNormalized(q, e.normalizedText);
       if (s > 0) {
-        out.add(SearchResult(
-          kind: e.kind,
-          title: e.title,
-          subtitle: e.subtitle,
-          score: s * e.scoreWeight,
-          docId: e.docId,
-          docNumber: e.docNumber,
-          amount: e.amount,
-          dateIso: e.dateIso,
-        ));
+        out.add(
+          SearchResult(
+            kind: e.kind,
+            title: e.title,
+            subtitle: e.subtitle,
+            score: s * e.scoreWeight,
+            docId: e.docId,
+            docNumber: e.docNumber,
+            amount: e.amount,
+            dateIso: e.dateIso,
+          ),
+        );
       }
     }
 
@@ -209,7 +222,9 @@ class SearchIndex {
   /// نفس منطق GlobalSearchEngine._norm للحفاظ على التوافق.
   static String _norm(String s) {
     final arabic = normalizeArabic(s.trim());
-    return normalizeDigits(arabic).toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return normalizeDigits(
+      arabic,
+    ).toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   }
 
   /// درجة تطابق استعلام مطبع مع نص مطبع (نفس منطق GlobalSearchEngine._score).

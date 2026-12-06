@@ -130,8 +130,16 @@ void main() {
 
     test('استثناء عروض الأسعار من الإيراد لكنها تُحسب منفصلة', () async {
       final docs = [
-        _invoice(dateIso: '2026-11-15T10:00:00.000', total: 500, type: DocType.invoice),
-        _invoice(dateIso: '2026-11-16T10:00:00.000', total: 200, type: DocType.quotation),
+        _invoice(
+          dateIso: '2026-11-15T10:00:00.000',
+          total: 500,
+          type: DocType.invoice,
+        ),
+        _invoice(
+          dateIso: '2026-11-16T10:00:00.000',
+          total: 200,
+          type: DocType.quotation,
+        ),
       ];
       final bytes = await CustomPeriodPdfService.buildReport(
         docs,
@@ -145,7 +153,11 @@ void main() {
 
     test('بيانات متعددة العملات لا تكسر التوليد', () async {
       final docs = [
-        _invoice(dateIso: '2026-11-15T10:00:00.000', total: 100, currency: 'ر.س'),
+        _invoice(
+          dateIso: '2026-11-15T10:00:00.000',
+          total: 100,
+          currency: 'ر.س',
+        ),
         _invoice(dateIso: '2026-11-16T10:00:00.000', total: 50, currency: '\$'),
       ];
       final bytes = await CustomPeriodPdfService.buildReport(
@@ -159,9 +171,7 @@ void main() {
     });
 
     test('بلا بيانات المؤسسة (OrgInfo فارغة)', () async {
-      final docs = [
-        _invoice(dateIso: '2026-11-15T10:00:00.000', total: 100),
-      ];
+      final docs = [_invoice(dateIso: '2026-11-15T10:00:00.000', total: 100)];
       final bytes = await CustomPeriodPdfService.buildReport(
         docs,
         from: DateTime(2026, 11, 1),
@@ -174,13 +184,8 @@ void main() {
     });
 
     test('مع بيانات المؤسسة والشعار', () async {
-      final docs = [
-        _invoice(dateIso: '2026-11-15T10:00:00.000', total: 100),
-      ];
-      const org = OrgInfo(
-        name: 'مؤسسة الريادة',
-        phone: '0501234567',
-      );
+      final docs = [_invoice(dateIso: '2026-11-15T10:00:00.000', total: 100)];
+      const org = OrgInfo(name: 'مؤسسة الريادة', phone: '0501234567');
       final bytes = await CustomPeriodPdfService.buildReport(
         docs,
         from: DateTime(2026, 11, 1),

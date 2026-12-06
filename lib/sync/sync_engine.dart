@@ -35,12 +35,15 @@ extension SyncChannelX on SyncChannel {
   };
 
   String get description => switch (this) {
-    SyncChannel.supabase => 'مزامنة مباشرة عبر قاعدة بيانات Supabase '
-        'السحابية. يتطلب إعداد مشروع (URL + مفتاح). اختياري تماماً.',
-    SyncChannel.email => 'تصدير لقطة بيانات كملف مشفّر يُرسل بالبريد '
-        'للاستيراد على جهاز آخر. مجاني بالكامل، بلا خدمة سحابية.',
-    SyncChannel.none => 'التطبيق يعمل بلا إنترنت كاملاً. لا مزامنة '
-        'بين الأجهزة.',
+    SyncChannel.supabase =>
+      'مزامنة مباشرة عبر قاعدة بيانات Supabase '
+          'السحابية. يتطلب إعداد مشروع (URL + مفتاح). اختياري تماماً.',
+    SyncChannel.email =>
+      'تصدير لقطة بيانات كملف مشفّر يُرسل بالبريد '
+          'للاستيراد على جهاز آخر. مجاني بالكامل، بلا خدمة سحابية.',
+    SyncChannel.none =>
+      'التطبيق يعمل بلا إنترنت كاملاً. لا مزامنة '
+          'بين الأجهزة.',
   };
 
   bool get requiresConfig => switch (this) {

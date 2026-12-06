@@ -52,9 +52,7 @@ class StoreProfileService {
         if (list is List) {
           for (final m in list) {
             if (m is Map) {
-              profiles.add(
-                StoreProfile.fromMap(Map<String, Object?>.from(m)),
-              );
+              profiles.add(StoreProfile.fromMap(Map<String, Object?>.from(m)));
             }
           }
         }
@@ -85,9 +83,7 @@ class StoreProfileService {
   static Future<void> saveProfiles(List<StoreProfile> profiles) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = jsonEncode([
-        for (final p in profiles) p.toMap(),
-      ]);
+      final raw = jsonEncode([for (final p in profiles) p.toMap()]);
       await prefs.setString(_profilesKey, raw);
     } catch (_) {
       // تجاهل — الحفظ اجتهادي.

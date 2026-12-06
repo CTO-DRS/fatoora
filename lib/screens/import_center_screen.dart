@@ -91,7 +91,15 @@ class _ImportCenterScreenState extends State<ImportCenterScreen> {
     try {
       final file = await FilePicker.pickFile(
         type: FileType.custom,
-        allowedExtensions: const ['xlsx', 'csv', 'tsv', 'txt', 'json', 'pdf', 'docx'],
+        allowedExtensions: const [
+          'xlsx',
+          'csv',
+          'tsv',
+          'txt',
+          'json',
+          'pdf',
+          'docx',
+        ],
       );
       if (file == null || file.path == null) {
         setState(() => _busy = false);

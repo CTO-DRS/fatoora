@@ -19,41 +19,36 @@ OpenDocCandidate doc({
   String currency = 'SAR',
   String client = 'عميل',
   String type = 'فاتورة',
-}) =>
-    OpenDocCandidate(
-      id: null,
-      docNumber: num,
-      docTypeLabel: type,
-      clientName: client,
-      currency: currency,
-      remaining: remaining,
-      dateIso: date,
-    );
+}) => OpenDocCandidate(
+  id: null,
+  docNumber: num,
+  docTypeLabel: type,
+  clientName: client,
+  currency: currency,
+  remaining: remaining,
+  dateIso: date,
+);
 
 IncomingPaymentProbe probe(
   double amount, {
   String currency = 'SAR',
   String date = '2026-06-01',
   String note = '',
-}) =>
-    IncomingPaymentProbe(
-      amount: amount,
-      currency: currency,
-      dateIso: date,
-      note: note,
-    );
+}) => IncomingPaymentProbe(
+  amount: amount,
+  currency: currency,
+  dateIso: date,
+  note: note,
+);
 
 void main() {
   group('محرك توزيع الدفعة على أكثر من مستند', () {
     test('التوزيع النموذجي على ثلاثة مستندات — FIFO كامل بلا فائض', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(500),
-        [
-          doc(num: 'FTR-0002', remaining: 250, date: '2026-02-01'),
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
-          doc(num: 'FTR-0003', remaining: 300, date: '2026-03-01'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(500), [
+        doc(num: 'FTR-0002', remaining: 250, date: '2026-02-01'),
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+        doc(num: 'FTR-0003', remaining: 300, date: '2026-03-01'),
+      ]);
       expect(plan.isMultiDoc, isTrue);
       expect(plan.entries, hasLength(3));
       // الأقدم أولاً رغم ترتيب القائمة.
@@ -71,13 +66,10 @@ void main() {
     });
 
     test('لا توزيع عند تغطية أكبر متبقي وحده الدفعة', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(250),
-        [
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
-          doc(num: 'FTR-0002', remaining: 300, date: '2026-02-01'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(250), [
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+        doc(num: 'FTR-0002', remaining: 300, date: '2026-02-01'),
+      ]);
       expect(plan.entries, isEmpty);
       expect(plan.allocatedTotal, 0);
       expect(plan.unallocated, 0);
@@ -85,32 +77,25 @@ void main() {
     });
 
     test('لا توزيع عند مطابقة أكبر متبقي بالضبط', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(300),
-        [
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
-          doc(num: 'FTR-0002', remaining: 300, date: '2026-02-01'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(300), [
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+        doc(num: 'FTR-0002', remaining: 300, date: '2026-02-01'),
+      ]);
       expect(plan.entries, isEmpty);
     });
 
     test('لا توزيع عند مبلغ أصغر من كل المتبقيات', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(50),
-        [doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01')],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(50), [
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+      ]);
       expect(plan.entries, isEmpty);
     });
 
     test('الفائض غير الموزع يُذكر بتحذير عربي واضح', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(600),
-        [
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
-          doc(num: 'FTR-0002', remaining: 250, date: '2026-02-01'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(600), [
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+        doc(num: 'FTR-0002', remaining: 250, date: '2026-02-01'),
+      ]);
       expect(plan.entries, hasLength(2));
       expect(plan.allocatedTotal, closeTo(450, 0.001));
       expect(plan.unallocated, closeTo(150, 0.001));
@@ -124,10 +109,9 @@ void main() {
     });
 
     test('مستند وحيد متبقيه أقل من الدفعة — سطر واحد مع فائض', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(300),
-        [doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01')],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(300), [
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+      ]);
       expect(plan.entries, hasLength(1));
       expect(plan.isMultiDoc, isFalse);
       expect(plan.entries[0].allocated, closeTo(200, 0.001));
@@ -137,46 +121,49 @@ void main() {
 
     test('رفض المبلغ غير الصالح — صفر وسالب ولا نهائي', () {
       for (final bad in [0.0, -100.0, double.infinity]) {
-        final plan = PaymentAllocationEngine.allocate(
-          probe(bad),
-          [doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01')],
-        );
+        final plan = PaymentAllocationEngine.allocate(probe(bad), [
+          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+        ]);
         expect(plan.entries, isEmpty);
-        expect(
-          plan.warnings.any((w) => w.contains('غير صالح')),
-          isTrue,
-        );
+        expect(plan.warnings.any((w) => w.contains('غير صالح')), isTrue);
       }
     });
 
     test('فلتر العملة: مستند بعملة أخرى لا يدخل الخطة أبداً', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(500),
-        [
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01',
-              currency: 'SAR'),
-          doc(num: 'FTR-0002', remaining: 400, date: '2026-02-01',
-              currency: 'USD'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(500), [
+        doc(
+          num: 'FTR-0001',
+          remaining: 200,
+          date: '2026-01-01',
+          currency: 'SAR',
+        ),
+        doc(
+          num: 'FTR-0002',
+          remaining: 400,
+          date: '2026-02-01',
+          currency: 'USD',
+        ),
+      ]);
       expect(plan.entries, hasLength(1));
       expect(plan.entries[0].doc.docNumber, 'FTR-0001');
-      expect(
-        plan.entries.any((e) => e.doc.docNumber == 'FTR-0002'),
-        isFalse,
-      );
+      expect(plan.entries.any((e) => e.doc.docNumber == 'FTR-0002'), isFalse);
     });
 
     test('عملة الدفعة الفارغة تُفحص كل العملات بتحذير', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(500, currency: ''),
-        [
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01',
-              currency: 'SAR'),
-          doc(num: 'FTR-0002', remaining: 400, date: '2026-02-01',
-              currency: 'USD'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(500, currency: ''), [
+        doc(
+          num: 'FTR-0001',
+          remaining: 200,
+          date: '2026-01-01',
+          currency: 'SAR',
+        ),
+        doc(
+          num: 'FTR-0002',
+          remaining: 400,
+          date: '2026-02-01',
+          currency: 'USD',
+        ),
+      ]);
       expect(plan.entries, hasLength(2));
       expect(
         plan.warnings.any((w) => w.contains('لم تُحدَّد عملة الدفعة')),
@@ -185,41 +172,33 @@ void main() {
     });
 
     test('فلتر التاريخ: مستند لاحق لتاريخ الدفعة يُستبعد بعدد صريح', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(500, date: '2026-06-01'),
-        [
-          doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
-          doc(num: 'FTR-0009', remaining: 400, date: '2026-07-01'),
-        ],
-      );
+      final plan =
+          PaymentAllocationEngine.allocate(probe(500, date: '2026-06-01'), [
+            doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+            doc(num: 'FTR-0009', remaining: 400, date: '2026-07-01'),
+          ]);
       expect(plan.entries, hasLength(1));
       expect(plan.entries[0].doc.docNumber, 'FTR-0001');
       expect(plan.warnings.any((w) => w.contains('بتاريخ لاحق')), isTrue);
     });
 
     test('المستند المسدد (متبقي صفر أو سالب) لا يدخل الخطة', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(500),
-        [
-          doc(num: 'FTR-0001', remaining: 0, date: '2026-01-01'),
-          doc(num: 'FTR-0002', remaining: -50, date: '2026-01-02'),
-          doc(num: 'FTR-0003', remaining: 400, date: '2026-01-03'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(500), [
+        doc(num: 'FTR-0001', remaining: 0, date: '2026-01-01'),
+        doc(num: 'FTR-0002', remaining: -50, date: '2026-01-02'),
+        doc(num: 'FTR-0003', remaining: 400, date: '2026-01-03'),
+      ]);
       expect(plan.entries, hasLength(1));
       expect(plan.entries[0].doc.docNumber, 'FTR-0003');
       expect(plan.unallocated, closeTo(100, 0.001));
     });
 
     test('كسر التعادل في التاريخ برقم المستند تصاعدياً', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(600),
-        [
-          doc(num: 'FTR-0007', remaining: 100, date: '2026-01-01'),
-          doc(num: 'FTR-0003', remaining: 150, date: '2026-01-01'),
-          doc(num: 'FTR-0009', remaining: 300, date: '2026-02-01'),
-        ],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(600), [
+        doc(num: 'FTR-0007', remaining: 100, date: '2026-01-01'),
+        doc(num: 'FTR-0003', remaining: 150, date: '2026-01-01'),
+        doc(num: 'FTR-0009', remaining: 300, date: '2026-02-01'),
+      ]);
       expect(plan.entries, hasLength(3));
       expect(plan.entries[0].doc.docNumber, 'FTR-0003');
       expect(plan.entries[0].allocated, closeTo(150, 0.001));
@@ -231,10 +210,9 @@ void main() {
     });
 
     test('سطر الملخص يحمل المستند والمخصص والمتبقي بعده', () {
-      final plan = PaymentAllocationEngine.allocate(
-        probe(500),
-        [doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01')],
-      );
+      final plan = PaymentAllocationEngine.allocate(probe(500), [
+        doc(num: 'FTR-0001', remaining: 200, date: '2026-01-01'),
+      ]);
       final line = plan.entries.single.summaryLine;
       expect(line, contains('FTR-0001'));
       expect(line, contains('200'));
@@ -253,15 +231,13 @@ void main() {
     test('التسامح العشوي: تجاوز بالحد الفاصل لا يفتح توزيعاً', () {
       // أكبر متبقي 300 — الدفعة 300 + تسامح (0.01 + 0.15) لم تتجاوزه
       // فعلياً؛ الدفعة 302 تتجاوزه فتفتح التوزيع.
-      final epsPlan = PaymentAllocationEngine.allocate(
-        probe(300.01),
-        [doc(num: 'FTR-0001', remaining: 300, date: '2026-01-01')],
-      );
+      final epsPlan = PaymentAllocationEngine.allocate(probe(300.01), [
+        doc(num: 'FTR-0001', remaining: 300, date: '2026-01-01'),
+      ]);
       expect(epsPlan.entries, isEmpty);
-      final openPlan = PaymentAllocationEngine.allocate(
-        probe(302),
-        [doc(num: 'FTR-0001', remaining: 300, date: '2026-01-01')],
-      );
+      final openPlan = PaymentAllocationEngine.allocate(probe(302), [
+        doc(num: 'FTR-0001', remaining: 300, date: '2026-01-01'),
+      ]);
       expect(openPlan.entries, hasLength(1));
       expect(openPlan.unallocated, closeTo(2, 0.001));
     });
@@ -277,10 +253,7 @@ void main() {
       final eps = PaymentAllocationEngine.exactEpsilonOf(1000);
       expect(plan.allocatedTotal, lessThanOrEqualTo(1000 + eps));
       for (final e in plan.entries) {
-        expect(
-          e.allocated,
-          lessThanOrEqualTo(e.doc.remaining + eps),
-        );
+        expect(e.allocated, lessThanOrEqualTo(e.doc.remaining + eps));
         expect(e.remainingAfter, greaterThanOrEqualTo(-eps));
       }
     });

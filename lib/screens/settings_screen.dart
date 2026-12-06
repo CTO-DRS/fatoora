@@ -382,7 +382,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         defaultCurrency: settings.defaultCurrency,
       );
       await settings.recordAutoBackupRun(result);
-      _toast(result.ok ? 'تم إنشاء النسخة التلقائية' : (result.message ?? 'تعذر إنشاء النسخة'));
+      _toast(
+        result.ok
+            ? 'تم إنشاء النسخة التلقائية'
+            : (result.message ?? 'تعذر إنشاء النسخة'),
+      );
     } catch (_) {
       _toast('تعذر إنشاء النسخة التلقائية');
     } finally {
@@ -678,9 +682,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// عبر [WakeWordEngine.validateCustomPhrase] — العبارة غير الصالحة
   /// لا تُحفظ أبداً، والصالحة تُنقى الفراغات ثم تُمرر للمزود.
   Future<void> _editWakePhrase(SettingsProvider settings) async {
-    final controller = TextEditingController(
-      text: settings.voiceWakePhrase,
-    );
+    final controller = TextEditingController(text: settings.voiceWakePhrase);
     String? error;
     final saved = await showDialog<String>(
       context: context,

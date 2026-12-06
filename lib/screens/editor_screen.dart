@@ -65,7 +65,8 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
   /// معالج اختصارات لوحة المفاتيح لشاشة المحرر (بند 14).
   bool _handleShortcut(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
-    final ctrl = HardwareKeyboard.instance.isControlPressed ||
+    final ctrl =
+        HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final intent = GeneralShortcutsEngine.resolve(
@@ -76,7 +77,8 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
     if (intent == null) return false;
     // تحقق أن القصد متاح لشاشة المحرر.
     final available = GeneralShortcutsEngine.bindingsFor(ShortcutScreen.editor);
-    final isAvailable = available.any((b) => b.intent == intent) ||
+    final isAvailable =
+        available.any((b) => b.intent == intent) ||
         intent == GeneralShortcutIntent.back;
     if (!isAvailable) return false;
     WidgetsBinding.instance.addPostFrameCallback((_) => _runShortcut(intent));
@@ -391,8 +393,7 @@ class _EditorScaffoldState extends State<_EditorScaffold> {
                     tooltip: editor.doc.isZatcaStamped
                         ? 'حالة ختم ZATCA والإبلاغ'
                         : 'ختم ZATCA المرحلة الثانية',
-                    onPressed: () =>
-                        ZatcaStampActions.open(context, editor),
+                    onPressed: () => ZatcaStampActions.open(context, editor),
                   ),
                 IconButton(
                   icon: const Icon(Icons.save_rounded),

@@ -29,7 +29,9 @@ void main() {
     });
 
     test('ملف خلفية الودجت موجود', () {
-      final file = File('android/app/src/main/res/drawable/widget_background.xml');
+      final file = File(
+        'android/app/src/main/res/drawable/widget_background.xml',
+      );
       expect(file.existsSync(), isTrue);
       final content = file.readAsStringSync();
       expect(content, contains('shape'));
@@ -46,7 +48,9 @@ void main() {
     });
 
     test('Kotlin AppWidgetProvider موجود ويدعم بيانات الأسبوع', () {
-      final file = File('android/app/src/main/kotlin/com/fatoora/fatoora/FatooraAppWidgetProvider.kt');
+      final file = File(
+        'android/app/src/main/kotlin/com/fatoora/fatoora/FatooraAppWidgetProvider.kt',
+      );
       expect(file.existsSync(), isTrue);
       final content = file.readAsStringSync();
       expect(content, contains('AppWidgetProvider'));

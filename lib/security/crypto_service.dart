@@ -95,16 +95,9 @@ class CryptoService {
       password: password,
       nonce: salt,
     );
-    final secretBox = SecretBox(
-      cipherText,
-      nonce: nonce,
-      mac: Mac(mac),
-    );
+    final secretBox = SecretBox(cipherText, nonce: nonce, mac: Mac(mac));
     try {
-      final plain = await _algo.decrypt(
-        secretBox,
-        secretKey: secretKey,
-      );
+      final plain = await _algo.decrypt(secretBox, secretKey: secretKey);
       return Uint8List.fromList(plain);
     } catch (_) {
       throw const FormatException(

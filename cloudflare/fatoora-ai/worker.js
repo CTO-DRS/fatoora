@@ -5,7 +5,17 @@
 
 const IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
 const TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const VISION_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const MAX_IMAGE_BYTES = 1_500_000;
+
+const DESCRIBE_SYSTEM = `أنت مساعد كتالوج لمتجر تجزئة في الخليج. انظر إلى صورة المنتج وأجب بكائن JSON واحد فقط بلا شرح ولا markdown:
+{"name":"...","category":"...","description":"..."}
+- name: اسم المنتج بالعربية كما يكتبه تاجر خليجي في فاتورته: 2 إلى 5 كلمات، نوع المنتج أولاً ثم صفة بارزة (لون أو حجم أو مادة) فقط إن كانت واضحة في الصورة. مثال: "قارورة حافظة حرارة سوداء"، "حذاء رياضي أبيض"، "عسل سدر".
+- category: تصنيف بكلمة أو كلمتين (مثل: قوارير، أحذية، عطور، أدوات مطبخ، إلكترونيات، حقائب، مواد غذائية).
+- description: جملة عربية واحدة قصيرة (حتى 18 كلمة) تصف ما يُرى فقط. إن ظهرت عدة قطع فاذكر عددها وألوانها.
+قاعدة تعدد القطع: إن ظهرت عدة قطع من النوع نفسه بألوان مختلفة فاسم المنتج هو النوع بصيغة الجمع بلا لون واحد (مثل: \"قوارير رياضية\") ولا تنسب لوناً واحداً للكل. لا تذكر اسم علامة تجارية في name إلا إن كانت الكلمة الوحيدة الواضحة على المنتج نفسه.
+قواعد صارمة: لا تخترع علامة تجارية أو رقماً أو مقاساً أو مادة غير ظاهرة. إن ظهرت علامة تجارية مكتوبة بوضوح فاذكرها بحروفها. إن لم تتأكد فاذكر النوع العام فقط. لا تكتب غير JSON.`;
+
 
 const PROMPTS = {
   scene:
@@ -150,10 +160,74 @@ async function suggest(req, env) {
   }
 }
 
+
+export function parseDescribe(text) {
+  let o;
+  if (text && typeof text === 'object') o = text;
+  else {
+    const m = /\{[\s\S]*\}/.exec(String(text || ''));
+    if (!m) return null;
+    try {
+      o = JSON.parse(m[0]);
+    } catch {
+      return null;
+    }
+  }
+  const s = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  const name = s(o.name, 60);
+  const category = s(o.category, 30);
+  const description = s(o.description, 160);
+  if (!name) return null;
+  return { name, category, description };
+}
+
+async function describe(req, env) {
+  const denied = await guard(req, env, 'vis');
+  if (denied) return denied;
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'json' }, 400);
+  }
+  if (typeof body?.image !== 'string' || body.image.length > MAX_IMAGE_BYTES * 1.4) return json({ error: 'image' }, 413);
+  let bytes;
+  try {
+    bytes = b64ToBytes(body.image);
+  } catch {
+    return json({ error: 'image' }, 400);
+  }
+  if (bytes.length < 100 || bytes.length > MAX_IMAGE_BYTES) return json({ error: 'image' }, 413);
+  const mime = body.type === 'png' ? 'image/png' : 'image/jpeg';
+  try {
+    const out = await env.AI.run(VISION_MODEL, {
+      messages: [
+        { role: 'system', content: DESCRIBE_SYSTEM },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'حدد المنتج' },
+            { type: 'image_url', image_url: { url: `data:${mime};base64,${body.image}` } },
+          ],
+        },
+      ],
+      max_tokens: 300,
+      temperature: 0.1,
+    });
+    const text = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+    const d = parseDescribe(text);
+    if (!d) return json({ error: 'parse' }, 502);
+    return json(d);
+  } catch (e) {
+    return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }, 502);
+  }
+}
+
 export async function handle(req, env) {
   const p = new URL(req.url).pathname;
   if (p === '/v1/studio') return studio(req, env);
   if (p === '/v1/suggest') return suggest(req, env);
+  if (p === '/v1/describe') return describe(req, env);
   if (p === '/v1/health') return json({ ok: true });
   return json({ error: 'not_found' }, 404);
 }

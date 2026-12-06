@@ -17,9 +17,7 @@ import '../models/invoice.dart';
 /// مفتاح الخريطة هو العملة بعد trim (مثل `'SAR'`) أو `''` للمستندات
 /// القديمة بلا عملة. ترتيب المجموعات غير مضمون — استهلكها كمجموعات
 /// مستقلة فقط، ولا تجمع مخرجاتها أبداً في رقم واحد.
-Map<String, List<InvoiceDoc>> partitionByCurrency(
-  Iterable<InvoiceDoc> docs,
-) {
+Map<String, List<InvoiceDoc>> partitionByCurrency(Iterable<InvoiceDoc> docs) {
   final out = <String, List<InvoiceDoc>>{};
   for (final doc in docs) {
     final cur = doc.currency.trim();
@@ -43,8 +41,7 @@ String dominantCurrency(List<InvoiceDoc> docs) {
   int bestCount = -1;
   for (final entry in partitionByCurrency(docs).entries) {
     final invoices = entry.value
-        .where((d) =>
-            d.docType == DocType.invoice && !d.isDraft)
+        .where((d) => d.docType == DocType.invoice && !d.isDraft)
         .length;
     if (invoices > bestCount) {
       bestCount = invoices;

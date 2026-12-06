@@ -14,9 +14,11 @@ import 'package:fatoora/intelligence/notification_schedule_engine.dart';
 
 class LocalNotificationsService {
   LocalNotificationsService._();
-  static final LocalNotificationsService instance = LocalNotificationsService._();
+  static final LocalNotificationsService instance =
+      LocalNotificationsService._();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   static const String _channelId = 'fatoora_reminders';
   static const String _channelName = 'تذكيرات فاتورة';
@@ -36,8 +38,10 @@ class LocalNotificationsService {
         const InitializationSettings(android: androidInit, iOS: iosInit),
       );
       if (Platform.isAndroid) {
-        final android = _plugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        final android = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         await android?.requestNotificationsPermission();
       }
       _initialized = true;
@@ -53,7 +57,8 @@ class LocalNotificationsService {
       const androidDetails = AndroidNotificationDetails(
         _channelId,
         _channelName,
-        channelDescription: 'تذكيرات الملخص الأسبوعي والنسخ الاحتياطي والفواتير المتأخرة',
+        channelDescription:
+            'تذكيرات الملخص الأسبوعي والنسخ الاحتياطي والفواتير المتأخرة',
         importance: Importance.high,
         priority: Priority.high,
       );

@@ -23,7 +23,13 @@ InvoiceDoc _invoice({
     paidAmount: paid,
     vatRate: 0,
     items: [
-      InvoiceItem(id: 'i1', code: 'D-001', type: 'صنف', quantity: 1, unitPrice: total),
+      InvoiceItem(
+        id: 'i1',
+        code: 'D-001',
+        type: 'صنف',
+        quantity: 1,
+        unitPrice: total,
+      ),
     ],
     createdAtIso: dateIso,
     updatedAtIso: dateIso,
@@ -37,21 +43,29 @@ void main() {
 
   group('ExtraReportsPdfService — fileNames', () {
     test('cashFlowFileName يحوي التاريخ', () {
-      final name = ExtraReportsPdfService.cashFlowFileName(DateTime(2026, 12, 3));
+      final name = ExtraReportsPdfService.cashFlowFileName(
+        DateTime(2026, 12, 3),
+      );
       expect(name, contains('2026-12-03'));
       expect(name, endsWith('.pdf'));
       expect(name, contains('التدفق النقدي'));
     });
 
     test('balanceSheetFileName يحوي العملة والتاريخ', () {
-      final name = ExtraReportsPdfService.balanceSheetFileName('ر.س', DateTime(2026, 12, 3));
+      final name = ExtraReportsPdfService.balanceSheetFileName(
+        'ر.س',
+        DateTime(2026, 12, 3),
+      );
       expect(name, contains('ر.س'));
       expect(name, contains('2026-12-03'));
       expect(name, contains('الميزانية'));
     });
 
     test('incomeStatementFileName يحوي العملة والتاريخ', () {
-      final name = ExtraReportsPdfService.incomeStatementFileName('\$', DateTime(2026, 12, 3));
+      final name = ExtraReportsPdfService.incomeStatementFileName(
+        '\$',
+        DateTime(2026, 12, 3),
+      );
       expect(name, contains('\$'));
       expect(name, contains('قائمة الدخل'));
     });
@@ -67,7 +81,10 @@ void main() {
           paid: 0,
         ),
       ];
-      final forecast = CashFlowEngine.forecast(docs, now: DateTime(2026, 12, 3));
+      final forecast = CashFlowEngine.forecast(
+        docs,
+        now: DateTime(2026, 12, 3),
+      );
       final bytes = await ExtraReportsPdfService.buildCashFlowReport(forecast);
       expect(bytes.lengthInBytes, greaterThan(3000));
       final head = String.fromCharCodes(bytes.sublist(0, 5));
@@ -75,7 +92,10 @@ void main() {
     });
 
     test('توليد PDF لبيانات فارغة — حارس', () async {
-      final forecast = CashFlowEngine.forecast(const [], now: DateTime(2026, 12, 3));
+      final forecast = CashFlowEngine.forecast(
+        const [],
+        now: DateTime(2026, 12, 3),
+      );
       final bytes = await ExtraReportsPdfService.buildCashFlowReport(forecast);
       expect(bytes.lengthInBytes, greaterThan(2000));
       final head = String.fromCharCodes(bytes.sublist(0, 5));
@@ -84,11 +104,21 @@ void main() {
 
     test('مع بيانات المؤسسة', () async {
       final docs = [
-        _invoice(number: 'FTR-0001', dateIso: '2026-11-01T10:00:00.000', total: 500),
+        _invoice(
+          number: 'FTR-0001',
+          dateIso: '2026-11-01T10:00:00.000',
+          total: 500,
+        ),
       ];
-      final forecast = CashFlowEngine.forecast(docs, now: DateTime(2026, 12, 3));
+      final forecast = CashFlowEngine.forecast(
+        docs,
+        now: DateTime(2026, 12, 3),
+      );
       const org = OrgInfo(name: 'مؤسسة الريادة', phone: '0501234567');
-      final bytes = await ExtraReportsPdfService.buildCashFlowReport(forecast, org: org);
+      final bytes = await ExtraReportsPdfService.buildCashFlowReport(
+        forecast,
+        org: org,
+      );
       expect(bytes.lengthInBytes, greaterThan(3000));
       final head = String.fromCharCodes(bytes.sublist(0, 5));
       expect(head, '%PDF-');
@@ -96,9 +126,16 @@ void main() {
 
     test('حتمية: نفس المدخلات = نفس الحجم', () async {
       final docs = [
-        _invoice(number: 'FTR-0001', dateIso: '2026-11-01T10:00:00.000', total: 500),
+        _invoice(
+          number: 'FTR-0001',
+          dateIso: '2026-11-01T10:00:00.000',
+          total: 500,
+        ),
       ];
-      final forecast = CashFlowEngine.forecast(docs, now: DateTime(2026, 12, 3));
+      final forecast = CashFlowEngine.forecast(
+        docs,
+        now: DateTime(2026, 12, 3),
+      );
       final b1 = await ExtraReportsPdfService.buildCashFlowReport(forecast);
       final b2 = await ExtraReportsPdfService.buildCashFlowReport(forecast);
       expect(b1.lengthInBytes, b2.lengthInBytes);
@@ -155,7 +192,9 @@ void main() {
         unclassifiedTotal: 0,
         entriesCount: 0,
       );
-      final bytes = await ExtraReportsPdfService.buildIncomeStatementReport(is_);
+      final bytes = await ExtraReportsPdfService.buildIncomeStatementReport(
+        is_,
+      );
       expect(bytes.lengthInBytes, greaterThan(2000));
       final head = String.fromCharCodes(bytes.sublist(0, 5));
       expect(head, '%PDF-');

@@ -86,12 +86,18 @@ void main() {
   group('ZatcaPhase2ReportEngine — build', () {
     test('يبني تقرير صحيح', () {
       final rows = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0001'),
-            status: ZatcaInvoiceStatus.reported),
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0002'),
-            status: ZatcaInvoiceStatus.cleared),
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0003'),
-            status: ZatcaInvoiceStatus.cancelled),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0001'),
+          status: ZatcaInvoiceStatus.reported,
+        ),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0002'),
+          status: ZatcaInvoiceStatus.cleared,
+        ),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0003'),
+          status: ZatcaInvoiceStatus.cancelled,
+        ),
       ];
       final report = ZatcaPhase2ReportEngine.build(
         sellerName: 'متجري',
@@ -110,10 +116,14 @@ void main() {
 
     test('ملخص: totalVatCollected يستثني الملغاة', () {
       final rows = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(vat: 15),
-            status: ZatcaInvoiceStatus.reported),
-        ZatcaPhase2ReportEngine.buildRow(_invoice(vat: 20),
-            status: ZatcaInvoiceStatus.cancelled),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(vat: 15),
+          status: ZatcaInvoiceStatus.reported,
+        ),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(vat: 20),
+          status: ZatcaInvoiceStatus.cancelled,
+        ),
       ];
       final report = ZatcaPhase2ReportEngine.build(
         sellerName: 'x',
@@ -128,10 +138,14 @@ void main() {
 
     test('ملخص: totalSales يستثني الملغاة', () {
       final rows = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(total: 100),
-            status: ZatcaInvoiceStatus.reported),
-        ZatcaPhase2ReportEngine.buildRow(_invoice(total: 200),
-            status: ZatcaInvoiceStatus.cancelled),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(total: 100),
+          status: ZatcaInvoiceStatus.reported,
+        ),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(total: 200),
+          status: ZatcaInvoiceStatus.cancelled,
+        ),
       ];
       final report = ZatcaPhase2ReportEngine.build(
         sellerName: 'x',
@@ -162,8 +176,11 @@ void main() {
   group('ZatcaPhase2ReportEngine — toXml', () {
     test('XML صالح يحوي البيانات', () {
       final rows = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0001'),
-            status: ZatcaInvoiceStatus.reported, invoiceHash: 'hash1'),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0001'),
+          status: ZatcaInvoiceStatus.reported,
+          invoiceHash: 'hash1',
+        ),
       ];
       final report = ZatcaPhase2ReportEngine.build(
         sellerName: 'متجري',
@@ -220,8 +237,10 @@ void main() {
   group('ZatcaPhase2ReportEngine — toCsv', () {
     test('CSV يحوي الترويسة والبيانات', () {
       final rows = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0001'),
-            status: ZatcaInvoiceStatus.reported),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0001'),
+          status: ZatcaInvoiceStatus.reported,
+        ),
       ];
       final report = ZatcaPhase2ReportEngine.build(
         sellerName: 'x',
@@ -255,10 +274,14 @@ void main() {
   group('ZatcaPhase2ReportEngine — toTextReport', () {
     test('تقرير نصي يحوي الملخص', () {
       final rows = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0001'),
-            status: ZatcaInvoiceStatus.reported),
-        ZatcaPhase2ReportEngine.buildRow(_invoice(number: 'FTR-0002'),
-            status: ZatcaInvoiceStatus.cleared),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0001'),
+          status: ZatcaInvoiceStatus.reported,
+        ),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(number: 'FTR-0002'),
+          status: ZatcaInvoiceStatus.cleared,
+        ),
       ];
       final report = ZatcaPhase2ReportEngine.build(
         sellerName: 'متجري',
@@ -294,22 +317,39 @@ void main() {
   group('ZatcaPhase2Report — حتمية', () {
     test('نفس المدخلات = نفس النتائج', () {
       final rows1 = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(), status: ZatcaInvoiceStatus.reported),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(),
+          status: ZatcaInvoiceStatus.reported,
+        ),
       ];
       final rows2 = [
-        ZatcaPhase2ReportEngine.buildRow(_invoice(), status: ZatcaInvoiceStatus.reported),
+        ZatcaPhase2ReportEngine.buildRow(
+          _invoice(),
+          status: ZatcaInvoiceStatus.reported,
+        ),
       ];
       final r1 = ZatcaPhase2ReportEngine.build(
-        sellerName: 'x', sellerVat: 'v', fromDate: '', toDate: '', rows: rows1,
+        sellerName: 'x',
+        sellerVat: 'v',
+        fromDate: '',
+        toDate: '',
+        rows: rows1,
         generatedAt: '2026-12-03T10:00:00.000',
       );
       final r2 = ZatcaPhase2ReportEngine.build(
-        sellerName: 'x', sellerVat: 'v', fromDate: '', toDate: '', rows: rows2,
+        sellerName: 'x',
+        sellerVat: 'v',
+        fromDate: '',
+        toDate: '',
+        rows: rows2,
         generatedAt: '2026-12-03T10:00:00.000',
       );
       expect(r1.reportedCount, r2.reportedCount);
       expect(r1.totalVatCollected, r2.totalVatCollected);
-      expect(ZatcaPhase2ReportEngine.toXml(r1), ZatcaPhase2ReportEngine.toXml(r2));
+      expect(
+        ZatcaPhase2ReportEngine.toXml(r1),
+        ZatcaPhase2ReportEngine.toXml(r2),
+      );
     });
   });
 }

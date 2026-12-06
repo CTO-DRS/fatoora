@@ -119,7 +119,9 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: scheme.surface,
@@ -171,8 +173,9 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
                   child: CustomPaint(
                     painter: _SignaturePainter(
                       points: _points,
-                      baselineColor:
-                          scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                      baselineColor: scheme.onSurfaceVariant.withValues(
+                        alpha: 0.35,
+                      ),
                     ),
                     child: const SizedBox.expand(),
                   ),

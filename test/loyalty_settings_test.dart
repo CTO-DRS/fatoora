@@ -27,10 +27,7 @@ void main() {
     test('تفعيل الولاء وتغيير معدل الاستبدال', () async {
       final s = SettingsProvider();
       await s.load();
-      await s.updateLoyaltySettings(
-        enabled: true,
-        pointValue: 0.25,
-      );
+      await s.updateLoyaltySettings(enabled: true, pointValue: 0.25);
       expect(s.loyaltyEnabled, isTrue);
       expect(s.loyaltyPointValue, 0.25);
       // باقي القيم تبقى افتراضية.
@@ -41,10 +38,7 @@ void main() {
     test('تغيير النقاط لكل عملة والحد الأدنى', () async {
       final s = SettingsProvider();
       await s.load();
-      await s.updateLoyaltySettings(
-        pointsPerCurrency: 2.0,
-        minRedeem: 50,
-      );
+      await s.updateLoyaltySettings(pointsPerCurrency: 2.0, minRedeem: 50);
       expect(s.loyaltyPointsPerCurrency, 2.0);
       expect(s.loyaltyMinRedeem, 50);
     });

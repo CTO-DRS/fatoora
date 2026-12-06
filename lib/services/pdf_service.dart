@@ -211,9 +211,8 @@ class PdfService {
     // صورة توقيع العميل إن وُجدت في المسار النسبي — أي فشل تحميل أو
     // فشل فك ترميز الصورة يعود بلا صورة ويُرسم السطر المخطوط كالعادة،
     // ولا يكسر توليد الملف أبداً (الملف التالف لا يوقف الفاتورة).
-    final pw.MemoryImage? customerSignatureImage = doc.customerSignature
-            .trim()
-            .isEmpty
+    final pw.MemoryImage? customerSignatureImage =
+        doc.customerSignature.trim().isEmpty
         ? null
         : await SignatureService.loadBytes(
             doc.customerSignature,

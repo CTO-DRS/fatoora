@@ -182,9 +182,7 @@ class CustomPeriodPdfService {
       margin: const pw.EdgeInsets.only(bottom: 8),
       padding: const pw.EdgeInsets.only(bottom: 6),
       decoration: pw.BoxDecoration(
-        border: pw.Border(
-          bottom: pw.BorderSide(color: _teal, width: 1),
-        ),
+        border: pw.Border(bottom: pw.BorderSide(color: _teal, width: 1)),
       ),
       child: _rtl(
         pw.Row(
@@ -217,9 +215,7 @@ class CustomPeriodPdfService {
       margin: const pw.EdgeInsets.only(top: 8),
       padding: const pw.EdgeInsets.only(top: 4),
       decoration: pw.BoxDecoration(
-        border: pw.Border(
-          top: pw.BorderSide(color: _border, width: 0.5),
-        ),
+        border: pw.Border(top: pw.BorderSide(color: _border, width: 0.5)),
       ),
       child: _rtl(
         pw.Row(
@@ -256,11 +252,7 @@ class CustomPeriodPdfService {
         children: [
           pw.Text(
             'تقرير فترة مخصص',
-            style: pw.TextStyle(
-              font: bold,
-              fontSize: 18,
-              color: _dark,
-            ),
+            style: pw.TextStyle(font: bold, fontSize: 18, color: _dark),
           ),
           pw.SizedBox(height: 4),
           pw.Text(
@@ -290,20 +282,12 @@ class CustomPeriodPdfService {
           children: [
             pw.Text(
               'لا توجد بيانات في هذه الفترة',
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 12,
-                color: _dark,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 12, color: _dark),
             ),
             pw.SizedBox(height: 6),
             pw.Text(
               'جرّب فترة زمنية أخرى أو تأكد من وجود فواتير مؤرخة ضمن النطاق.',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 9,
-                color: _greyText,
-              ),
+              style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
               textAlign: pw.TextAlign.center,
             ),
           ],
@@ -319,18 +303,16 @@ class CustomPeriodPdfService {
     pw.Font bold,
   ) {
     final suffix = currency.isEmpty ? '' : ' $currency';
-    final currencyLabel = currency.isEmpty ? 'بدون عملة محددة' : 'العملة: $currency';
+    final currencyLabel = currency.isEmpty
+        ? 'بدون عملة محددة'
+        : 'العملة: $currency';
     return _rtl(
       pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
             currencyLabel,
-            style: pw.TextStyle(
-              font: bold,
-              fontSize: 13,
-              color: _teal,
-            ),
+            style: pw.TextStyle(font: bold, fontSize: 13, color: _teal),
           ),
           pw.SizedBox(height: 8),
           // صف ملخصات.
@@ -393,11 +375,7 @@ class CustomPeriodPdfService {
             pw.SizedBox(height: 2),
             pw.Text(
               value,
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 11,
-                color: _dark,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 11, color: _dark),
             ),
           ],
         ),
@@ -414,44 +392,53 @@ class CustomPeriodPdfService {
     final rows = <pw.TableRow>[
       _tableRow(['البند', 'القيمة'], regular, _greyText, isHeader: true),
     ];
-    rows.add(_tableRow(
-      ['الإيراد', '${fmtMoney(s.revenue)}$suffix'],
-      regular,
-      _dark,
-    ));
-    rows.add(_tableRow(
-      ['المحصّل', '${fmtMoney(s.collected)}$suffix'],
-      regular,
-      _dark,
-    ));
-    rows.add(_tableRow(
-      ['المتبقي', '${fmtMoney(s.outstanding)}$suffix'],
-      regular,
-      _dark,
-    ));
-    rows.add(_tableRow(
-      ['ضريبة القيمة المضافة', '${fmtMoney(s.vatCollected)}$suffix'],
-      regular,
-      _dark,
-    ));
-    rows.add(_tableRow(
-      ['الخصومات الممنوحة', '${fmtMoney(s.discounts)}$suffix'],
-      regular,
-      _dark,
-    ));
-    if (s.quotationsCount > 0) {
-      rows.add(_tableRow(
-        ['عروض الأسعار (${s.quotationsCount})', '${fmtMoney(s.quotationsValue)}$suffix'],
+    rows.add(
+      _tableRow(['الإيراد', '${fmtMoney(s.revenue)}$suffix'], regular, _dark),
+    );
+    rows.add(
+      _tableRow(['المحصّل', '${fmtMoney(s.collected)}$suffix'], regular, _dark),
+    );
+    rows.add(
+      _tableRow(
+        ['المتبقي', '${fmtMoney(s.outstanding)}$suffix'],
         regular,
         _dark,
-      ));
+      ),
+    );
+    rows.add(
+      _tableRow(
+        ['ضريبة القيمة المضافة', '${fmtMoney(s.vatCollected)}$suffix'],
+        regular,
+        _dark,
+      ),
+    );
+    rows.add(
+      _tableRow(
+        ['الخصومات الممنوحة', '${fmtMoney(s.discounts)}$suffix'],
+        regular,
+        _dark,
+      ),
+    );
+    if (s.quotationsCount > 0) {
+      rows.add(
+        _tableRow(
+          [
+            'عروض الأسعار (${s.quotationsCount})',
+            '${fmtMoney(s.quotationsValue)}$suffix',
+          ],
+          regular,
+          _dark,
+        ),
+      );
     }
     s.paymentsByMethod.forEach((method, amount) {
-      rows.add(_tableRow(
-        ['تحصيل ${method.label}', '${fmtMoney(amount)}$suffix'],
-        regular,
-        _dark,
-      ));
+      rows.add(
+        _tableRow(
+          ['تحصيل ${method.label}', '${fmtMoney(amount)}$suffix'],
+          regular,
+          _dark,
+        ),
+      );
     });
 
     return pw.Table(
@@ -478,8 +465,9 @@ class CustomPeriodPdfService {
                 font: font,
                 fontSize: isHeader ? 8 : 8.5,
                 color: color,
-                fontWeight:
-                    isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+                fontWeight: isHeader
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
               ),
               textDirection: pw.TextDirection.rtl,
               textAlign: pw.TextAlign.center,
@@ -510,21 +498,13 @@ class CustomPeriodPdfService {
           children: [
             pw.Text(
               'ملخص عبر العملات',
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 11,
-                color: _teal,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 11, color: _teal),
             ),
             pw.SizedBox(height: 6),
             pw.Text(
               'توجد ${stats.length} عملات في هذه الفترة. الأرقام أعلاه '
               'مفصولة لكل عملة ولا تُجمع عبر العملات.',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 9,
-                color: _greyText,
-              ),
+              style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
             ),
           ],
         ),
@@ -593,14 +573,14 @@ class _CustomPeriodStatsBuilder {
   _CustomPeriodStatsBuilder(this.currency);
 
   _CustomPeriodStats build() => _CustomPeriodStats(
-        currency: currency,
-        invoicesCount: invoicesCount,
-        revenue: revenue,
-        collected: collected,
-        vatCollected: vatCollected,
-        discounts: discounts,
-        quotationsValue: quotationsValue,
-        quotationsCount: quotationsCount,
-        paymentsByMethod: Map.unmodifiable(paymentsByMethod),
-      );
+    currency: currency,
+    invoicesCount: invoicesCount,
+    revenue: revenue,
+    collected: collected,
+    vatCollected: vatCollected,
+    discounts: discounts,
+    quotationsValue: quotationsValue,
+    quotationsCount: quotationsCount,
+    paymentsByMethod: Map.unmodifiable(paymentsByMethod),
+  );
 }

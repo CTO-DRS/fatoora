@@ -73,11 +73,13 @@ class ProductClassifierService {
       final labels = <ProductLabelSuggestion>[];
       for (final l in raw) {
         final ar = _translateLabel(l.label);
-        labels.add(ProductLabelSuggestion(
-          labelEn: l.label,
-          labelAr: ar,
-          confidence: l.confidence,
-        ));
+        labels.add(
+          ProductLabelSuggestion(
+            labelEn: l.label,
+            labelAr: ar,
+            confidence: l.confidence,
+          ),
+        );
       }
       labels.sort((a, b) => b.confidence.compareTo(a.confidence));
       if (labels.isEmpty) {

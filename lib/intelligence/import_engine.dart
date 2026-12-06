@@ -79,8 +79,7 @@ class ImportTable {
   int get colCount => headers.isEmpty ? 0 : headers.length;
 
   /// عرض صف معين آمناً (الصفوف قد تقصر عن الترويسة).
-  int rowWidth(int r) =>
-      r >= 0 && r < rows.length ? rows[r].length : 0;
+  int rowWidth(int r) => r >= 0 && r < rows.length ? rows[r].length : 0;
 
   bool get isEmpty => rows.isEmpty;
 
@@ -91,7 +90,9 @@ class ImportTable {
   factory ImportTable.fromLines(List<String> lines) {
     return ImportTable(
       headers: const ['النص'],
-      rows: [for (final l in lines) [l]],
+      rows: [
+        for (final l in lines) [l],
+      ],
     )..headerDetected = false;
   }
 }
@@ -122,38 +123,262 @@ class ImportAnalysis {
 // ---------------------------------------------------------------------------
 
 const List<int> _cp1256 = [
-  0, 1, 2, 3, 4, 5, 6, 7,
-  8, 9, 10, 11, 12, 13, 14, 15,
-  16, 17, 18, 19, 20, 21, 22, 23,
-  24, 25, 26, 27, 28, 29, 30, 31,
-  32, 33, 34, 35, 36, 37, 38, 39,
-  40, 41, 42, 43, 44, 45, 46, 47,
-  48, 49, 50, 51, 52, 53, 54, 55,
-  56, 57, 58, 59, 60, 61, 62, 63,
-  64, 65, 66, 67, 68, 69, 70, 71,
-  72, 73, 74, 75, 76, 77, 78, 79,
-  80, 81, 82, 83, 84, 85, 86, 87,
-  88, 89, 90, 91, 92, 93, 94, 95,
-  96, 97, 98, 99, 100, 101, 102, 103,
-  104, 105, 106, 107, 108, 109, 110, 111,
-  112, 113, 114, 115, 116, 117, 118, 119,
-  120, 121, 122, 123, 124, 125, 126, 127,
-  8364, 1662, 8218, 402, 8222, 8230, 8224, 8225,
-  710, 8240, 1657, 8249, 338, 1670, 1688, 1672,
-  1711, 8216, 8217, 8220, 8221, 8226, 8211, 8212,
-  1705, 8482, 1681, 8250, 339, 8204, 8205, 1722,
-  160, 1548, 162, 163, 164, 165, 166, 167,
-  168, 169, 1726, 171, 172, 173, 174, 175,
-  176, 177, 178, 179, 180, 181, 182, 183,
-  184, 185, 1563, 187, 188, 189, 190, 1567,
-  1729, 1569, 1570, 1571, 1572, 1573, 1574, 1575,
-  1576, 1577, 1578, 1579, 1580, 1581, 1582, 1583,
-  1584, 1585, 1586, 1587, 1588, 1589, 1590, 215,
-  1591, 1592, 1593, 1594, 1600, 1601, 1602, 1603,
-  224, 1604, 226, 1605, 1606, 1607, 1608, 231,
-  232, 233, 234, 235, 1609, 1610, 238, 239,
-  1611, 1612, 1613, 1614, 244, 1615, 1616, 247,
-  1617, 249, 1618, 251, 252, 8206, 8207, 1746,
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  126,
+  127,
+  8364,
+  1662,
+  8218,
+  402,
+  8222,
+  8230,
+  8224,
+  8225,
+  710,
+  8240,
+  1657,
+  8249,
+  338,
+  1670,
+  1688,
+  1672,
+  1711,
+  8216,
+  8217,
+  8220,
+  8221,
+  8226,
+  8211,
+  8212,
+  1705,
+  8482,
+  1681,
+  8250,
+  339,
+  8204,
+  8205,
+  1722,
+  160,
+  1548,
+  162,
+  163,
+  164,
+  165,
+  166,
+  167,
+  168,
+  169,
+  1726,
+  171,
+  172,
+  173,
+  174,
+  175,
+  176,
+  177,
+  178,
+  179,
+  180,
+  181,
+  182,
+  183,
+  184,
+  185,
+  1563,
+  187,
+  188,
+  189,
+  190,
+  1567,
+  1729,
+  1569,
+  1570,
+  1571,
+  1572,
+  1573,
+  1574,
+  1575,
+  1576,
+  1577,
+  1578,
+  1579,
+  1580,
+  1581,
+  1582,
+  1583,
+  1584,
+  1585,
+  1586,
+  1587,
+  1588,
+  1589,
+  1590,
+  215,
+  1591,
+  1592,
+  1593,
+  1594,
+  1600,
+  1601,
+  1602,
+  1603,
+  224,
+  1604,
+  226,
+  1605,
+  1606,
+  1607,
+  1608,
+  231,
+  232,
+  233,
+  234,
+  235,
+  1609,
+  1610,
+  238,
+  239,
+  1611,
+  1612,
+  1613,
+  1614,
+  244,
+  1615,
+  1616,
+  247,
+  1617,
+  249,
+  1618,
+  251,
+  252,
+  8206,
+  8207,
+  1746,
 ];
 
 /// فك بايتات Windows-1256 إلى نص.
@@ -238,10 +463,26 @@ String normalizeArabic(String input) {
 /// تحويل الأرقام العربية/الفارسية إلى لاتينية.
 String normalizeDigits(String input) {
   const map = {
-    '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-    '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-    '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-    '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+    '٠': '0',
+    '١': '1',
+    '٢': '2',
+    '٣': '3',
+    '٤': '4',
+    '٥': '5',
+    '٦': '6',
+    '٧': '7',
+    '٨': '8',
+    '٩': '9',
+    '۰': '0',
+    '۱': '1',
+    '۲': '2',
+    '۳': '3',
+    '۴': '4',
+    '۵': '5',
+    '۶': '6',
+    '۷': '7',
+    '۸': '8',
+    '۹': '9',
   };
   final buffer = StringBuffer();
   for (final ch in input.runes) {
@@ -387,9 +628,7 @@ class SmartTableParser {
     row.add(cell.toString().trim());
     grid.add(row);
     // إزالة الصفوف الفارغة تماماً.
-    final nonEmpty = grid
-        .where((r) => r.any((c) => c.isNotEmpty))
-        .toList();
+    final nonEmpty = grid.where((r) => r.any((c) => c.isNotEmpty)).toList();
     if (nonEmpty.isEmpty) {
       return ImportTable(headers: const [], rows: const []);
     }
@@ -420,9 +659,7 @@ class SmartTableParser {
       if (parseFlexibleAmount(c) == null) textCells++;
     }
     if (textCells == 0) return false;
-    final known = first.any(
-      (c) => mapHeaderToField(c) != ImportField.none,
-    );
+    final known = first.any((c) => mapHeaderToField(c) != ImportField.none);
     return known || textCells >= (first.length / 2).ceil();
   }
 
@@ -468,7 +705,13 @@ class SmartJsonParser {
       }
       // البحث عن أول قائمة قيمة.
       for (final key in const [
-        'items', 'customers', 'data', 'records', 'rows', 'list', 'result',
+        'items',
+        'customers',
+        'data',
+        'records',
+        'rows',
+        'list',
+        'result',
       ]) {
         final v = data[key];
         if (v is List && v.isNotEmpty) {
@@ -510,8 +753,7 @@ class SmartJsonParser {
         }
       }
       final rows = <List<String>>[
-        for (final m in objectRows)
-          [for (final h in headers) _cell(m[h])],
+        for (final m in objectRows) [for (final h in headers) _cell(m[h])],
       ];
       return ImportTable(headers: headers, rows: rows)..headerDetected = true;
     }
@@ -533,7 +775,9 @@ class SmartJsonParser {
     // قيمة واحدة لكل عنصر → عمود نصي.
     return ImportTable(
       headers: const ['النص'],
-      rows: [for (final v in list) [_cell(v)]],
+      rows: [
+        for (final v in list) [_cell(v)],
+      ],
     );
   }
 }
@@ -594,56 +838,168 @@ String fieldLabel(ImportField f) {
 /// كلمات مفتاحية لكل حقل (نصوص مطبعة بعد التطبيع العربي).
 const Map<ImportField, List<String>> _fieldKeywords = {
   ImportField.name: [
-    'اسمالصنف', 'اسمالمنتج', 'وصفالصنف', 'اسمالبضاعة', 'اسمالسلعة',
-    'اسم الصنف', 'الصنف', 'الاسم', 'الاسم/الوصف', 'اسم', 'الوصف',
-    'المنتج', 'منتج', 'البضاعة', 'السلعة', 'item', 'itemname', 'name',
-    'description', 'product', 'article', 'designation', 'label', 'title',
-    'اسمالعميل', 'العميل', 'عميل', 'customer', 'client', 'customername',
+    'اسمالصنف',
+    'اسمالمنتج',
+    'وصفالصنف',
+    'اسمالبضاعة',
+    'اسمالسلعة',
+    'اسم الصنف',
+    'الصنف',
+    'الاسم',
+    'الاسم/الوصف',
+    'اسم',
+    'الوصف',
+    'المنتج',
+    'منتج',
+    'البضاعة',
+    'السلعة',
+    'item',
+    'itemname',
+    'name',
+    'description',
+    'product',
+    'article',
+    'designation',
+    'label',
+    'title',
+    'اسمالعميل',
+    'العميل',
+    'عميل',
+    'customer',
+    'client',
+    'customername',
     'clientname',
   ],
   ImportField.code: [
-    'كودالصنف', 'كودالمنتج', 'رقمالصنف', 'رقمالمنتج', 'كودالباركود',
-    'الكود', 'كود', 'رقمالصنف', 'رقمالصنف', 'الرقم', 'رقم', 'باركود',
-    'code', 'sku', 'barcode', 'ean', 'id', 'ref', 'reference', 'articlecode',
+    'كودالصنف',
+    'كودالمنتج',
+    'رقمالصنف',
+    'رقمالمنتج',
+    'كودالباركود',
+    'الكود',
+    'كود',
+    'رقمالصنف',
+    'رقمالصنف',
+    'الرقم',
+    'رقم',
+    'باركود',
+    'code',
+    'sku',
+    'barcode',
+    'ean',
+    'id',
+    'ref',
+    'reference',
+    'articlecode',
   ],
-  ImportField.unit: [
-    'الوحدة', 'وحدة', 'وحدةالقياس', 'unit', 'uom', 'measure',
-  ],
+  ImportField.unit: ['الوحدة', 'وحدة', 'وحدةالقياس', 'unit', 'uom', 'measure'],
   ImportField.price: [
-    'السعر', 'سعر', 'سعرالبيع', 'السعرالافتراضي', 'سعرالوحدة',
-    'price', 'unitprice', 'saleprice', 'sellingprice', 'prix',
+    'السعر',
+    'سعر',
+    'سعرالبيع',
+    'السعرالافتراضي',
+    'سعرالوحدة',
+    'price',
+    'unitprice',
+    'saleprice',
+    'sellingprice',
+    'prix',
   ],
   ImportField.cost: [
-    'سعرالشراء', 'تكلفةالشراء', 'التكلفةالشرائية', 'سعرشراءالصنف',
-    'التكلفة', 'تكلفة', 'التكلفةالشرائية', 'سعرالشراء', 'تكلفةالشراء',
-    'cost', 'purchaseprice', 'buyprice', 'costprice',
+    'سعرالشراء',
+    'تكلفةالشراء',
+    'التكلفةالشرائية',
+    'سعرشراءالصنف',
+    'التكلفة',
+    'تكلفة',
+    'التكلفةالشرائية',
+    'سعرالشراء',
+    'تكلفةالشراء',
+    'cost',
+    'purchaseprice',
+    'buyprice',
+    'costprice',
   ],
   ImportField.qty: [
-    'الكمية', 'كمية', 'العدد', 'عدد', 'qty', 'quantity', 'stock',
-    'instock', 'amount',
+    'الكمية',
+    'كمية',
+    'العدد',
+    'عدد',
+    'qty',
+    'quantity',
+    'stock',
+    'instock',
+    'amount',
   ],
   ImportField.minStock: [
-    'الحدالادنى', 'حدالادنى', 'حداعادةالطلب', 'الحدالادنىللطلب',
-    'min', 'minstock', 'reorder', 'reorderpoint', 'minimum',
+    'الحدالادنى',
+    'حدالادنى',
+    'حداعادةالطلب',
+    'الحدالادنىللطلب',
+    'min',
+    'minstock',
+    'reorder',
+    'reorderpoint',
+    'minimum',
   ],
   ImportField.note: [
-    'ملاحظة', 'ملاحظات', 'الملاحظات', 'note', 'notes', 'remarks',
-    'comment', 'description2',
+    'ملاحظة',
+    'ملاحظات',
+    'الملاحظات',
+    'note',
+    'notes',
+    'remarks',
+    'comment',
+    'description2',
   ],
   ImportField.phone: [
-    'رقمالهاتف', 'رقمالجوال', 'رقمالموبايل', 'هاتفالعميل',
-    'الهاتف', 'هاتف', 'الجوال', 'جوال', 'الموبايل', 'موبايل', 'واتساب',
-    'phone', 'mobile', 'tel', 'telephone', 'whatsapp', 'cell',
+    'رقمالهاتف',
+    'رقمالجوال',
+    'رقمالموبايل',
+    'هاتفالعميل',
+    'الهاتف',
+    'هاتف',
+    'الجوال',
+    'جوال',
+    'الموبايل',
+    'موبايل',
+    'واتساب',
+    'phone',
+    'mobile',
+    'tel',
+    'telephone',
+    'whatsapp',
+    'cell',
   ],
   ImportField.address: [
-    'العنوان', 'عنوان', 'الموقع', 'address', 'location', 'city', 'المدينة',
+    'العنوان',
+    'عنوان',
+    'الموقع',
+    'address',
+    'location',
+    'city',
+    'المدينة',
   ],
   ImportField.taxNumber: [
-    'الرقمالضريبي', 'رقمالضريبي', 'الضريبي', 'الرقمالجبائي',
-    'tax', 'taxnumber', 'vatnumber', 'vat', 'tin', 'nif', 'nip',
+    'الرقمالضريبي',
+    'رقمالضريبي',
+    'الضريبي',
+    'الرقمالجبائي',
+    'tax',
+    'taxnumber',
+    'vatnumber',
+    'vat',
+    'tin',
+    'nif',
+    'nip',
   ],
   ImportField.email: [
-    'البريد', 'الايميل', 'الإيميل', 'البريدالالكتروني', 'email', 'mail',
+    'البريد',
+    'الايميل',
+    'الإيميل',
+    'البريدالالكتروني',
+    'email',
+    'mail',
     'emailaddress',
   ],
 };
@@ -741,9 +1097,7 @@ ColumnMapping buildColumnMapping(ImportTable table, ImportTarget target) {
   for (final f in fields) {
     if (f != ImportField.none) mapped++;
   }
-  final confidence = cols == 0
-      ? 0.0
-      : (mapped / cols).clamp(0.0, 1.0);
+  final confidence = cols == 0 ? 0.0 : (mapped / cols).clamp(0.0, 1.0);
 
   return ColumnMapping(
     fields: fields,
@@ -911,8 +1265,7 @@ class ImportPreparation {
   final Set<String> uniqueKeys;
 
   int get okCount => rows.where((r) => r.isImportable).length;
-  int get duplicateCount =>
-      rows.where((r) => r.duplicateOf.isNotEmpty).length;
+  int get duplicateCount => rows.where((r) => r.duplicateOf.isNotEmpty).length;
   int get errorCount =>
       rows.where((r) => r.severity == RowSeverity.error).length;
 }
@@ -972,26 +1325,20 @@ ImportPreparation prepareImport({
     // الاسم إلزامي.
     final name = '${values[ImportField.name] ?? ''}'.trim();
     if (name.isEmpty) {
-      issues.insert(
-        0,
-        RowIssue('اسم فارغ — الصف مُهمَل', RowSeverity.error),
-      );
+      issues.insert(0, RowIssue('اسم فارغ — الصف مُهمَل', RowSeverity.error));
     }
 
     // مفاتيح التكرار.
     var dupOf = '';
     if (name.isNotEmpty) {
       final key = normalizeArabic(name);
-      final code =
-          '${values[ImportField.code] ?? ''}'.trim();
+      final code = '${values[ImportField.code] ?? ''}'.trim();
       // تكرار داخل الملف.
       if (seenKeys.contains(key) ||
           (code.isNotEmpty && seenKeys.contains('c:$code'))) {
         if (!options.importDuplicatesToo) {
           dupOf = 'مكرر داخل الملف';
-          issues.add(
-            RowIssue('تكرار داخل الملف: $name', RowSeverity.warning),
-          );
+          issues.add(RowIssue('تكرار داخل الملف: $name', RowSeverity.warning));
         }
       }
       seenKeys.add(key);
@@ -999,9 +1346,7 @@ ImportPreparation prepareImport({
       // تكرار مع البيانات الحالية.
       if (dupOf.isEmpty && existingKeys.contains(key)) {
         dupOf = 'موجود في القاعدة';
-        issues.add(
-          RowIssue('موجود مسبقاً: $name', RowSeverity.warning),
-        );
+        issues.add(RowIssue('موجود مسبقاً: $name', RowSeverity.warning));
       }
     }
 
@@ -1200,15 +1545,12 @@ class XlsxReader {
         if (col > maxCol) maxCol = col;
       }
       if (maxCol < 0 || cells.values.every((v) => v.isEmpty)) continue;
-      grid.add([
-        for (var i = 0; i <= maxCol; i++) cells[i] ?? '',
-      ]);
+      grid.add([for (var i = 0; i <= maxCol; i++) cells[i] ?? '']);
     }
     if (grid.isEmpty) {
       return ImportTable(headers: const [], rows: const []);
     }
-    final detected =
-        SmartTableParser._looksLikeHeader(grid.first, grid);
+    final detected = SmartTableParser._looksLikeHeader(grid.first, grid);
     return ImportTable(
       headers: detected
           ? grid.first
@@ -1258,7 +1600,9 @@ class XlsxReader {
           }
           final target = relTargets[rid];
           if (target == null) continue;
-          var path = target.startsWith('/') ? target.substring(1) : 'xl/$target';
+          var path = target.startsWith('/')
+              ? target.substring(1)
+              : 'xl/$target';
           final f = _findFile(archive, path);
           if (f != null) return f;
         }
@@ -1267,8 +1611,10 @@ class XlsxReader {
       // احتياط بالترتيب الطبيعي.
     }
     for (final f in archive.files) {
-      if (RegExp(r'^xl/worksheets/sheet\d+\.xml$', caseSensitive: false)
-          .hasMatch(f.name)) {
+      if (RegExp(
+        r'^xl/worksheets/sheet\d+\.xml$',
+        caseSensitive: false,
+      ).hasMatch(f.name)) {
         return f;
       }
     }
@@ -1317,10 +1663,10 @@ class DocxReader {
       utf8.decode(docFile.content as List<int>, allowMalformed: true),
     );
     // عناصر docx تحمل بادئة w: — نطابق بالاسم المحلي بغض النظر عن البادئة.
-    Iterable<xml.XmlElement> byLocal(xml.XmlNode node, String local) =>
-        node.descendants
-            .whereType<xml.XmlElement>()
-            .where((e) => e.name.local == local);
+    Iterable<xml.XmlElement> byLocal(xml.XmlNode node, String local) => node
+        .descendants
+        .whereType<xml.XmlElement>()
+        .where((e) => e.name.local == local);
     // الجداول: tbl → tr → tc → t.
     for (final tbl in byLocal(doc, 'tbl')) {
       final grid = <List<String>>[];
@@ -1387,7 +1733,8 @@ ImportAnalysis analyzeTableFile(String fileName, Uint8List bytes) {
         return ImportAnalysis(
           source: source,
           table: ImportTable(headers: const [], rows: const []),
-          warning: 'تعذر قراءة ملف Excel: قد يكون تالفاً أو صيغة قديمة '
+          warning:
+              'تعذر قراءة ملف Excel: قد يكون تالفاً أو صيغة قديمة '
               '(xls القديمة غير مدعومة — احفظه بصيغة xlsx)',
         );
       }
@@ -1404,7 +1751,8 @@ ImportAnalysis analyzeTableFile(String fileName, Uint8List bytes) {
         return ImportAnalysis(
           source: source,
           table: table,
-          warning: 'ملف JSON غير متوافق — يجب أن يحوي قائمة سجلات '
+          warning:
+              'ملف JSON غير متوافق — يجب أن يحوي قائمة سجلات '
               'أو {"items": [...]} أو {"headers": [...], "rows": [...]}',
         );
       }
@@ -1416,7 +1764,8 @@ ImportAnalysis analyzeTableFile(String fileName, Uint8List bytes) {
           return ImportAnalysis(
             source: source,
             table: table,
-            warning: 'ملف Word بلا جدول أو بيانات قابلة للاستخراج — '
+            warning:
+                'ملف Word بلا جدول أو بيانات قابلة للاستخراج — '
                 'ضع الأصناف/العملاء في جدول داخل المستند ثم أعد المحاولة',
           );
         }
@@ -1429,7 +1778,8 @@ ImportAnalysis analyzeTableFile(String fileName, Uint8List bytes) {
         return ImportAnalysis(
           source: source,
           table: ImportTable(headers: const [], rows: const []),
-          warning: 'تعذر قراءة ملف Word: قد يكون تالفاً أو صيغة قديمة '
+          warning:
+              'تعذر قراءة ملف Word: قد يكون تالفاً أو صيغة قديمة '
               '(doc القديمة غير مدعومة — احفظه بصيغة docx)',
         );
       }

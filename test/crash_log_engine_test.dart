@@ -105,7 +105,10 @@ void main() {
     test('الحد الأقصى يبقي الأحدث فقط', () {
       final entries = [
         for (var i = 1; i <= 10; i++)
-          entryOf('2026-01-01T00:00:${i.toString().padLeft(2, '0')}.000', 'e$i'),
+          entryOf(
+            '2026-01-01T00:00:${i.toString().padLeft(2, '0')}.000',
+            'e$i',
+          ),
       ];
       final out = CrashLogEngine.sortAndCap(entries, limit: 3);
       expect(out.length, 3);
@@ -204,10 +207,9 @@ void main() {
         storeId: 'default',
         now: DateTime(2026, 5, 5),
       );
-      final text = CrashLogEngine.buildReportText(
-        [entry],
-        appVersion: '0.3.24',
-      );
+      final text = CrashLogEngine.buildReportText([
+        entry,
+      ], appVersion: '0.3.24');
       expect(text, contains('الإصدار 0.3.24'));
       expect(text, contains('عدد السجلات المحفوظة: 1'));
       expect(text, contains('فشل فتح قاعدة البيانات'));

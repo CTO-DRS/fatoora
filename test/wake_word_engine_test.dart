@@ -127,7 +127,10 @@ void main() {
 
     test('بعد انتهاء المهلة تشعل البوابة من جديد', () {
       var t = DateTime(2026, 12, 1, 10);
-      final engine = WakeWordEngine(now: () => t, cooldown: const Duration(seconds: 10));
+      final engine = WakeWordEngine(
+        now: () => t,
+        cooldown: const Duration(seconds: 10),
+      );
 
       expect(engine.evaluate('يا فاتورة أنشئ فاتورة', now: t).matched, isTrue);
 
@@ -160,10 +163,7 @@ void main() {
       final engine = WakeWordEngine(now: () => t);
 
       expect(engine.evaluate('يا فاتورة أمر أول', now: t).matched, isTrue);
-      expect(
-        engine.evaluate('يا فاتورة أمر ثانٍ', now: t).matched,
-        isFalse,
-      );
+      expect(engine.evaluate('يا فاتورة أمر ثانٍ', now: t).matched, isFalse);
       engine.reset();
       final m = engine.evaluate('يا فاتورة أمر ثانٍ', now: t);
       expect(m.matched, isTrue);
@@ -182,10 +182,7 @@ void main() {
     });
 
     test('عبارة فارغة أو فراغات تُرفض عند البناء', () {
-      expect(
-        () => WakeWordEngine(wakePhrase: '   '),
-        throwsArgumentError,
-      );
+      expect(() => WakeWordEngine(wakePhrase: '   '), throwsArgumentError);
     });
   });
 
@@ -202,10 +199,7 @@ void main() {
     test('الفارغة أو الفراغات فقط تُرفض برسالة عربية', () {
       expect(WakeWordEngine.validateCustomPhrase(''), isNotNull);
       expect(WakeWordEngine.validateCustomPhrase('   '), isNotNull);
-      expect(
-        WakeWordEngine.validateCustomPhrase(''),
-        contains('فارغة'),
-      );
+      expect(WakeWordEngine.validateCustomPhrase(''), contains('فارغة'));
     });
 
     test('العبارة الأطول من الحد تُرفض برسالة الطول', () {
@@ -223,8 +217,10 @@ void main() {
     });
 
     test('العبارة الأكثر من عدد الكلمات تُرفض برسالة الكلمات', () {
-      final words =
-          List.filled(WakeWordEngine.maxPhraseWords + 1, 'كلمة').join(' ');
+      final words = List.filled(
+        WakeWordEngine.maxPhraseWords + 1,
+        'كلمة',
+      ).join(' ');
       final err = WakeWordEngine.validateCustomPhrase(words);
       expect(err, isNotNull);
       expect(err, contains('${WakeWordEngine.maxPhraseWords}'));
@@ -256,15 +252,23 @@ void main() {
   });
 
   group('دمج الواجهة المفترض (نفس منطق مركز الأوامر)', () {
-    test('بوابة مفعّلة: أمر مسموع من محادثة عادية يُتجاهل، أمر بالعبارة يمرّ', () {
-      final engine = WakeWordEngine();
-      // محادثة عادية في المحل.
-      expect(engine.evaluate('كم سعر الأرز اليوم عندك').matched, isFalse);
-      // النداء الصحيح يمرّ بالأمر كاملاً كما نُطق.
-      final m = engine.evaluate('يا فاتورة أنشئ فاتورة لمؤسسة النور، 10 كراتين سكر بسعر 120');
-      expect(m.matched, isTrue);
-      expect(m.commandText, 'أنشئ فاتورة لمؤسسة النور، 10 كراتين سكر بسعر 120');
-    });
+    test(
+      'بوابة مفعّلة: أمر مسموع من محادثة عادية يُتجاهل، أمر بالعبارة يمرّ',
+      () {
+        final engine = WakeWordEngine();
+        // محادثة عادية في المحل.
+        expect(engine.evaluate('كم سعر الأرز اليوم عندك').matched, isFalse);
+        // النداء الصحيح يمرّ بالأمر كاملاً كما نُطق.
+        final m = engine.evaluate(
+          'يا فاتورة أنشئ فاتورة لمؤسسة النور، 10 كراتين سكر بسعر 120',
+        );
+        expect(m.matched, isTrue);
+        expect(
+          m.commandText,
+          'أنشئ فاتورة لمؤسسة النور، 10 كراتين سكر بسعر 120',
+        );
+      },
+    );
 
     test('المساواة بين نتائج المطابقة نفسها', () {
       const a = WakeWordMatch(matched: true, commandText: 'أ');

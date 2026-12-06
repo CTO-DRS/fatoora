@@ -20,8 +20,7 @@ void main() {
     });
 
     test('محارف ممنوعة تُستبدل بمسافة وتُضمَّ الفراغات', () {
-      final result =
-          XlsxExportService.sanitizeSheetName('a/b:c?d*e[f]g');
+      final result = XlsxExportService.sanitizeSheetName('a/b:c?d*e[f]g');
       expect(result, 'a b c d e f g');
     });
 
@@ -263,12 +262,16 @@ void main() {
         XlsxSheet(
           name: 'الأصناف',
           headers: const ['اسم الصنف'],
-          rows: const [['تفاحة']],
+          rows: const [
+            ['تفاحة'],
+          ],
         ),
         XlsxSheet(
           name: 'العملاء',
           headers: const ['اسم العميل'],
-          rows: const [['محمد']],
+          rows: const [
+            ['محمد'],
+          ],
         ),
       ]);
       final archive = arc.ZipDecoder().decodeBytes(bytes);
@@ -301,12 +304,16 @@ void main() {
         XlsxSheet(
           name: 'ورقة1',
           headers: const ['مكرر'],
-          rows: const [['فواكه']],
+          rows: const [
+            ['فواكه'],
+          ],
         ),
         XlsxSheet(
           name: 'ورقة2',
           headers: const ['مكرر'],
-          rows: const [['فواكه']],
+          rows: const [
+            ['فواكه'],
+          ],
         ),
       ]);
       final archive = arc.ZipDecoder().decodeBytes(bytes);
@@ -428,13 +435,15 @@ void main() {
       final archive2 = arc.ZipDecoder().decodeBytes(b2);
       final s1 = utf8.decode(
         archive1.files
-            .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
-            .content as List<int>,
+                .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
+                .content
+            as List<int>,
       );
       final s2 = utf8.decode(
         archive2.files
-            .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
-            .content as List<int>,
+                .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
+                .content
+            as List<int>,
       );
       expect(s1, isNot(equals(s2)));
     });

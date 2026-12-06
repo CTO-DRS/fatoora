@@ -18,7 +18,11 @@ import '../models/invoice_item.dart';
 import 'currency_partition.dart';
 
 export 'pricing_engine.dart'
-    show DynamicPriceRecommendation, DemandLevel, DemandLevelX, DynamicPricingEngine;
+    show
+        DynamicPriceRecommendation,
+        DemandLevel,
+        DemandLevelX,
+        DynamicPricingEngine;
 
 // =========================================================================
 // 1. التوصيات الاستباقية الذكية
@@ -109,46 +113,57 @@ class ProactiveIntelligenceEngine {
       if (d.docType != DocType.invoice || d.isDraft) continue;
       final name = d.clientName.trim();
       if (name.isEmpty) continue;
-      if (!lastPurchase.containsKey(name) || d.date.isAfter(lastPurchase[name]!)) {
+      if (!lastPurchase.containsKey(name) ||
+          d.date.isAfter(lastPurchase[name]!)) {
         lastPurchase[name] = d.date;
       }
     }
     for (final entry in lastPurchase.entries) {
       final daysSince = at.difference(entry.value).inDays;
       if (daysSince > 45) {
-        alerts.add(ProactiveAlert(
-          type: ProactiveAlertType.customerChurn,
-          title: 'خطر فقدان العميل: ${entry.key}',
-          description: 'لم يشترِ منذ $daysSince يوماً — تواصل لإعادة التنشيط.',
-          priority: 1,
-          actionLabel: 'تواصل مع العميل',
-        ));
+        alerts.add(
+          ProactiveAlert(
+            type: ProactiveAlertType.customerChurn,
+            title: 'خطر فقدان العميل: ${entry.key}',
+            description:
+                'لم يشترِ منذ $daysSince يوماً — تواصل لإعادة التنشيط.',
+            priority: 1,
+            actionLabel: 'تواصل مع العميل',
+          ),
+        );
       }
     }
 
     // 2. ذروة/ركود موسمي.
     if (seasonal != null && seasonal.isNotEmpty) {
       final currentMonth = at.month;
-      final avgMonthly = seasonal.values.reduce((a, b) => a + b) / seasonal.length;
+      final avgMonthly =
+          seasonal.values.reduce((a, b) => a + b) / seasonal.length;
       final currentVal = seasonal[currentMonth] ?? 0;
       if (currentVal > avgMonthly * 1.3) {
-        alerts.add(ProactiveAlert(
-          type: ProactiveAlertType.seasonalPeak,
-          title: 'ذروة موسمية هذا الشهر',
-          description: 'مبيعات هذا الشهر (${currentVal.toStringAsFixed(0)}) '
-              'أعلى من المتوسط (${avgMonthly.toStringAsFixed(0)}) بـ 30%+.',
-          priority: 2,
-          actionLabel: 'جهّز المخزون',
-        ));
+        alerts.add(
+          ProactiveAlert(
+            type: ProactiveAlertType.seasonalPeak,
+            title: 'ذروة موسمية هذا الشهر',
+            description:
+                'مبيعات هذا الشهر (${currentVal.toStringAsFixed(0)}) '
+                'أعلى من المتوسط (${avgMonthly.toStringAsFixed(0)}) بـ 30%+.',
+            priority: 2,
+            actionLabel: 'جهّز المخزون',
+          ),
+        );
       } else if (currentVal < avgMonthly * 0.7 && currentVal > 0) {
-        alerts.add(ProactiveAlert(
-          type: ProactiveAlertType.seasonalLow,
-          title: 'ركود موسمي هذا الشهر',
-          description: 'مبيعات هذا الشهر أقل من المتوسط بـ 30%+ — '
-              'فكّر في عروض تحفيزية.',
-          priority: 3,
-          actionLabel: 'أنشئ عرضاً',
-        ));
+        alerts.add(
+          ProactiveAlert(
+            type: ProactiveAlertType.seasonalLow,
+            title: 'ركود موسمي هذا الشهر',
+            description:
+                'مبيعات هذا الشهر أقل من المتوسط بـ 30%+ — '
+                'فكّر في عروض تحفيزية.',
+            priority: 3,
+            actionLabel: 'أنشئ عرضاً',
+          ),
+        );
       }
     }
 
@@ -168,13 +183,15 @@ class ProactiveIntelligenceEngine {
     for (final entry in lastSold.entries) {
       final daysSince = at.difference(entry.value).inDays;
       if (daysSince > 60) {
-        alerts.add(ProactiveAlert(
-          type: ProactiveAlertType.unusedProduct,
-          title: 'صنف راكد: ${entry.key}',
-          description: 'لم يُبَع منذ $daysSince يوماً — خصّم أو أعرض.',
-          priority: 3,
-          actionLabel: 'خصّم الصنف',
-        ));
+        alerts.add(
+          ProactiveAlert(
+            type: ProactiveAlertType.unusedProduct,
+            title: 'صنف راكد: ${entry.key}',
+            description: 'لم يُبَع منذ $daysSince يوماً — خصّم أو أعرض.',
+            priority: 3,
+            actionLabel: 'خصّم الصنف',
+          ),
+        );
       }
     }
 
@@ -270,32 +287,38 @@ class ProfitabilityAnalysisEngine {
       String suggestion;
       if (margin < 0) {
         suggestionType = ProfitSuggestionType.discontinue;
-        suggestion = 'هامش سلبي — خسارة في كل بيع. فكّر في إيقافه أو رفع السعر.';
+        suggestion =
+            'هامش سلبي — خسارة في كل بيع. فكّر في إيقافه أو رفع السعر.';
       } else if (margin < 0.15) {
         suggestionType = ProfitSuggestionType.increasePrice;
-        suggestion = 'هامش منخفض (${(margin * 100).round()}%) — ارفع السعر لتحسين الربح.';
+        suggestion =
+            'هامش منخفض (${(margin * 100).round()}%) — ارفع السعر لتحسين الربح.';
       } else if (margin > 0.5 && acc.quantity > 5) {
         suggestionType = ProfitSuggestionType.decreasePrice;
-        suggestion = 'هامش مرتفع (${(margin * 100).round()}%) وكمية كبيرة — '
+        suggestion =
+            'هامش مرتفع (${(margin * 100).round()}%) وكمية كبيرة — '
             'قد يستفيد من خفض السعر لزيادة المبيعات.';
       } else if (margin < 0.25) {
         suggestionType = ProfitSuggestionType.negotiateCost;
-        suggestion = 'هامش متوسط (${(margin * 100).round()}%) — فاوض على التكلفة.';
+        suggestion =
+            'هامش متوسط (${(margin * 100).round()}%) — فاوض على التكلفة.';
       } else {
         suggestionType = ProfitSuggestionType.keepPrice;
         suggestion = 'هامش صحي (${(margin * 100).round()}%) — حافظ على السعر.';
       }
 
-      results.add(ProductProfitability(
-        itemName: acc.name,
-        revenue: (acc.revenue * 100).round() / 100,
-        estimatedCost: (cost * 100).round() / 100,
-        profit: (profit * 100).round() / 100,
-        margin: (margin * 100).round() / 100,
-        quantitySold: acc.quantity,
-        suggestion: suggestion,
-        suggestionType: suggestionType,
-      ));
+      results.add(
+        ProductProfitability(
+          itemName: acc.name,
+          revenue: (acc.revenue * 100).round() / 100,
+          estimatedCost: (cost * 100).round() / 100,
+          profit: (profit * 100).round() / 100,
+          margin: (margin * 100).round() / 100,
+          quantitySold: acc.quantity,
+          suggestion: suggestion,
+          suggestionType: suggestionType,
+        ),
+      );
     }
 
     results.sort((a, b) => b.profit.compareTo(a.profit));
@@ -460,16 +483,8 @@ class SalesForecastEngine {
   }) {
     final out = <String, SalesForecast>{};
     for (final entry in partitionByCurrency(docs).entries) {
-      final thisPeriod = _filterByRange(
-        entry.value,
-        fromCurrent,
-        toCurrent,
-      );
-      final lastPeriod = _filterByRange(
-        entry.value,
-        fromPrevious,
-        toPrevious,
-      );
+      final thisPeriod = _filterByRange(entry.value, fromCurrent, toCurrent);
+      final lastPeriod = _filterByRange(entry.value, fromPrevious, toPrevious);
       out[entry.key] = _buildForecast(
         period: period,
         current: _totalRevenue(thisPeriod),
@@ -491,19 +506,17 @@ class SalesForecastEngine {
     final changePct = previous > 0
         ? (current - previous) / previous
         : current > 0
-            ? 1.0
-            : 0.0;
+        ? 1.0
+        : 0.0;
 
     final trend = changePct > 0.05
         ? ForecastTrend.up
         : changePct < -0.05
-            ? ForecastTrend.down
-            : ForecastTrend.stable;
+        ? ForecastTrend.down
+        : ForecastTrend.stable;
 
     // التوقع: الفترة الحالية × (1 + نسبة التغير).
-    final predicted = current > 0
-        ? current * (1 + changePct)
-        : previous;
+    final predicted = current > 0 ? current * (1 + changePct) : previous;
     final predictedCount = currentCount > 0
         ? (currentCount * (1 + changePct)).round()
         : 0;
@@ -517,7 +530,8 @@ class SalesForecastEngine {
       confidence: confidence,
       trend: trend,
       trendPercentage: (changePct * 100).round() / 100,
-      basis: 'بناءً على مقارنة الفترة الحالية بالسابقة '
+      basis:
+          'بناءً على مقارنة الفترة الحالية بالسابقة '
           '($currentCount فاتورة).',
       currency: currency,
     );
@@ -538,7 +552,6 @@ class SalesForecastEngine {
     return docs.fold(0.0, (s, d) => s + d.grandTotal);
   }
 }
-
 
 // =========================================================================
 // 5. تحليل RFM للعملاء
@@ -661,7 +674,10 @@ class RFMAnalysisEngine {
     }
 
     // ترتيب: الأبطال أولاً.
-    results.sort((a, b) => _segmentPriority(a.segment).compareTo(_segmentPriority(b.segment)));
+    results.sort(
+      (a, b) =>
+          _segmentPriority(a.segment).compareTo(_segmentPriority(b.segment)),
+    );
     return results;
   }
 
@@ -685,7 +701,9 @@ class RFMAnalysisEngine {
     if (stats.isEmpty) return;
 
     // حساب الإحصائيات للتقسيم.
-    final recencies = stats.values.map((s) => at.difference(s.lastDate).inDays).toList()..sort();
+    final recencies =
+        stats.values.map((s) => at.difference(s.lastDate).inDays).toList()
+          ..sort();
     final frequencies = stats.values.map((s) => s.count).toList()..sort();
     final monetaries = stats.values.map((s) => s.total).toList()..sort();
 
@@ -701,23 +719,29 @@ class RFMAnalysisEngine {
 
       final segment = _classify(rScore, fScore, mScore);
 
-      sink.add(CustomerRFM(
-        customerName: s.name,
-        recency: recency,
-        frequency: frequency,
-        monetary: (monetary * 100).round() / 100,
-        rScore: rScore,
-        fScore: fScore,
-        mScore: mScore,
-        segment: segment,
-        recommendation: segment.recommendation,
-        currency: currency,
-      ));
+      sink.add(
+        CustomerRFM(
+          customerName: s.name,
+          recency: recency,
+          frequency: frequency,
+          monetary: (monetary * 100).round() / 100,
+          rScore: rScore,
+          fScore: fScore,
+          mScore: mScore,
+          segment: segment,
+          recommendation: segment.recommendation,
+          currency: currency,
+        ),
+      );
     }
   }
 
   /// يحسب درجة 1-5 بناءً على الموضع في القائمة المرتبة (int).
-  static int _scoreInt(int value, List<int> sorted, {required bool lowerIsBetter}) {
+  static int _scoreInt(
+    int value,
+    List<int> sorted, {
+    required bool lowerIsBetter,
+  }) {
     if (sorted.isEmpty) return 3;
     final n = sorted.length;
     var pos = 0;
@@ -732,7 +756,11 @@ class RFMAnalysisEngine {
   }
 
   /// يحسب درجة 1-5 بناءً على الموضع في القائمة المرتبة (double).
-  static int _scoreDouble(double value, List<double> sorted, {required bool lowerIsBetter}) {
+  static int _scoreDouble(
+    double value,
+    List<double> sorted, {
+    required bool lowerIsBetter,
+  }) {
     if (sorted.isEmpty) return 3;
     final n = sorted.length;
     var pos = 0;

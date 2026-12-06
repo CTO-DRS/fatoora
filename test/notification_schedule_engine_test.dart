@@ -34,7 +34,9 @@ void main() {
     test('مستحق إن مرّت 7 أيام منذ آخر عرض', () {
       final inputs = ReminderInputs(
         now: now,
-        lastWeeklySummaryIso: now.subtract(const Duration(days: 8)).toIso8601String(),
+        lastWeeklySummaryIso: now
+            .subtract(const Duration(days: 8))
+            .toIso8601String(),
       );
       expect(NotificationScheduleEngine.isWeeklySummaryDue(inputs), isTrue);
     });
@@ -42,7 +44,9 @@ void main() {
     test('غير مستحق إن لم يمرّ أسبوع', () {
       final inputs = ReminderInputs(
         now: now,
-        lastWeeklySummaryIso: now.subtract(const Duration(days: 3)).toIso8601String(),
+        lastWeeklySummaryIso: now
+            .subtract(const Duration(days: 3))
+            .toIso8601String(),
       );
       expect(NotificationScheduleEngine.isWeeklySummaryDue(inputs), isFalse);
     });
@@ -73,7 +77,9 @@ void main() {
     });
 
     test('معطّل لا يُذكّر أبداً', () {
-      const inputs = ReminderInputs(backupFrequency: AutoBackupFrequency.disabled);
+      const inputs = ReminderInputs(
+        backupFrequency: AutoBackupFrequency.disabled,
+      );
       expect(NotificationScheduleEngine.isBackupDue(inputs), isFalse);
     });
   });
@@ -143,7 +149,9 @@ void main() {
       );
       final inputs = ReminderInputs(
         now: now,
-        lastWeeklySummaryIso: now.subtract(const Duration(days: 10)).toIso8601String(),
+        lastWeeklySummaryIso: now
+            .subtract(const Duration(days: 10))
+            .toIso8601String(),
         lastBackupIso: now.subtract(const Duration(days: 10)).toIso8601String(),
         backupFrequency: AutoBackupFrequency.weekly,
         overdueInvoices: [inv],

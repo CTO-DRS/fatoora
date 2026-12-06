@@ -28,36 +28,41 @@ void main() {
     DbHelper.activeStoreId = 'default';
   });
 
-  test('guardSaveInvoice يرفع عدّاد الكتابة ويمنع تبديل المتجر أثناء الحفظ',
-      () async {
-    expect(DbHelper.isWriteInProgress, isFalse);
-    final db = _SpyDb();
-    final doc = InvoiceDoc(
-      docNumber: 'POS-1',
-      dateIso: DateTime.now().toIso8601String(),
-      items: [
-        InvoiceItem(
-          id: InvoiceItem.newId(),
-          type: 'صنف بيع',
-          quantity: 2,
-          unitPrice: 25,
-        ),
-      ],
-    );
+  test(
+    'guardSaveInvoice يرفع عدّاد الكتابة ويمنع تبديل المتجر أثناء الحفظ',
+    () async {
+      expect(DbHelper.isWriteInProgress, isFalse);
+      final db = _SpyDb();
+      final doc = InvoiceDoc(
+        docNumber: 'POS-1',
+        dateIso: DateTime.now().toIso8601String(),
+        items: [
+          InvoiceItem(
+            id: InvoiceItem.newId(),
+            type: 'صنف بيع',
+            quantity: 2,
+            unitPrice: 25,
+          ),
+        ],
+      );
 
-    final future = guardSaveInvoice(doc, db: db);
-    await Future<void>.delayed(const Duration(milliseconds: 30));
+      final future = guardSaveInvoice(doc, db: db);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
 
-    expect(db.saveInvoiceCalled, isTrue);
-    expect(DbHelper.isWriteInProgress, isTrue,
-        reason: 'العدّاد مرفوع أثناء حفظ فاتورة نقطة البيع');
-    expect(() => db.switchStore('branch_b'), throwsA(isA<StateError>()));
+      expect(db.saveInvoiceCalled, isTrue);
+      expect(
+        DbHelper.isWriteInProgress,
+        isTrue,
+        reason: 'العدّاد مرفوع أثناء حفظ فاتورة نقطة البيع',
+      );
+      expect(() => db.switchStore('branch_b'), throwsA(isA<StateError>()));
 
-    db.gate.complete(7);
-    final id = await future;
-    expect(id, 7);
-    expect(DbHelper.isWriteInProgress, isFalse);
-  });
+      db.gate.complete(7);
+      final id = await future;
+      expect(id, 7);
+      expect(DbHelper.isWriteInProgress, isFalse);
+    },
+  );
 
   test('guardSaveInvoice يُنقص العدّاد حتى عند فشل saveInvoice', () async {
     final db = _SpyDb();

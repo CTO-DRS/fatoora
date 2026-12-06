@@ -41,19 +41,23 @@ class PaymentQrPdfService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 if (orgName.isNotEmpty)
-                  pw.Text(orgName,
-                      style: pw.TextStyle(
-                          font: bold, fontSize: 18, color: teal)),
+                  pw.Text(
+                    orgName,
+                    style: pw.TextStyle(font: bold, fontSize: 18, color: teal),
+                  ),
                 if (org?.phone.trim().isNotEmpty ?? false)
                   pw.Padding(
                     padding: const pw.EdgeInsets.only(top: 2),
-                    child: pw.Text('هاتف: ${org!.phone.trim()}',
-                        style: pw.TextStyle(font: regular, fontSize: 11)),
+                    child: pw.Text(
+                      'هاتف: ${org!.phone.trim()}',
+                      style: pw.TextStyle(font: regular, fontSize: 11),
+                    ),
                   ),
                 pw.SizedBox(height: 14),
-                pw.Text('رمز دفع الفاتورة',
-                    style: pw.TextStyle(
-                        font: bold, fontSize: 16, color: accent)),
+                pw.Text(
+                  'رمز دفع الفاتورة',
+                  style: pw.TextStyle(font: bold, fontSize: 16, color: accent),
+                ),
                 pw.SizedBox(height: 12),
                 pw.Center(
                   child: pw.BarcodeWidget(
@@ -69,13 +73,23 @@ class PaymentQrPdfService {
                 _detailRow(regular, 'التاريخ', fmtDate(doc.dateIso)),
                 if (doc.clientName.trim().isNotEmpty)
                   _detailRow(regular, 'العميل', doc.clientName.trim()),
-                _detailRow(regular, 'المبلغ',
-                    '${fmtMoney(doc.grandTotal)} ${doc.currency}'.trimRight()),
+                _detailRow(
+                  regular,
+                  'المبلغ',
+                  '${fmtMoney(doc.grandTotal)} ${doc.currency}'.trimRight(),
+                ),
                 if (doc.remaining > 0)
-                  _detailRow(regular, 'المتبقي',
-                      '${fmtMoney(doc.remaining)} ${doc.currency}'.trimRight()),
+                  _detailRow(
+                    regular,
+                    'المتبقي',
+                    '${fmtMoney(doc.remaining)} ${doc.currency}'.trimRight(),
+                  ),
                 if (doc.dueDateIso != null && doc.dueDateIso!.isNotEmpty)
-                  _detailRow(regular, 'تاريخ الاستحقاق', fmtDate(doc.dueDateIso!)),
+                  _detailRow(
+                    regular,
+                    'تاريخ الاستحقاق',
+                    fmtDate(doc.dueDateIso!),
+                  ),
                 pw.SizedBox(height: 18),
                 pw.Container(
                   padding: const pw.EdgeInsets.all(10),
@@ -86,11 +100,18 @@ class PaymentQrPdfService {
                   child: pw.Text(
                     'امسح الرمز لإتمام السداد',
                     style: pw.TextStyle(
-                        font: bold, fontSize: 13, color: PdfColors.white),
+                      font: bold,
+                      fontSize: 13,
+                      color: PdfColors.white,
+                    ),
                   ),
                 ),
                 pw.SizedBox(height: 28),
-                pdfSignature(font: regular, fontSize: 9, color: PdfColors.grey700),
+                pdfSignature(
+                  font: regular,
+                  fontSize: 9,
+                  color: PdfColors.grey700,
+                ),
               ],
             ),
           );
@@ -107,13 +128,17 @@ class PaymentQrPdfService {
         children: [
           pw.Expanded(
             flex: 2,
-            child: pw.Text('$label:',
-                style: pw.TextStyle(font: font, fontSize: 12)),
+            child: pw.Text(
+              '$label:',
+              style: pw.TextStyle(font: font, fontSize: 12),
+            ),
           ),
           pw.Expanded(
             flex: 3,
-            child: pw.Text(value,
-                style: pw.TextStyle(font: font, fontSize: 12)),
+            child: pw.Text(
+              value,
+              style: pw.TextStyle(font: font, fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -121,6 +146,5 @@ class PaymentQrPdfService {
   }
 
   /// اسم ملف مقترح لرمز الدفع.
-  static String fileName(InvoiceDoc doc) =>
-      'رمز دفع ${doc.docNumber}.pdf';
+  static String fileName(InvoiceDoc doc) => 'رمز دفع ${doc.docNumber}.pdf';
 }

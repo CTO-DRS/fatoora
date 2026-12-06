@@ -91,7 +91,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   // ---------- تقرير فترة مخصص (بند 14) ----------
   DateTime _customFrom = DateTime(DateTime.now().year, DateTime.now().month, 1);
-  DateTime _customTo = DateTime(DateTime.now().year, DateTime.now().month + 1, 1);
+  DateTime _customTo = DateTime(
+    DateTime.now().year,
+    DateTime.now().month + 1,
+    1,
+  );
   bool _exportingCustom = false;
 
   // ---------- ميزان المراجعة (جديد 2.1.1) ----------
@@ -121,7 +125,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   /// معالج اختصارات لوحة المفاتيح لشاشة التقارير (بند 14).
   bool _handleShortcut(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
-    final ctrl = HardwareKeyboard.instance.isControlPressed ||
+    final ctrl =
+        HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final intent = GeneralShortcutsEngine.resolve(
@@ -131,8 +136,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
     if (intent == null) return false;
     // تحقق أن القصد متاح لشاشة التقارير.
-    final available = GeneralShortcutsEngine.bindingsFor(ShortcutScreen.reports);
-    final isAvailable = available.any((b) => b.intent == intent) ||
+    final available = GeneralShortcutsEngine.bindingsFor(
+      ShortcutScreen.reports,
+    );
+    final isAvailable =
+        available.any((b) => b.intent == intent) ||
         intent == GeneralShortcutIntent.back;
     if (!isAvailable) return false;
     WidgetsBinding.instance.addPostFrameCallback((_) => _runShortcut(intent));
@@ -231,9 +239,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: const Text('التقارير المحاسبية'),
           backgroundColor: scheme.surface,
           foregroundColor: scheme.onSurface,
-          actions: [
-            buildShortcutsHelpButton(context, ShortcutScreen.reports),
-          ],
+          actions: [buildShortcutsHelpButton(context, ShortcutScreen.reports)],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -246,8 +252,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const SizedBox(height: 10),
             SoftCard(
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                    builder: (_) => const AdvancedBIScreen()),
+                MaterialPageRoute(builder: (_) => const AdvancedBIScreen()),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -259,8 +264,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         color: const Color(0xFF12B886).withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.auto_awesome_rounded,
-                          color: Color(0xFF0F766E)),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -270,14 +277,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           const Text(
                             'توصيات استباقية + ربحية + توقعات + تسعير ديناميكي + RFM',
                             style: TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 14),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
                           ),
                           Text(
                             'تنبيهات ذكية، ربحية الأصناف، توقعات المبيعات، '
                             'تسعير حسب الطلب والموسم، تحليل سلوك العملاء.',
                             style: TextStyle(
-                                fontSize: 11.5,
-                                color: scheme.onSurfaceVariant),
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -297,7 +307,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             SoftCard(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                    builder: (_) => const BusinessIntelligenceScreen()),
+                  builder: (_) => const BusinessIntelligenceScreen(),
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -309,8 +320,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         color: const Color(0xFF12B886).withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.psychology_rounded,
-                          color: Color(0xFF0F766E)),
+                      child: const Icon(
+                        Icons.psychology_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -320,14 +333,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           const Text(
                             'تسعير ذكي + تنبؤ + شذوذ + توصيات',
                             style: TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 15),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
                           ),
                           Text(
                             'خوارزميات ذكاء تجاري: اقتراح أسعار، تنبؤ إعادة طلب، '
                             'كشف شذوذ، توصية عملاء، أنماط موسمية.',
                             style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant),
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -370,13 +386,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         children: [
                           const Text(
                             'ساعات وأيام الذروة',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'متى تبيع أكثر؟ تحليل ساعات اليوم وأيام الأسبوع '
                             'مع نصائح لجدولة الموظفين والعروض.',
-                            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -440,8 +462,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: statusColor(PaymentStatus.unpaid)
-                                  .withValues(alpha: 0.08),
+                              color: statusColor(
+                                PaymentStatus.unpaid,
+                              ).withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -661,7 +684,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const SizedBox(height: 20),
 
             // ---------- لوحة الأرباح ----------
-            SectionHeader(title: 'لوحة الأرباح', icon: Icons.trending_up_rounded),
+            SectionHeader(
+              title: 'لوحة الأرباح',
+              icon: Icons.trending_up_rounded,
+            ),
             const SizedBox(height: 10),
             _profitDashboardCard(context, profitDashboard),
             const SizedBox(height: 8),
@@ -673,9 +699,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             const SizedBox(height: 10),
             SoftCard(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LoyaltyScreen()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const LoyaltyScreen())),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -698,12 +724,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         children: [
                           const Text(
                             'برامج الولاء والكوبونات والتقسيط',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'نقاط العملاء وكوبونات الخصم وجداول التقسيط.',
-                            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),

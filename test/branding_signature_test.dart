@@ -32,7 +32,10 @@ void main() {
     expect(band, contains('kCardSignatureLine1'));
     expect(band, contains('kCardSignatureLine2'));
     expect(band, contains('assets/branding/seal.png'));
-    expect(r('lib/commerce/product_card_composer.dart'), contains('BrandBand.wrap'));
+    expect(
+      r('lib/commerce/product_card_composer.dart'),
+      contains('BrandBand.wrap'),
+    );
     for (final f in [
       'lib/commerce/poster_card_composer.dart',
       'lib/commerce/product_card_composer.dart',

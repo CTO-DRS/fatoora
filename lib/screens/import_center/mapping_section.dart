@@ -169,10 +169,7 @@ extension _ImportCenterMappingSection on _ImportCenterScreenState {
             Text(
               'إن كنت ترحّل من نظام محاسبي معروف، اختر قالباً ليُعين '
               'الأعمدة تلقائياً بدل التخمين.',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 10),
             Wrap(

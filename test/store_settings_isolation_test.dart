@@ -28,10 +28,7 @@ void main() {
         SettingsProvider.testReadString(prefs, 'orgVatNumber'),
         '300000000000003',
       );
-      expect(
-        SettingsProvider.testReadString(prefs, 'defaultCurrency'),
-        'SAR',
-      );
+      expect(SettingsProvider.testReadString(prefs, 'defaultCurrency'), 'SAR');
     });
 
     test('متجر إضافي لا يرى مفاتيح المتجر الافتراضي القديمة', () async {
@@ -119,10 +116,7 @@ void main() {
     });
     test('متجر إضافي = fatoora_<id>.db', () {
       DbHelper.activeStoreId = 'branch_jeddah';
-      expect(
-        DbHelper.activeStoreDatabaseName,
-        'fatoora_branch_jeddah.db',
-      );
+      expect(DbHelper.activeStoreDatabaseName, 'fatoora_branch_jeddah.db');
       DbHelper.activeStoreId = 'default';
     });
   });

@@ -122,10 +122,10 @@ class PerformanceAnalyzer {
         final priority = p.isFrequent
             ? IndexPriority.critical
             : p.frequency >= 3
-                ? IndexPriority.high
-                : p.frequency >= 2
-                    ? IndexPriority.medium
-                    : IndexPriority.low;
+            ? IndexPriority.high
+            : p.frequency >= 2
+            ? IndexPriority.medium
+            : IndexPriority.low;
 
         // SQL الفهرس المقترح.
         final indexName = 'idx_${p.table}_${p.whereColumns.join("_")}';
@@ -137,15 +137,19 @@ class PerformanceAnalyzer {
         ];
         final allColsSql = allCols.join(', ');
 
-        recommendations.add(IndexRecommendation(
-          table: p.table,
-          columns: allCols,
-          reason: 'استعلام بتكرار ${p.frequency}/5 على $colsSql'
-              '${p.orderByColumns.isNotEmpty ? ' بترتيب ${p.orderByColumns.join(", ")}' : ''}'
-              ' بلا فهرس مغطٍّ.',
-          priority: priority,
-          sql: 'CREATE INDEX IF NOT EXISTS $indexName ON ${p.table} ($allColsSql);',
-        ));
+        recommendations.add(
+          IndexRecommendation(
+            table: p.table,
+            columns: allCols,
+            reason:
+                'استعلام بتكرار ${p.frequency}/5 على $colsSql'
+                '${p.orderByColumns.isNotEmpty ? ' بترتيب ${p.orderByColumns.join(", ")}' : ''}'
+                ' بلا فهرس مغطٍّ.',
+            priority: priority,
+            sql:
+                'CREATE INDEX IF NOT EXISTS $indexName ON ${p.table} ($allColsSql);',
+          ),
+        );
       }
     }
 
@@ -190,8 +194,7 @@ class PerformanceAnalyzer {
         hasIndex: indexCount > 0,
         indexCount: indexCount,
       );
-    }).toList()
-      ..sort((a, b) => b.estimatedRows.compareTo(a.estimatedRows));
+    }).toList()..sort((a, b) => b.estimatedRows.compareTo(a.estimatedRows));
   }
 
   /// يبني تقرير أداء عربي من التوصيات والإحصائيات.
@@ -210,9 +213,11 @@ class PerformanceAnalyzer {
       final sizeLabel = s.isHuge
           ? 'ضخم'
           : s.isLarge
-              ? 'كبير'
-              : 'صغير';
-      b.writeln('  - ${s.name}: ${s.estimatedRows} صف ($sizeLabel)، ${s.indexCount} فهرس.');
+          ? 'كبير'
+          : 'صغير';
+      b.writeln(
+        '  - ${s.name}: ${s.estimatedRows} صف ($sizeLabel)، ${s.indexCount} فهرس.',
+      );
     }
     b.writeln();
 
@@ -223,7 +228,9 @@ class PerformanceAnalyzer {
       b.writeln('التوصيات (${recommendations.length}):');
       for (var i = 0; i < recommendations.length; i++) {
         final r = recommendations[i];
-        b.writeln('  ${i + 1}. [${r.priority.label}] ${r.table}.${r.columns.join(", ")}');
+        b.writeln(
+          '  ${i + 1}. [${r.priority.label}] ${r.table}.${r.columns.join(", ")}',
+        );
         b.writeln('     السبب: ${r.reason}');
         b.writeln('     SQL: ${r.sql}');
       }
@@ -236,10 +243,7 @@ class PerformanceAnalyzer {
   ///
   /// [rows] عدد الصفوف. [hasIndex] هل يوجد فهرس؟
   /// يعود تقدير بالميلي ثانية.
-  static double estimateQueryTime({
-    required int rows,
-    required bool hasIndex,
-  }) {
+  static double estimateQueryTime({required int rows, required bool hasIndex}) {
     if (rows == 0) return 0.1;
     if (hasIndex) {
       // O(log N) — سريع جداً. لـ 1 صف = 0.02ms (بحث مباشر).

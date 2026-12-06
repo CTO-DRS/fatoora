@@ -30,9 +30,9 @@ import '../widgets/ui_kit.dart';
 Future<HealthReport> buildDataHealthReport(List<InvoiceDoc> docs) async {
   final expenses = await DbHelper.instance.getExpenses();
   final customers = await DbHelper.instance.getCustomers();
-  final duplicateNames = DedupEngine.duplicateCustomers(customers)
-      .map((p) => p.secondary.name)
-      .toList();
+  final duplicateNames = DedupEngine.duplicateCustomers(
+    customers,
+  ).map((p) => p.secondary.name).toList();
   final ledger = await DbHelper.instance.getJournal(limit: 100000);
   final report = DataHealthEngine.check(
     docs: docs,
@@ -95,9 +95,9 @@ class _DataHealthCardState extends State<DataHealthCard> {
   }
 
   Future<void> _openDetails() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const DataHealthScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const DataHealthScreen()));
     if (mounted) _reload();
   }
 
@@ -108,20 +108,20 @@ class _DataHealthCardState extends State<DataHealthCard> {
       child: FutureBuilder<HealthReport>(
         future: _future,
         builder: (context, snap) {
-          final report = snap.connectionState == ConnectionState.done &&
-                  !snap.hasError
+          final report =
+              snap.connectionState == ConnectionState.done && !snap.hasError
               ? snap.data
               : null;
           final errors = report?.errors ?? 0;
           final warnings = report?.warnings ?? 0;
           final subtitle = report == null
               ? (snap.hasError
-                  ? 'تعذر إكمال الفحص — اضغط للتفاصيل'
-                  : 'جارٍ فحص البيانات...')
+                    ? 'تعذر إكمال الفحص — اضغط للتفاصيل'
+                    : 'جارٍ فحص البيانات...')
               : report.issues.isEmpty
-                  ? 'لا مشاكل — كل شيء سليم'
-                  : '$errors خطأ • $warnings تحذير • '
-                      'فُحص ${report.checkedDocs} مستنداً';
+              ? 'لا مشاكل — كل شيء سليم'
+              : '$errors خطأ • $warnings تحذير • '
+                    'فُحص ${report.checkedDocs} مستنداً';
           return Row(
             children: [
               SizedBox(
@@ -129,20 +129,20 @@ class _DataHealthCardState extends State<DataHealthCard> {
                 height: 64,
                 child: report == null
                     ? (snap.hasError
-                        ? const Icon(
-                            Icons.broken_image_outlined,
-                            size: 28,
-                            color: Color(0xFFD97706),
-                          )
-                        : const Center(
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
+                          ? const Icon(
+                              Icons.broken_image_outlined,
+                              size: 28,
+                              color: Color(0xFFD97706),
+                            )
+                          : const Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                ),
                               ),
-                            ),
-                          ))
+                            ))
                     : HealthRingChart(
                         score: report.score,
                         size: 64,
@@ -157,21 +157,20 @@ class _DataHealthCardState extends State<DataHealthCard> {
                   children: [
                     Text(
                       'صحة البيانات',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: report != null && report.issues.isNotEmpty
-                                ? (report.errors > 0
-                                    ? _levelColor(HealthLevel.error)
-                                    : _levelColor(HealthLevel.warning))
-                                : null,
-                          ),
+                        color: report != null && report.issues.isNotEmpty
+                            ? (report.errors > 0
+                                  ? _levelColor(HealthLevel.error)
+                                  : _levelColor(HealthLevel.warning))
+                            : null,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -270,9 +269,7 @@ class _DataHealthScreenState extends State<DataHealthScreen> {
                       const SizedBox(height: 10),
                       Text(
                         'كل شيء سليم',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
+                        style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
@@ -355,10 +352,9 @@ class _DataHealthScreenState extends State<DataHealthScreen> {
               children: [
                 Text(
                   'حالة البيانات: ${_scoreLabel(report.score)}',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -367,10 +363,9 @@ class _DataHealthScreenState extends State<DataHealthScreen> {
                 ),
                 Text(
                   '${report.errors} خطأ • ${report.warnings} تحذير',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),

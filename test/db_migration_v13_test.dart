@@ -148,27 +148,19 @@ void main() {
         zatcaStamp: 'stamp-b64',
         zatcaXml: '<Invoice/>',
         zatcaStampedAt: '2026-11-30T08:31:00.000Z',
-        items: [
-          InvoiceItem(
-            id: 'i1',
-            type: 'صنف',
-            quantity: 1,
-            unitPrice: 10,
-          ),
-        ],
+        items: [InvoiceItem(id: 'i1', type: 'صنف', quantity: 1, unitPrice: 10)],
       );
       final map = doc.toMap(nowIso: _now);
       final id = await db.insert('invoices', map);
-      final rows = await db.query(
-        'invoices',
-        where: 'id = ?',
-        whereArgs: [id],
-      );
+      final rows = await db.query('invoices', where: 'id = ?', whereArgs: [id]);
       final restored = InvoiceDoc.fromMap(rows.first, const []);
       expect(restored.isZatcaStamped, isTrue);
       expect(restored.zatcaUuid, '11111111-2222-3333-4444-555555555555');
       expect(restored.zatcaQr, 'ARBase64QRPayload==');
-      expect(restored.zatcaHash, 'hRa6vTK5uM/Z7c4efaJoLT6/xocvqsh55fv17lI6ZTQ=');
+      expect(
+        restored.zatcaHash,
+        'hRa6vTK5uM/Z7c4efaJoLT6/xocvqsh55fv17lI6ZTQ=',
+      );
       expect(restored.isZatcaReported, isFalse);
     } finally {
       await db.close();

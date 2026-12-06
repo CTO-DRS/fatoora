@@ -288,35 +288,51 @@ class GeneralShortcutsEngine {
   static List<GeneralShortcutBinding> bindingsFor(ShortcutScreen screen) {
     switch (screen) {
       case ShortcutScreen.editor:
-        return bindings.where((b) =>
-            b.intent == GeneralShortcutIntent.save ||
-            b.intent == GeneralShortcutIntent.print ||
-            b.intent == GeneralShortcutIntent.newDoc ||
-            b.intent == GeneralShortcutIntent.delete ||
-            b.intent == GeneralShortcutIntent.addItem ||
-            b.intent == GeneralShortcutIntent.addCustomer ||
-            b.intent == GeneralShortcutIntent.back).toList();
+        return bindings
+            .where(
+              (b) =>
+                  b.intent == GeneralShortcutIntent.save ||
+                  b.intent == GeneralShortcutIntent.print ||
+                  b.intent == GeneralShortcutIntent.newDoc ||
+                  b.intent == GeneralShortcutIntent.delete ||
+                  b.intent == GeneralShortcutIntent.addItem ||
+                  b.intent == GeneralShortcutIntent.addCustomer ||
+                  b.intent == GeneralShortcutIntent.back,
+            )
+            .toList();
       case ShortcutScreen.reports:
-        return bindings.where((b) =>
-            b.intent == GeneralShortcutIntent.export ||
-            b.intent == GeneralShortcutIntent.search ||
-            b.intent == GeneralShortcutIntent.print ||
-            b.intent == GeneralShortcutIntent.back).toList();
+        return bindings
+            .where(
+              (b) =>
+                  b.intent == GeneralShortcutIntent.export ||
+                  b.intent == GeneralShortcutIntent.search ||
+                  b.intent == GeneralShortcutIntent.print ||
+                  b.intent == GeneralShortcutIntent.back,
+            )
+            .toList();
       case ShortcutScreen.settings:
-        return bindings.where((b) =>
-            b.intent == GeneralShortcutIntent.search ||
-            b.intent == GeneralShortcutIntent.toggleSection ||
-            b.intent == GeneralShortcutIntent.back).toList();
+        return bindings
+            .where(
+              (b) =>
+                  b.intent == GeneralShortcutIntent.search ||
+                  b.intent == GeneralShortcutIntent.toggleSection ||
+                  b.intent == GeneralShortcutIntent.back,
+            )
+            .toList();
       case ShortcutScreen.general:
-        return bindings.where((b) =>
-            b.intent == GeneralShortcutIntent.search ||
-            b.intent == GeneralShortcutIntent.openSettings ||
-            b.intent == GeneralShortcutIntent.back ||
-            b.intent == GeneralShortcutIntent.tab1 ||
-            b.intent == GeneralShortcutIntent.tab2 ||
-            b.intent == GeneralShortcutIntent.tab3 ||
-            b.intent == GeneralShortcutIntent.tab4 ||
-            b.intent == GeneralShortcutIntent.tab5).toList();
+        return bindings
+            .where(
+              (b) =>
+                  b.intent == GeneralShortcutIntent.search ||
+                  b.intent == GeneralShortcutIntent.openSettings ||
+                  b.intent == GeneralShortcutIntent.back ||
+                  b.intent == GeneralShortcutIntent.tab1 ||
+                  b.intent == GeneralShortcutIntent.tab2 ||
+                  b.intent == GeneralShortcutIntent.tab3 ||
+                  b.intent == GeneralShortcutIntent.tab4 ||
+                  b.intent == GeneralShortcutIntent.tab5,
+            )
+            .toList();
     }
   }
 

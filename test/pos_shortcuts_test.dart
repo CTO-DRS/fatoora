@@ -13,35 +13,59 @@ void main() {
     });
 
     test('F1 → clearSearch', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f1], PosShortcutIntent.clearSearch);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f1],
+        PosShortcutIntent.clearSearch,
+      );
     });
 
     test('F2 → scanBarcode', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f2], PosShortcutIntent.scanBarcode);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f2],
+        PosShortcutIntent.scanBarcode,
+      );
     });
 
     test('F3 → customItem', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f3], PosShortcutIntent.customItem);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f3],
+        PosShortcutIntent.customItem,
+      );
     });
 
     test('F4 → focusClient', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f4], PosShortcutIntent.focusClient);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f4],
+        PosShortcutIntent.focusClient,
+      );
     });
 
     test('F9 → checkoutCash', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f9], PosShortcutIntent.checkoutCash);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f9],
+        PosShortcutIntent.checkoutCash,
+      );
     });
 
     test('F10 → checkoutCard', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f10], PosShortcutIntent.checkoutCard);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f10],
+        PosShortcutIntent.checkoutCard,
+      );
     });
 
     test('F11 → checkoutCredit', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f11], PosShortcutIntent.checkoutCredit);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f11],
+        PosShortcutIntent.checkoutCredit,
+      );
     });
 
     test('F12 → clearCart', () {
-      expect(kPosShortcuts[LogicalKeyboardKey.f12], PosShortcutIntent.clearCart);
+      expect(
+        kPosShortcuts[LogicalKeyboardKey.f12],
+        PosShortcutIntent.clearCart,
+      );
     });
   });
 
@@ -115,7 +139,11 @@ void main() {
       for (final d in kShortcutDescriptions) {
         expect(d.keyLabel, isNotEmpty, reason: 'keyLabel فارغ: ${d.intent}');
         expect(d.label, isNotEmpty, reason: 'label فارغ: ${d.intent}');
-        expect(d.description, isNotEmpty, reason: 'description فارغ: ${d.intent}');
+        expect(
+          d.description,
+          isNotEmpty,
+          reason: 'description فارغ: ${d.intent}',
+        );
       }
     });
 
@@ -180,8 +208,10 @@ void main() {
 
   group('PosShortcutIntent — سلامة الـ enum', () {
     test('كل القيم فريدة', () {
-      expect(PosShortcutIntent.values.toSet().length,
-          PosShortcutIntent.values.length);
+      expect(
+        PosShortcutIntent.values.toSet().length,
+        PosShortcutIntent.values.length,
+      );
     });
 
     test('القيم المتوقعة موجودة', () {
@@ -189,9 +219,18 @@ void main() {
       expect(PosShortcutIntent.values, contains(PosShortcutIntent.scanBarcode));
       expect(PosShortcutIntent.values, contains(PosShortcutIntent.customItem));
       expect(PosShortcutIntent.values, contains(PosShortcutIntent.focusClient));
-      expect(PosShortcutIntent.values, contains(PosShortcutIntent.checkoutCash));
-      expect(PosShortcutIntent.values, contains(PosShortcutIntent.checkoutCard));
-      expect(PosShortcutIntent.values, contains(PosShortcutIntent.checkoutCredit));
+      expect(
+        PosShortcutIntent.values,
+        contains(PosShortcutIntent.checkoutCash),
+      );
+      expect(
+        PosShortcutIntent.values,
+        contains(PosShortcutIntent.checkoutCard),
+      );
+      expect(
+        PosShortcutIntent.values,
+        contains(PosShortcutIntent.checkoutCredit),
+      );
       expect(PosShortcutIntent.values, contains(PosShortcutIntent.clearCart));
     });
   });

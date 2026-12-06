@@ -143,10 +143,7 @@ void main() {
     expect(smart.noData, isFalse);
     expect(smart.sections.length, greaterThan(0));
     // قسم واحد على الأقل بأسطر فعلية — لا تقرير فارغاً مصمتاً.
-    expect(
-      smart.sections.any((s) => !s.isEmpty),
-      isTrue,
-    );
+    expect(smart.sections.any((s) => !s.isEmpty), isTrue);
     const org = OrgInfo(
       name: 'مؤسسة الريادة للتجارة',
       phone: '0501234567',
@@ -157,9 +154,7 @@ void main() {
     // ختم PDF صالح (%PDF- في البداية).
     final head = String.fromCharCodes(bytes.sublist(0, 5));
     expect(head, '%PDF-');
-    final out = File(
-      '${Directory.systemTemp.path}/fatoora_smart_report.pdf',
-    );
+    final out = File('${Directory.systemTemp.path}/fatoora_smart_report.pdf');
     await out.writeAsBytes(bytes, flush: true);
     // ignore: avoid_print
     print('smart report pdf written to: ${out.path}');

@@ -38,7 +38,11 @@ InvoiceDoc _invoice({
   );
 }
 
-CustomerStatement _statement(String client, {double billed = 100, double paid = 0}) {
+CustomerStatement _statement(
+  String client, {
+  double billed = 100,
+  double paid = 0,
+}) {
   final docs = [
     _invoice(
       number: 'FTR-0001',
@@ -71,7 +75,10 @@ void main() {
 
   group('CustomerStatementsPdfService — fileName', () {
     test('اسم الملف يحوي عدد العملاء والتاريخ', () {
-      final name = CustomerStatementsPdfService.fileName(5, DateTime(2026, 12, 3));
+      final name = CustomerStatementsPdfService.fileName(
+        5,
+        DateTime(2026, 12, 3),
+      );
       expect(name, contains('5'));
       expect(name, contains('2026-12-03'));
       expect(name, endsWith('.pdf'));
@@ -79,7 +86,10 @@ void main() {
     });
 
     test('عميل واحد', () {
-      final name = CustomerStatementsPdfService.fileName(1, DateTime(2026, 12, 3));
+      final name = CustomerStatementsPdfService.fileName(
+        1,
+        DateTime(2026, 12, 3),
+      );
       expect(name, contains('1'));
     });
   });
@@ -126,15 +136,11 @@ void main() {
     });
 
     test('مع بيانات المؤسسة', () async {
-      const org = OrgInfo(
-        name: 'مؤسسة الريادة',
-        phone: '0501234567',
-      );
+      const org = OrgInfo(name: 'مؤسسة الريادة', phone: '0501234567');
       final stmt = _statement('عميل', billed: 100);
-      final bytes = await CustomerStatementsPdfService.buildReport(
-        [stmt],
-        org: org,
-      );
+      final bytes = await CustomerStatementsPdfService.buildReport([
+        stmt,
+      ], org: org);
       expect(bytes.lengthInBytes, greaterThan(3000));
       final head = String.fromCharCodes(bytes.sublist(0, 5));
       expect(head, '%PDF-');
@@ -142,10 +148,9 @@ void main() {
 
     test('بلا بيانات المؤسسة', () async {
       final stmt = _statement('عميل', billed: 100);
-      final bytes = await CustomerStatementsPdfService.buildReport(
-        [stmt],
-        org: const OrgInfo(),
-      );
+      final bytes = await CustomerStatementsPdfService.buildReport([
+        stmt,
+      ], org: const OrgInfo());
       expect(bytes.lengthInBytes, greaterThan(2500));
       final head = String.fromCharCodes(bytes.sublist(0, 5));
       expect(head, '%PDF-');

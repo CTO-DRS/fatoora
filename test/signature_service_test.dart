@@ -74,10 +74,7 @@ void main() {
     });
 
     test('البايتات الفارغة تُرفض', () async {
-      expect(
-        () => SignatureService.savePng(Uint8List(0)),
-        throwsArgumentError,
-      );
+      expect(() => SignatureService.savePng(Uint8List(0)), throwsArgumentError);
     });
 
     test('الحجم الأكبر من الحد المعلن يُرفض', () async {

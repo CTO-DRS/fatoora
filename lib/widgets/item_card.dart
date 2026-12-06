@@ -153,14 +153,16 @@ class _ItemCardState extends State<ItemCard> {
           final list = q.isEmpty
               ? summaries
               : summaries
-                  .where(
-                    (s) =>
-                        s.name.toLowerCase().contains(q) ||
-                        s.code.toLowerCase().contains(q) ||
-                        (s.record?.category ?? '').toLowerCase().contains(q) ||
-                        (s.record?.barcode ?? '').toLowerCase().contains(q),
-                  )
-                  .toList();
+                    .where(
+                      (s) =>
+                          s.name.toLowerCase().contains(q) ||
+                          s.code.toLowerCase().contains(q) ||
+                          (s.record?.category ?? '').toLowerCase().contains(
+                            q,
+                          ) ||
+                          (s.record?.barcode ?? '').toLowerCase().contains(q),
+                    )
+                    .toList();
           return SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -169,8 +171,10 @@ class _ItemCardState extends State<ItemCard> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Row(
                     children: [
-                      const Icon(Icons.inventory_2_rounded,
-                          color: Color(0xFF0F766E)),
+                      const Icon(
+                        Icons.inventory_2_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
@@ -293,9 +297,9 @@ class _ItemCardState extends State<ItemCard> {
 
   /// يفتح ماسح الباركود، ثم يبحث في الكتالوج ويملأ السطر تلقائياً.
   Future<void> _scanBarcode() async {
-    final scanned = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
-    );
+    final scanned = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScanPage()));
     if (scanned == null || scanned.trim().isEmpty) return;
     if (!mounted) return;
     final provider = context.read<InvoicesProvider>();
@@ -308,7 +312,9 @@ class _ItemCardState extends State<ItemCard> {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('لم يُعثر على صنف بالباركود $scanned — أُدخل الكود فقط'),
+          content: Text(
+            'لم يُعثر على صنف بالباركود $scanned — أُدخل الكود فقط',
+          ),
         ),
       );
       return;

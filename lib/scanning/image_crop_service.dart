@@ -41,7 +41,11 @@ class CropRect {
 
 /// نتيجة القص: بايتات الصورة المقصوصة ودقتها.
 class CropResult {
-  const CropResult({required this.bytes, required this.width, required this.height});
+  const CropResult({
+    required this.bytes,
+    required this.width,
+    required this.height,
+  });
 
   final Uint8List bytes;
   final int width;
@@ -61,7 +65,11 @@ CropResult? cropBytes(Uint8List src, CropRect rect) {
   if (pw < 1 || ph < 1) return null;
   final cropped = img.copyCrop(decoded, x: px, y: py, width: pw, height: ph);
   final out = img.encodePng(cropped);
-  return CropResult(bytes: Uint8List.fromList(out), width: cropped.width, height: cropped.height);
+  return CropResult(
+    bytes: Uint8List.fromList(out),
+    width: cropped.width,
+    height: cropped.height,
+  );
 }
 
 /// قص صورة من مسار وحفظ الناتج في ملف مؤقت وإرجاع مساره.

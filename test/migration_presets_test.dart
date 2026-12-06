@@ -155,19 +155,10 @@ void main() {
         expect(p.supports(ImportTarget.items), isTrue);
       }
       // دفترة منتجات والقالب العربي العام يدعمان items.
-      expect(
-        presets.any((p) => p.id == 'daftra_products'),
-        isTrue,
-      );
-      expect(
-        presets.any((p) => p.id == 'generic_arabic'),
-        isTrue,
-      );
+      expect(presets.any((p) => p.id == 'daftra_products'), isTrue);
+      expect(presets.any((p) => p.id == 'generic_arabic'), isTrue);
       // دفترة عملاء لا تدعم items.
-      expect(
-        presets.any((p) => p.id == 'daftra_customers'),
-        isFalse,
-      );
+      expect(presets.any((p) => p.id == 'daftra_customers'), isFalse);
     });
 
     test('customers يعيد قوالب العملاء فقط', () {
@@ -276,9 +267,21 @@ void main() {
       final preset = findPresetById('daftra_products')!;
       // الأعمدة الـ16 من قالب دفترة الرسمي.
       const headers = [
-        'Name', 'Description', 'Product Code', 'Barcode', 'Type',
-        'Retail Price', 'Buy Price', 'Minimum Price', 'Tax1', 'Tax2',
-        'Category', 'Brand', 'Warehouse', 'Supplier', 'Stock Level',
+        'Name',
+        'Description',
+        'Product Code',
+        'Barcode',
+        'Type',
+        'Retail Price',
+        'Buy Price',
+        'Minimum Price',
+        'Tax1',
+        'Tax2',
+        'Category',
+        'Brand',
+        'Warehouse',
+        'Supplier',
+        'Stock Level',
         'Track Stock',
       ];
       // existing: المحرك العام قد يطابق بعضها.
@@ -301,8 +304,15 @@ void main() {
     test('دورة كاملة: ملف دفترة عملاء', () {
       final preset = findPresetById('daftra_customers')!;
       const headers = [
-        'Business Name', 'First Name', 'Last Name', 'Email',
-        'Client Number', 'Telephone', 'Mobile', 'Address', 'City',
+        'Business Name',
+        'First Name',
+        'Last Name',
+        'Email',
+        'Client Number',
+        'Telephone',
+        'Mobile',
+        'Address',
+        'City',
         'VAT Number',
       ];
       final existing = [for (final h in headers) mapHeaderToField(h)];
@@ -331,29 +341,33 @@ void main() {
 
     test('كل قالب له sampleColumns غير فارغة', () {
       for (final p in kMigrationPresets) {
-        expect(p.sampleColumns, isNotEmpty,
-            reason: 'لا عينة أعمدة: ${p.id}');
+        expect(p.sampleColumns, isNotEmpty, reason: 'لا عينة أعمدة: ${p.id}');
       }
     });
 
     test('كل قالب له columnMappings غير فارغة', () {
       for (final p in kMigrationPresets) {
-        expect(p.columnMappings, isNotEmpty,
-            reason: 'لا تعيينات: ${p.id}');
+        expect(p.columnMappings, isNotEmpty, reason: 'لا تعيينات: ${p.id}');
       }
     });
 
     test('كل قالب يدعم auto على الأقل', () {
       for (final p in kMigrationPresets) {
-        expect(p.supports(ImportTarget.auto), isTrue,
-            reason: 'لا يدعم auto: ${p.id}');
+        expect(
+          p.supports(ImportTarget.auto),
+          isTrue,
+          reason: 'لا يدعم auto: ${p.id}',
+        );
       }
     });
 
     test('لا قالب يدعم invoice (الفاتورة لها مسار خاص)', () {
       for (final p in kMigrationPresets) {
-        expect(p.supports(ImportTarget.invoice), isFalse,
-            reason: 'يدعم invoice: ${p.id}');
+        expect(
+          p.supports(ImportTarget.invoice),
+          isFalse,
+          reason: 'يدعم invoice: ${p.id}',
+        );
       }
     });
   });

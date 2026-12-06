@@ -88,8 +88,7 @@ Uint8List encodeSignaturePng({int width = 90, int height = 40}) {
   for (var y = 0; y < height; y++) {
     raw.add([0]); // فلتر لا شيء.
     for (var x = 0; x < width; x++) {
-      final inStroke =
-          y >= midStart && y <= midEnd && x >= 8 && x < width - 8;
+      final inStroke = y >= midStart && y <= midEnd && x >= 8 && x < width - 8;
       if (inStroke) {
         raw.add([0x11, 0x18, 0x27, 0xFF]);
       } else {
@@ -177,11 +176,17 @@ void main() {
     expect(diff, lessThan(300), reason: 'بلا صورة الحجم يقارب الأساس');
   });
 
-  test('صورة تالفة (بعد الترويسة) لا تكسر التوليد — تعود بلا صورة',
-      () async {
+  test('صورة تالفة (بعد الترويسة) لا تكسر التوليد — تعود بلا صورة', () async {
     // ترويسة PNG سليمة مع بيانات تالفة بعد الترويسة.
     final corrupt = Uint8List.fromList([
-      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
       ...List<int>.filled(64, 0x00),
     ]);
     final temp = await Directory.systemTemp.createTemp('sig_bad_');

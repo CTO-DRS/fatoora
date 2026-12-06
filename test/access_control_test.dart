@@ -13,15 +13,33 @@ void main() {
     });
 
     test('المحاسب: مالي وتقارير وحسابات، ولا يدير المستخدمين أو الأمان', () {
-      expect(roleCan(UserRole.accountant, AppPermission.createDocuments), isTrue);
-      expect(roleCan(UserRole.accountant, AppPermission.recordExpenses), isTrue);
+      expect(
+        roleCan(UserRole.accountant, AppPermission.createDocuments),
+        isTrue,
+      );
+      expect(
+        roleCan(UserRole.accountant, AppPermission.recordExpenses),
+        isTrue,
+      );
       expect(roleCan(UserRole.accountant, AppPermission.viewReports), isTrue);
-      expect(roleCan(UserRole.accountant, AppPermission.manageAccounts), isTrue);
+      expect(
+        roleCan(UserRole.accountant, AppPermission.manageAccounts),
+        isTrue,
+      );
       expect(roleCan(UserRole.accountant, AppPermission.manageBackup), isTrue);
-      expect(roleCan(UserRole.accountant, AppPermission.deleteDocuments), isFalse);
+      expect(
+        roleCan(UserRole.accountant, AppPermission.deleteDocuments),
+        isFalse,
+      );
       expect(roleCan(UserRole.accountant, AppPermission.manageUsers), isFalse);
-      expect(roleCan(UserRole.accountant, AppPermission.manageSecurity), isFalse);
-      expect(roleCan(UserRole.accountant, AppPermission.manageSettings), isFalse);
+      expect(
+        roleCan(UserRole.accountant, AppPermission.manageSecurity),
+        isFalse,
+      );
+      expect(
+        roleCan(UserRole.accountant, AppPermission.manageSettings),
+        isFalse,
+      );
     });
 
     test('المبيعات: فواتير وتحصيل وعملاء، بلا تقارير أو مصروفات', () {
@@ -81,7 +99,12 @@ void main() {
       final b = UserProfile(name: 'سالم', role: UserRole.viewer);
       expect(validateUserProfile(a), '');
       expect(validateUserProfile(b, others: [a]), 'يوجد مستخدم آخر بنفس الاسم');
-      expect(validateUserProfile(const UserProfile(name: '  ', role: UserRole.viewer)), 'اسم المستخدم مطلوب');
+      expect(
+        validateUserProfile(
+          const UserProfile(name: '  ', role: UserRole.viewer),
+        ),
+        'اسم المستخدم مطلوب',
+      );
     });
   });
 
@@ -160,9 +183,7 @@ void main() {
         newPin: '4321',
       );
       expect(err, '');
-      final seller = session.users.firstWhere(
-        (u) => u.role == UserRole.sales,
-      );
+      final seller = session.users.firstWhere((u) => u.role == UserRole.sales);
       expect(seller.hasPin, isTrue);
 
       // بدون رمز: PIN_REQUIRED.
@@ -188,7 +209,11 @@ void main() {
       );
       final viewer = session.users.firstWhere((u) => u.role == UserRole.viewer);
 
-      final err = await session.setActive(viewer.id!, false, actor: session.current);
+      final err = await session.setActive(
+        viewer.id!,
+        false,
+        actor: session.current,
+      );
       expect(err, '');
       expect(await session.switchTo(viewer.id!), 'هذا المستخدم معطّل');
 

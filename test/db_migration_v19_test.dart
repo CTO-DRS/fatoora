@@ -58,116 +58,122 @@ void main() {
       '${await databaseFactory.getDatabasesPath()}/'
       '${name}_${DateTime.now().microsecondsSinceEpoch}.db';
 
-  test('migrateToV19 يضيف عمود customer_signature ويحفظ البيانات القديمة',
-      () async {
-    final path = await freshPath('v19_test');
-    final db = await openV18(path);
-    try {
-      await db.execute(_legacyInvoicesTable);
-      await db.insert('invoices', {
-        'doc_number': 'FTR-0001',
-        'doc_type': 'invoice',
-        'date_iso': '2026-11-01T09:00:00.000',
-        'client_name': 'عميل قديم',
-        'paid_amount': 115.0,
-        'vat_rate': 15,
-        'created_at': _now,
-        'updated_at': _now,
-      });
-
-      await db.transaction((txn) async {
-        await migrateToV19(txn, nowIso: _now);
-      });
-
-      final cols = await db.rawQuery('PRAGMA table_info(invoices)');
-      final names = cols.map((c) => c['name']).toSet();
-      expect(
-        names.contains('customer_signature'),
-        isTrue,
-        reason: 'عمود التوقيع يجب أن يُنشأ',
-      );
-      final rows = await db.query('invoices');
-      expect(rows.length, 1);
-      expect(rows.first['client_name'], 'عميل قديم');
-      expect(rows.first['doc_number'], 'FTR-0001');
-      expect(rows.first['customer_signature'], '');
-
-      // التشغيل المتكرر آمن (idempotent).
-      await db.transaction((txn) async {
-        await migrateToV19(txn, nowIso: _now);
-      });
-      final cols2 = await db.rawQuery('PRAGMA table_info(invoices)');
-      expect(
-        cols2.where((c) => c['name'] == 'customer_signature').length,
-        1,
-        reason: 'التشغيل المتكرر لا يضيف العمود مرتين',
-      );
-    } finally {
-      await db.close();
+  test(
+    'migrateToV19 يضيف عمود customer_signature ويحفظ البيانات القديمة',
+    () async {
+      final path = await freshPath('v19_test');
+      final db = await openV18(path);
       try {
-        await databaseFactory.deleteDatabase(path);
-      } catch (_) {}
-    }
-  });
+        await db.execute(_legacyInvoicesTable);
+        await db.insert('invoices', {
+          'doc_number': 'FTR-0001',
+          'doc_type': 'invoice',
+          'date_iso': '2026-11-01T09:00:00.000',
+          'client_name': 'عميل قديم',
+          'paid_amount': 115.0,
+          'vat_rate': 15,
+          'created_at': _now,
+          'updated_at': _now,
+        });
 
-  test('دورة كاملة: كتابة فاتورة بتوقيع وقراءتها عبر fromMap على v19',
-      () async {
-    final path = await freshPath('v19_round');
-    final db = await openV18(path);
-    try {
-      await db.execute(_legacyInvoicesTable);
-      await db.transaction((txn) async {
-        await migrateToV19(txn, nowIso: _now);
-      });
+        await db.transaction((txn) async {
+          await migrateToV19(txn, nowIso: _now);
+        });
 
-      final doc = InvoiceDoc(
-        docNumber: 'FTR-0042',
-        docType: DocType.invoice,
-        dateIso: '2026-12-01T10:00:00.000',
-        clientName: 'مؤسسة الاختبار',
-        currency: 'ر.س',
-        vatRate: 15,
-        customerSignature: 'sig_42.png',
-      );
-      await db.insert('invoices', doc.toMap(nowIso: _now));
-      final rows = await db.query(
-        'invoices',
-        where: 'doc_number = ?',
-        whereArgs: ['FTR-0042'],
-        limit: 1,
-      );
-      expect(rows, isNotEmpty);
-      final loaded = InvoiceDoc.fromMap(
-        Map<String, Object?>.from(rows.first),
-        [],
-      );
-      expect(loaded.customerSignature, 'sig_42.png');
-      expect(loaded.clientName, 'مؤسسة الاختبار');
+        final cols = await db.rawQuery('PRAGMA table_info(invoices)');
+        final names = cols.map((c) => c['name']).toSet();
+        expect(
+          names.contains('customer_signature'),
+          isTrue,
+          reason: 'عمود التوقيع يجب أن يُنشأ',
+        );
+        final rows = await db.query('invoices');
+        expect(rows.length, 1);
+        expect(rows.first['client_name'], 'عميل قديم');
+        expect(rows.first['doc_number'], 'FTR-0001');
+        expect(rows.first['customer_signature'], '');
 
-      await db.update(
-        'invoices',
-        {'customer_signature': 'sig_new.png'},
-        where: 'doc_number = ?',
-        whereArgs: ['FTR-0042'],
-      );
-      final rows2 = await db.query(
-        'invoices',
-        where: 'doc_number = ?',
-        whereArgs: ['FTR-0042'],
-        limit: 1,
-      );
-      expect(
-        InvoiceDoc.fromMap(Map<String, Object?>.from(rows2.first), [])
-            .customerSignature,
-        'sig_new.png',
-      );
-    } finally {
-      await db.close();
+        // التشغيل المتكرر آمن (idempotent).
+        await db.transaction((txn) async {
+          await migrateToV19(txn, nowIso: _now);
+        });
+        final cols2 = await db.rawQuery('PRAGMA table_info(invoices)');
+        expect(
+          cols2.where((c) => c['name'] == 'customer_signature').length,
+          1,
+          reason: 'التشغيل المتكرر لا يضيف العمود مرتين',
+        );
+      } finally {
+        await db.close();
+        try {
+          await databaseFactory.deleteDatabase(path);
+        } catch (_) {}
+      }
+    },
+  );
+
+  test(
+    'دورة كاملة: كتابة فاتورة بتوقيع وقراءتها عبر fromMap على v19',
+    () async {
+      final path = await freshPath('v19_round');
+      final db = await openV18(path);
       try {
-        await databaseFactory.deleteDatabase(path);
-      } catch (_) {}
-    }
-  });
+        await db.execute(_legacyInvoicesTable);
+        await db.transaction((txn) async {
+          await migrateToV19(txn, nowIso: _now);
+        });
+
+        final doc = InvoiceDoc(
+          docNumber: 'FTR-0042',
+          docType: DocType.invoice,
+          dateIso: '2026-12-01T10:00:00.000',
+          clientName: 'مؤسسة الاختبار',
+          currency: 'ر.س',
+          vatRate: 15,
+          customerSignature: 'sig_42.png',
+        );
+        await db.insert('invoices', doc.toMap(nowIso: _now));
+        final rows = await db.query(
+          'invoices',
+          where: 'doc_number = ?',
+          whereArgs: ['FTR-0042'],
+          limit: 1,
+        );
+        expect(rows, isNotEmpty);
+        final loaded = InvoiceDoc.fromMap(
+          Map<String, Object?>.from(rows.first),
+          [],
+        );
+        expect(loaded.customerSignature, 'sig_42.png');
+        expect(loaded.clientName, 'مؤسسة الاختبار');
+
+        await db.update(
+          'invoices',
+          {'customer_signature': 'sig_new.png'},
+          where: 'doc_number = ?',
+          whereArgs: ['FTR-0042'],
+        );
+        final rows2 = await db.query(
+          'invoices',
+          where: 'doc_number = ?',
+          whereArgs: ['FTR-0042'],
+          limit: 1,
+        );
+        expect(
+          InvoiceDoc.fromMap(
+            Map<String, Object?>.from(rows2.first),
+            [],
+          ).customerSignature,
+          'sig_new.png',
+        );
+      } finally {
+        await db.close();
+        try {
+          await databaseFactory.deleteDatabase(path);
+        } catch (_) {}
+      }
+    },
+  );
 
   test('إصدار قاعدة البيانات تقدم إلى 19 على الأقل', () {
     // kDbVersion يتقدم كل دفعة — الحد الأدنى هنا ثابت تاريخياً.

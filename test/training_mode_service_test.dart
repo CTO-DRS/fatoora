@@ -56,20 +56,23 @@ class _MemoryDbHelper extends DbHelper {
 
 void main() {
   group('seedDemoData — منطق البذر على قاعدة وهمية', () {
-    test('البذر الأول يضيف كل المجموعة (8 أصناف و5 عملاء و6 مستندات)', () async {
-      final db = _MemoryDbHelper();
-      final result = await seedDemoData(db: db);
-      expect(result.addedItems, 8);
-      expect(result.addedCustomers, 5);
-      expect(result.addedDocs, 6);
-      expect(result.addedAnything, isTrue);
-      expect(db.items.length, 8);
-      expect(db.customers.length, 5);
-      expect(db.docs.length, 6);
-      // كل كتابة مرت عبر guardWrite.
-      expect(db.guardWriteCalls, 19);
-      expect(result.summaryText, contains('أُضيف'));
-    });
+    test(
+      'البذر الأول يضيف كل المجموعة (8 أصناف و5 عملاء و6 مستندات)',
+      () async {
+        final db = _MemoryDbHelper();
+        final result = await seedDemoData(db: db);
+        expect(result.addedItems, 8);
+        expect(result.addedCustomers, 5);
+        expect(result.addedDocs, 6);
+        expect(result.addedAnything, isTrue);
+        expect(db.items.length, 8);
+        expect(db.customers.length, 5);
+        expect(db.docs.length, 6);
+        // كل كتابة مرت عبر guardWrite.
+        expect(db.guardWriteCalls, 19);
+        expect(result.summaryText, contains('أُضيف'));
+      },
+    );
 
     test('إعادة البذر على بيانات موجودة تتخطى كل شيء (idempotent)', () async {
       final db = _MemoryDbHelper();
@@ -89,12 +92,8 @@ void main() {
     test('سجلات المستخدم الحقيقية تبقى ولا تُزاح — التخطي بالمفتاح', () async {
       final db = _MemoryDbHelper();
       // متجر مستخدم فيه صنف يحمل مفتاح صنف تدريبي.
-      db.items.add(
-        CatalogItemRecord(key: 'D-001', name: 'أرز العميل الخاص'),
-      );
-      db.customers.add(
-        CustomerRecord(name: 'مؤسسة النخيل التجارية'),
-      );
+      db.items.add(CatalogItemRecord(key: 'D-001', name: 'أرز العميل الخاص'));
+      db.customers.add(CustomerRecord(name: 'مؤسسة النخيل التجارية'));
       db.docs.add(
         InvoiceDoc(docNumber: 'T-0001', dateIso: '2026-01-01T00:00:00.000'),
       );

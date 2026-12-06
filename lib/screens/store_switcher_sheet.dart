@@ -104,7 +104,9 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تعذر التبديل الآن — هناك عملية حفظ جارية. انتظر لحظة ثم أعد المحاولة.'),
+            content: Text(
+              'تعذر التبديل الآن — هناك عملية حفظ جارية. انتظر لحظة ثم أعد المحاولة.',
+            ),
             duration: Duration(seconds: 3),
           ),
         );
@@ -155,14 +157,18 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.storefront_rounded,
-                          color: Color(0xFF0F766E)),
+                      const Icon(
+                        Icons.storefront_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
                           'متجر جديد',
                           style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -222,8 +228,10 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
                   const SizedBox(height: 12),
                   const Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text('لون الهوية',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text(
+                      'لون الهوية',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   _ColorSwatchPicker(
@@ -236,8 +244,10 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
                   const SizedBox(height: 6),
                   const Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text('اللون الداكن',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text(
+                      'اللون الداكن',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   _ColorSwatchPicker(
@@ -338,14 +348,18 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.storefront_rounded,
-                        color: Color(0xFF0F766E)),
+                    const Icon(
+                      Icons.storefront_rounded,
+                      color: Color(0xFF0F766E),
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'المتاجر',
                         style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -445,8 +459,7 @@ class _StoreTile extends StatelessWidget {
         ),
       ),
       child: ListTile(
-        contentPadding:
-            const EdgeInsetsDirectional.only(start: 14, end: 8),
+        contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 8),
         leading: Container(
           width: 44,
           height: 44,
@@ -557,9 +570,7 @@ class _ColorSwatchPicker extends StatelessWidget {
                 color: Color(c),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: selected == c
-                      ? Colors.white
-                      : Colors.transparent,
+                  color: selected == c ? Colors.white : Colors.transparent,
                   width: 2,
                 ),
                 boxShadow: selected == c

@@ -36,9 +36,7 @@ class VoiceNoteService {
         orderBy: 'created_at DESC, id DESC',
         limit: kVoiceNotesPerRefLimit,
       );
-      return [
-        for (final r in rows) VoiceNoteRecord.fromMap(Map.of(r)),
-      ];
+      return [for (final r in rows) VoiceNoteRecord.fromMap(Map.of(r))];
     } catch (_) {
       return const [];
     }

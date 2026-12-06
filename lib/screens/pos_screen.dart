@@ -20,7 +20,12 @@ import 'pdf_preview_screen.dart';
 
 /// سطر في سلة الكاشير.
 class PosCartLine {
-  PosCartLine({required this.name, required this.price, this.code = '', this.unit = ''});
+  PosCartLine({
+    required this.name,
+    required this.price,
+    this.code = '',
+    this.unit = '',
+  });
   final String name;
   final String code;
   final String unit;
@@ -219,9 +224,7 @@ class _PosScreenState extends State<PosScreen> {
         _client.clear();
         _coupon.clear();
         _couponHint = '';
-        messenger.showSnackBar(
-          const SnackBar(content: Text('أُفرغت السلة')),
-        );
+        messenger.showSnackBar(const SnackBar(content: Text('أُفرغت السلة')));
       }
     });
   }
@@ -269,7 +272,10 @@ class _PosScreenState extends State<PosScreen> {
                 ),
                 title: Text(
                   d.label,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
                 ),
                 subtitle: Text(
                   d.description,
@@ -395,9 +401,9 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   Future<void> _scan() async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
-    );
+    final code = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScanPage()));
     if (code == null || !mounted) return;
     if (!_addByCode(code)) _toast('لا يوجد صنف بسعر لهذا الباركود: $code');
   }
@@ -422,8 +428,7 @@ class _PosScreenState extends State<PosScreen> {
             child: const Text('إلغاء'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, parseFlexible(c.text) ?? 0.0),
+            onPressed: () => Navigator.pop(ctx, parseFlexible(c.text) ?? 0.0),
             child: const Text('تطبيق'),
           ),
         ],
@@ -605,7 +610,9 @@ class _PosScreenState extends State<PosScreen> {
             Expanded(
               flex: 4,
               child: _cart.isEmpty
-                  ? const Center(child: Text('السلة فارغة — المس صنفاً لإضافته'))
+                  ? const Center(
+                      child: Text('السلة فارغة — المس صنفاً لإضافته'),
+                    )
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       children: [
@@ -613,7 +620,9 @@ class _PosScreenState extends State<PosScreen> {
                           ListTile(
                             dense: true,
                             title: Text(l.name),
-                            subtitle: Text('${fmtMoney(l.price)} × ${fmtQty(l.qty)}'),
+                            subtitle: Text(
+                              '${fmtMoney(l.price)} × ${fmtQty(l.qty)}',
+                            ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -655,7 +664,8 @@ class _PosScreenState extends State<PosScreen> {
                             focusNode: _clientFocus,
                             optionsBuilder: (v) {
                               final q = v.text.trim().toLowerCase();
-                              if (q.isEmpty) return const Iterable<String>.empty();
+                              if (q.isEmpty)
+                                return const Iterable<String>.empty();
                               return context
                                   .read<InvoicesProvider>()
                                   .clientSuggestions
@@ -738,7 +748,10 @@ class _PosScreenState extends State<PosScreen> {
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: 'كود الكوبون (اختياري)',
-                        prefixIcon: const Icon(Icons.local_offer_outlined, size: 18),
+                        prefixIcon: const Icon(
+                          Icons.local_offer_outlined,
+                          size: 18,
+                        ),
                         border: const OutlineInputBorder(),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,

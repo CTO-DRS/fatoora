@@ -154,8 +154,9 @@ class _SmartReportSheet extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _severityColor(report.worst)
-                            .withValues(alpha: 0.12),
+                        color: _severityColor(
+                          report.worst,
+                        ).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -276,9 +277,7 @@ class _SmartReportSheet extends StatelessWidget {
                       }
                     } catch (_) {
                       messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('تعذر توليد ملف التقرير'),
-                        ),
+                        const SnackBar(content: Text('تعذر توليد ملف التقرير')),
                       );
                     }
                   },

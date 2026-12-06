@@ -150,9 +150,7 @@ class WakeWordEngine {
     }
 
     final rawTokens = recognizedText.trim().split(RegExp(r'\s+'));
-    final normTokens = [
-      for (final raw in rawTokens) _tokenizeWord(raw),
-    ];
+    final normTokens = [for (final raw in rawTokens) _tokenizeWord(raw)];
     // كل كلمة خام قد تنتج أكثر من كلمة مطبَّعة (نادر: كلمة بترقيمين
     // مثلاً) — نطابق على المتتالية المسطحة مع حفظ حدودها الخام.
     final flat = <String>[];

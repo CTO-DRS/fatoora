@@ -74,7 +74,7 @@ class ZatcaClearanceInput {
 /// خدمة الخلص (Clearance) الدفعية.
 class ZatcaClearanceService {
   ZatcaClearanceService({ZatcaReportingClient? client})
-      : _client = client ?? ZatcaReportingClient();
+    : _client = client ?? ZatcaReportingClient();
 
   final ZatcaReportingClient _client;
 
@@ -116,40 +116,50 @@ class ZatcaClearanceService {
 
         if (result.accepted && result.status == 'CLEARED') {
           successCount++;
-          items.add(ZatcaClearanceItem(
-            docNumber: inv.docNumber,
-            success: true,
-            status: ZatcaInvoiceStatus.cleared,
-            qrCode: '', // QR الرسمي يُستخرج من استجابة البوابة.
-            warnings: result.warnings,
-          ));
+          items.add(
+            ZatcaClearanceItem(
+              docNumber: inv.docNumber,
+              success: true,
+              status: ZatcaInvoiceStatus.cleared,
+              qrCode: '', // QR الرسمي يُستخرج من استجابة البوابة.
+              warnings: result.warnings,
+            ),
+          );
         } else if (result.accepted) {
           // REPORTED لكن لم يُخلَّص — نعتبره فشل خلص.
           failureCount++;
-          items.add(ZatcaClearanceItem(
-            docNumber: inv.docNumber,
-            success: false,
-            status: ZatcaInvoiceStatus.reported,
-            warnings: result.warnings,
-            errors: ['الفاتورة مُبلّغ عنها لكن لم تُخلَّص — استخدم الإبلاغ بدلاً من الخلص'],
-          ));
+          items.add(
+            ZatcaClearanceItem(
+              docNumber: inv.docNumber,
+              success: false,
+              status: ZatcaInvoiceStatus.reported,
+              warnings: result.warnings,
+              errors: [
+                'الفاتورة مُبلّغ عنها لكن لم تُخلَّص — استخدم الإبلاغ بدلاً من الخلص',
+              ],
+            ),
+          );
         } else {
           failureCount++;
-          items.add(ZatcaClearanceItem(
-            docNumber: inv.docNumber,
-            success: false,
-            status: ZatcaInvoiceStatus.failed,
-            errors: result.errors,
-          ));
+          items.add(
+            ZatcaClearanceItem(
+              docNumber: inv.docNumber,
+              success: false,
+              status: ZatcaInvoiceStatus.failed,
+              errors: result.errors,
+            ),
+          );
         }
       } catch (e) {
         failureCount++;
-        items.add(ZatcaClearanceItem(
-          docNumber: inv.docNumber,
-          success: false,
-          status: ZatcaInvoiceStatus.failed,
-          error: e.toString(),
-        ));
+        items.add(
+          ZatcaClearanceItem(
+            docNumber: inv.docNumber,
+            success: false,
+            status: ZatcaInvoiceStatus.failed,
+            error: e.toString(),
+          ),
+        );
       }
     }
 

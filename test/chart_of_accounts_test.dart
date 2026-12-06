@@ -14,30 +14,12 @@ void main() {
       expect(ChartOfAccountsCatalog.isKnown('expenses'), isTrue);
 
       // الأنواع المحاسبية الصحيحة للثمانية القديمة.
-      expect(
-        ChartOfAccountsCatalog.typeOf('cash'),
-        AccountType.asset,
-      );
-      expect(
-        ChartOfAccountsCatalog.typeOf('receivable'),
-        AccountType.asset,
-      );
-      expect(
-        ChartOfAccountsCatalog.typeOf('payable'),
-        AccountType.liability,
-      );
-      expect(
-        ChartOfAccountsCatalog.typeOf('sales'),
-        AccountType.revenue,
-      );
-      expect(
-        ChartOfAccountsCatalog.typeOf('purchases'),
-        AccountType.expense,
-      );
-      expect(
-        ChartOfAccountsCatalog.typeOf('expenses'),
-        AccountType.expense,
-      );
+      expect(ChartOfAccountsCatalog.typeOf('cash'), AccountType.asset);
+      expect(ChartOfAccountsCatalog.typeOf('receivable'), AccountType.asset);
+      expect(ChartOfAccountsCatalog.typeOf('payable'), AccountType.liability);
+      expect(ChartOfAccountsCatalog.typeOf('sales'), AccountType.revenue);
+      expect(ChartOfAccountsCatalog.typeOf('purchases'), AccountType.expense);
+      expect(ChartOfAccountsCatalog.typeOf('expenses'), AccountType.expense);
     });
 
     test('الوجهة الطبيعية: الأصول والمصروفات مدينة، والباقي دائنة', () {

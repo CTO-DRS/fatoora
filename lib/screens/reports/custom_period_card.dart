@@ -20,7 +20,11 @@ extension _ReportsCustomPeriod on _ReportsScreenState {
           children: [
             Row(
               children: [
-                Icon(Icons.event_note_rounded, color: const Color(0xFF0F766E), size: 20),
+                Icon(
+                  Icons.event_note_rounded,
+                  color: const Color(0xFF0F766E),
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -106,10 +110,7 @@ extension _ReportsCustomPeriod on _ReportsScreenState {
           children: [
             Text(
               label,
-              style: TextStyle(
-                fontSize: 10.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 4),
             Row(
@@ -150,12 +151,20 @@ extension _ReportsCustomPeriod on _ReportsScreenState {
         _customFrom = picked;
         // ضمان أن «من» قبل «إلى».
         if (!_customFrom.isBefore(_customTo)) {
-          _customTo = DateTime(_customFrom.year, _customFrom.month, _customFrom.day + 1);
+          _customTo = DateTime(
+            _customFrom.year,
+            _customFrom.month,
+            _customFrom.day + 1,
+          );
         }
       } else {
         _customTo = picked;
         if (!_customTo.isAfter(_customFrom)) {
-          _customFrom = DateTime(_customTo.year, _customTo.month, _customTo.day - 1);
+          _customFrom = DateTime(
+            _customTo.year,
+            _customTo.month,
+            _customTo.day - 1,
+          );
         }
       }
     });

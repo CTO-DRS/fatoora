@@ -42,15 +42,19 @@ class ClipboardGuard {
     _lastCopied = text;
     _copiedAt = DateTime.now();
     _timer?.cancel();
-    _timer = Timer(delay ?? SecurityPolicyEngine.defaultClipboardClearDelay, () {
-      _sweep(now: DateTime.now());
-    });
+    _timer = Timer(
+      delay ?? SecurityPolicyEngine.defaultClipboardClearDelay,
+      () {
+        _sweep(now: DateTime.now());
+      },
+    );
   }
 
   /// فحص المسح (منفصل عن المؤقت ليكون قابلاً للاختبار).
   void _sweep({required DateTime now}) {
     _timer = null;
-    lastCheckWouldClear = _lastCopied.isNotEmpty &&
+    lastCheckWouldClear =
+        _lastCopied.isNotEmpty &&
         SecurityPolicyEngine.shouldClearClipboard(
           copiedAt: _copiedAt,
           now: now,

@@ -81,20 +81,24 @@ class NotificationScheduleEngine {
     final out = <Reminder>[];
     final now = input.now ?? DateTime.now();
     if (isWeeklySummaryDue(input)) {
-      out.add(Reminder(
-        kind: ReminderKind.weeklySummary,
-        id: 101,
-        title: 'ملخص الأسبوع جاهز',
-        body: 'مرّ أسبوع على آخر ملخص — اضغط لعرض ملخص المبيعات والأرصدة.',
-      ));
+      out.add(
+        Reminder(
+          kind: ReminderKind.weeklySummary,
+          id: 101,
+          title: 'ملخص الأسبوع جاهز',
+          body: 'مرّ أسبوع على آخر ملخص — اضغط لعرض ملخص المبيعات والأرصدة.',
+        ),
+      );
     }
     if (isBackupDue(input)) {
-      out.add(Reminder(
-        kind: ReminderKind.backupDue,
-        id: 102,
-        title: 'نسخة احتياطية مستحقة',
-        body: 'حان وقت النسخ الاحتياطي المجدول — احفظ نسخة من بياناتك.',
-      ));
+      out.add(
+        Reminder(
+          kind: ReminderKind.backupDue,
+          id: 102,
+          title: 'نسخة احتياطية مستحقة',
+          body: 'حان وقت النسخ الاحتياطي المجدول — احفظ نسخة من بياناتك.',
+        ),
+      );
     }
     // أقدم فاتورة متأخرة كتذكير واحد (تفادي إغراق المستخدم).
     InvoiceDoc? oldestOverdue;
@@ -108,14 +112,16 @@ class NotificationScheduleEngine {
       }
     }
     if (oldestOverdue != null) {
-      out.add(Reminder(
-        kind: ReminderKind.overdueInvoice,
-        id: 103,
-        title: 'فاتورة متأخرة',
-        body:
-            'الفاتورة ${oldestOverdue.docNumber} لـ ${oldestOverdue.clientName} '
-            'متبقّي ${oldestOverdue.remaining.toStringAsFixed(2)}.',
-      ));
+      out.add(
+        Reminder(
+          kind: ReminderKind.overdueInvoice,
+          id: 103,
+          title: 'فاتورة متأخرة',
+          body:
+              'الفاتورة ${oldestOverdue.docNumber} لـ ${oldestOverdue.clientName} '
+              'متبقّي ${oldestOverdue.remaining.toStringAsFixed(2)}.',
+        ),
+      );
     }
     return out;
   }

@@ -82,7 +82,10 @@ void main() {
         color: img.ColorUint8.rgb(0, 0, 0),
       );
       final src = Uint8List.fromList(img.encodePng(image));
-      final out = cropBytes(src, const CropRect(x: 0, y: 0, width: 1, height: 0.5));
+      final out = cropBytes(
+        src,
+        const CropRect(x: 0, y: 0, width: 1, height: 0.5),
+      );
       expect(out, isNotNull);
       expect(out!.height, 50);
     });

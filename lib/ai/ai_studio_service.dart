@@ -48,6 +48,17 @@ class AiTextSuggestion {
   final List<String> features;
 }
 
+class AiProductGuess {
+  const AiProductGuess({
+    required this.name,
+    required this.category,
+    required this.description,
+  });
+  final String name;
+  final String category;
+  final String description;
+}
+
 abstract class AiTransport {
   /// يرجع (رمز الحالة، النص). يرمي SocketException عند انقطاع الشبكة.
   Future<(int, String)> post(
@@ -189,6 +200,36 @@ class AiStudioService {
         return const AiResult.fail(AiFailure.unavailable);
       }
       return AiResult.ok(s);
+    } on SocketException {
+      return const AiResult.fail(AiFailure.offline);
+    } catch (_) {
+      return const AiResult.fail(AiFailure.unavailable);
+    }
+  }
+
+  /// يتعرف على المنتج من صورته (نموذج رؤية مجاني): اسم وتصنيف ووصف كاقتراح فقط.
+  Future<AiResult<AiProductGuess>> describePhoto(Uint8List photo) async {
+    final small = prepare(photo);
+    if (small == null || small.length > 1400000) {
+      return const AiResult.fail(AiFailure.badInput);
+    }
+    try {
+      final (code, text) = await _t.post(
+        '/v1/describe',
+        jsonEncode({'image': base64.encode(small), 'type': 'jpeg'}),
+        {'x-app-key': kAiAppKey, 'x-install': await _install()},
+      );
+      if (code == 429) return const AiResult.fail(AiFailure.quota);
+      if (code != 200) return const AiResult.fail(AiFailure.unavailable);
+      final m = jsonDecode(text) as Map<String, dynamic>;
+      String s(Object? v) => v is String ? v.trim() : '';
+      final g = AiProductGuess(
+        name: s(m['name']),
+        category: s(m['category']),
+        description: s(m['description']),
+      );
+      if (g.name.isEmpty) return const AiResult.fail(AiFailure.unavailable);
+      return AiResult.ok(g);
     } on SocketException {
       return const AiResult.fail(AiFailure.offline);
     } catch (_) {

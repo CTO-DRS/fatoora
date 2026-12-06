@@ -59,7 +59,7 @@ class ZatcaBatchReportResult {
 /// خدمة الإبلاغ الدفعي.
 class ZatcaBatchReportingService {
   ZatcaBatchReportingService({ZatcaReportingClient? client})
-      : _client = client ?? ZatcaReportingClient();
+    : _client = client ?? ZatcaReportingClient();
 
   final ZatcaReportingClient _client;
 
@@ -101,31 +101,37 @@ class ZatcaBatchReportingService {
 
         if (result.accepted) {
           successCount++;
-          items.add(ZatcaBatchReportItem(
-            docNumber: inv.docNumber,
-            success: true,
-            status: result.status == 'CLEARED'
-                ? ZatcaInvoiceStatus.cleared
-                : ZatcaInvoiceStatus.reported,
-            warnings: result.warnings,
-          ));
+          items.add(
+            ZatcaBatchReportItem(
+              docNumber: inv.docNumber,
+              success: true,
+              status: result.status == 'CLEARED'
+                  ? ZatcaInvoiceStatus.cleared
+                  : ZatcaInvoiceStatus.reported,
+              warnings: result.warnings,
+            ),
+          );
         } else {
           failureCount++;
-          items.add(ZatcaBatchReportItem(
-            docNumber: inv.docNumber,
-            success: false,
-            status: ZatcaInvoiceStatus.failed,
-            errors: result.errors,
-          ));
+          items.add(
+            ZatcaBatchReportItem(
+              docNumber: inv.docNumber,
+              success: false,
+              status: ZatcaInvoiceStatus.failed,
+              errors: result.errors,
+            ),
+          );
         }
       } catch (e) {
         failureCount++;
-        items.add(ZatcaBatchReportItem(
-          docNumber: inv.docNumber,
-          success: false,
-          status: ZatcaInvoiceStatus.failed,
-          error: e.toString(),
-        ));
+        items.add(
+          ZatcaBatchReportItem(
+            docNumber: inv.docNumber,
+            success: false,
+            status: ZatcaInvoiceStatus.failed,
+            error: e.toString(),
+          ),
+        );
       }
     }
 

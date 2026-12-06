@@ -62,7 +62,10 @@ void main() {
     });
 
     test('firstNumber يلتقط الرقم المركب في جملة', () {
-      expect(ArabicInvoiceParser.firstNumber('فاتورة بقيمة مئة وخمسين ريال'), 150);
+      expect(
+        ArabicInvoiceParser.firstNumber('فاتورة بقيمة مئة وخمسين ريال'),
+        150,
+      );
       expect(ArabicInvoiceParser.firstNumber('خمسة وعشرون كرتون'), 25);
       expect(ArabicInvoiceParser.firstNumber('ثلاثة آلاف ريال'), 3000);
     });

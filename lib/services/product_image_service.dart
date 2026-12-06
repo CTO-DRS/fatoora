@@ -10,7 +10,8 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -64,12 +65,24 @@ class ProductImageService {
 
   /// اختيار صورة من المعرض وحفظها بمسار نسبي. يعود null إن ألغى
   /// المستخدم أو فشل الحفظ.
-  static Future<String?> pickFromGallery({double maxWidth = 1024, int imageQuality = 85}) =>
-      _pickAndSave(ImageSource.gallery, maxWidth: maxWidth, imageQuality: imageQuality);
+  static Future<String?> pickFromGallery({
+    double maxWidth = 1024,
+    int imageQuality = 85,
+  }) => _pickAndSave(
+    ImageSource.gallery,
+    maxWidth: maxWidth,
+    imageQuality: imageQuality,
+  );
 
   /// التقاط صورة بالكاميرا وحفظها بمسار نسبي.
-  static Future<String?> pickFromCamera({double maxWidth = 1024, int imageQuality = 85}) =>
-      _pickAndSave(ImageSource.camera, maxWidth: maxWidth, imageQuality: imageQuality);
+  static Future<String?> pickFromCamera({
+    double maxWidth = 1024,
+    int imageQuality = 85,
+  }) => _pickAndSave(
+    ImageSource.camera,
+    maxWidth: maxWidth,
+    imageQuality: imageQuality,
+  );
 
   static Future<String?> _pickAndSave(
     ImageSource source, {

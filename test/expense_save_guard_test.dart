@@ -23,34 +23,39 @@ class _SpyDb extends DbHelper {
 }
 
 ExpenseRecord _record() => ExpenseRecord(
-      title: 'فاتورة كهرباء',
-      amount: 150,
-      dateIso: DateTime.now().toIso8601String(),
-      currency: 'SAR',
-    );
+  title: 'فاتورة كهرباء',
+  amount: 150,
+  dateIso: DateTime.now().toIso8601String(),
+  currency: 'SAR',
+);
 
 void main() {
   setUp(() {
     DbHelper.activeStoreId = 'default';
   });
 
-  test('guardSaveExpense يرفع عدّاد الكتابة ويمنع تبديل المتجر أثناء الحفظ',
-      () async {
-    expect(DbHelper.isWriteInProgress, isFalse);
-    final db = _SpyDb();
+  test(
+    'guardSaveExpense يرفع عدّاد الكتابة ويمنع تبديل المتجر أثناء الحفظ',
+    () async {
+      expect(DbHelper.isWriteInProgress, isFalse);
+      final db = _SpyDb();
 
-    final future = guardSaveExpense(_record(), db: db);
-    await Future<void>.delayed(const Duration(milliseconds: 30));
+      final future = guardSaveExpense(_record(), db: db);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
 
-    expect(db.saveExpenseCalled, isTrue);
-    expect(DbHelper.isWriteInProgress, isTrue,
-        reason: 'العدّاد مرفوع أثناء حفظ المصروف');
-    expect(() => db.switchStore('branch_c'), throwsA(isA<StateError>()));
+      expect(db.saveExpenseCalled, isTrue);
+      expect(
+        DbHelper.isWriteInProgress,
+        isTrue,
+        reason: 'العدّاد مرفوع أثناء حفظ المصروف',
+      );
+      expect(() => db.switchStore('branch_c'), throwsA(isA<StateError>()));
 
-    db.gate.complete(9);
-    await future;
-    expect(DbHelper.isWriteInProgress, isFalse);
-  });
+      db.gate.complete(9);
+      await future;
+      expect(DbHelper.isWriteInProgress, isFalse);
+    },
+  );
 
   test('guardSaveExpense يُنقص العدّاد حتى عند فشل saveExpense', () async {
     final db = _SpyDb();

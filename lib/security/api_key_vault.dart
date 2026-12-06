@@ -36,10 +36,8 @@ class AndroidKeystoreApiKeyVault implements ApiKeyVault {
   }
 
   @override
-  Future<String?> readKey(AiProviderKind provider) =>
-      _channel.invokeMethod<String>('readKey', {
-        'provider': provider.storageKey,
-      });
+  Future<String?> readKey(AiProviderKind provider) => _channel
+      .invokeMethod<String>('readKey', {'provider': provider.storageKey});
 
   @override
   Future<bool> hasKey(AiProviderKind provider) async =>

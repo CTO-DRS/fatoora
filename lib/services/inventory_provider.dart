@@ -50,39 +50,36 @@ class InventoryProvider extends ChangeNotifier {
     List<CatalogItemRecord> records, {
     int limit = 10,
     int windowDays = 30,
-  }) =>
-      StockEngine.bestSellers(
-        docs: docs,
-        records: records,
-        windowDays: windowDays,
-        limit: limit,
-      );
+  }) => StockEngine.bestSellers(
+    docs: docs,
+    records: records,
+    windowDays: windowDays,
+    limit: limit,
+  );
 
   /// تنبيهات النقص: الأصناف المنخفضة أو النافدة أو قليلة التغطية.
   List<StockStatus> lowStockAlerts(
     List<InvoiceDoc> docs,
     List<CatalogItemRecord> records, {
     int windowDays = 30,
-  }) =>
-      StockEngine.lowStockAlerts(
-        movements: _movements,
-        docs: docs,
-        records: records,
-        windowDays: windowDays,
-      );
+  }) => StockEngine.lowStockAlerts(
+    movements: _movements,
+    docs: docs,
+    records: records,
+    windowDays: windowDays,
+  );
 
   /// توقع إعادة الطلب على مستوى رقم الموديل (يجمع أصناف الموديل الواحد).
   List<ModelReorderSuggestion> reorderByModel(
     List<InvoiceDoc> docs,
     List<CatalogItemRecord> records, {
     int windowDays = 30,
-  }) =>
-      StockEngine.reorderByModel(
-        movements: _movements,
-        docs: docs,
-        records: records,
-        windowDays: windowDays,
-      );
+  }) => StockEngine.reorderByModel(
+    movements: _movements,
+    docs: docs,
+    records: records,
+    windowDays: windowDays,
+  );
 
   /// إجمالي المستحق للموردين لكل عملة (الفرق بين الإجمالي والمدفوع).
   Map<String, double> payablesByCurrency() {
@@ -145,12 +142,14 @@ class InventoryProvider extends ChangeNotifier {
     String note = 'تسوية جرد',
   }) async {
     try {
-      await _db.guardWrite(() => _db.addStockAdjustment(
-        itemKey: item.key,
-        itemName: item.name,
-        delta: actualCount - item.onHand,
-        note: note,
-      ));
+      await _db.guardWrite(
+        () => _db.addStockAdjustment(
+          itemKey: item.key,
+          itemName: item.name,
+          delta: actualCount - item.onHand,
+          note: note,
+        ),
+      );
       await load();
       return true;
     } catch (_) {
@@ -163,12 +162,14 @@ class InventoryProvider extends ChangeNotifier {
     final key = stockKeyFor(name: name);
     if (key.isEmpty || qty <= 0) return false;
     try {
-      await _db.guardWrite(() => _db.addStockAdjustment(
-        itemKey: key,
-        itemName: name.trim(),
-        delta: qty,
-        note: 'رصيد افتتاحي',
-      ));
+      await _db.guardWrite(
+        () => _db.addStockAdjustment(
+          itemKey: key,
+          itemName: name.trim(),
+          delta: qty,
+          note: 'رصيد افتتاحي',
+        ),
+      );
       await load();
       return true;
     } catch (_) {
@@ -183,12 +184,14 @@ class InventoryProvider extends ChangeNotifier {
     required double packSize,
   }) async {
     try {
-      await _db.guardWrite(() => _db.updateStockSettings(
-        key,
-        minStock: minStock,
-        leadDays: leadDays,
-        packSize: packSize,
-      ));
+      await _db.guardWrite(
+        () => _db.updateStockSettings(
+          key,
+          minStock: minStock,
+          leadDays: leadDays,
+          packSize: packSize,
+        ),
+      );
       return true;
     } catch (_) {
       return false;

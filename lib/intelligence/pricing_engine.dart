@@ -387,7 +387,8 @@ class DynamicPricingEngine {
     for (final doc in docs) {
       if (doc.docType != DocType.invoice || doc.isDraft) continue;
       for (final item in doc.items) {
-        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0) continue;
+        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0)
+          continue;
         final name = item.type.trim();
         if (name.isEmpty) continue;
         items.putIfAbsent(name, () => _ItemDemand(name));
@@ -424,7 +425,8 @@ class DynamicPricingEngine {
         // طلب منخفض + ركود → اخفض السعر.
         adjustment = 0.95 - (1 - seasonalFactor) * 0.2;
         reason = 'طلب منخفض في ركود موسمي — اخفض السعر لتحفيز البيع.';
-        impact = 'زيادة المبيعات المتوقعة: ${((1 - adjustment) * 100).round()}%';
+        impact =
+            'زيادة المبيعات المتوقعة: ${((1 - adjustment) * 100).round()}%';
       } else if (demand == DemandLevel.high) {
         adjustment = 1.02;
         reason = 'طلب مرتفع — يمكن رفع السعر قليلاً.';
@@ -441,16 +443,18 @@ class DynamicPricingEngine {
 
       final recommended = item.avgPrice * adjustment;
 
-      sink.add(DynamicPriceRecommendation(
-        itemName: item.name,
-        currentPrice: (item.avgPrice * 100).round() / 100,
-        recommendedPrice: (recommended * 100).round() / 100,
-        demandLevel: demand,
-        seasonalFactor: (seasonalFactor * 100).round() / 100,
-        reason: reason,
-        expectedImpact: impact,
-        currency: currency,
-      ));
+      sink.add(
+        DynamicPriceRecommendation(
+          itemName: item.name,
+          currentPrice: (item.avgPrice * 100).round() / 100,
+          recommendedPrice: (recommended * 100).round() / 100,
+          demandLevel: demand,
+          seasonalFactor: (seasonalFactor * 100).round() / 100,
+          reason: reason,
+          expectedImpact: impact,
+          currency: currency,
+        ),
+      );
     }
   }
 

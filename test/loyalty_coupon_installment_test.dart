@@ -102,9 +102,7 @@ void main() {
 
   group('CouponEngine', () {
     test('findByCode غير حساس للحالة والمسافات', () {
-      final coupons = [
-        const Coupon(code: 'SUMMER 25', discountPercent: 25),
-      ];
+      final coupons = [const Coupon(code: 'SUMMER 25', discountPercent: 25)];
       expect(CouponEngine.findByCode('summer25', coupons)?.code, 'SUMMER 25');
       expect(CouponEngine.findByCode(' SUMMER25 ', coupons)?.code, 'SUMMER 25');
       expect(CouponEngine.findByCode('unknown', coupons), isNull);
@@ -126,7 +124,11 @@ void main() {
 
     test('كوبون منتهي الصلاحية يُرفض', () {
       final coupons = [
-        const Coupon(code: 'OLD', discountPercent: 10, validUntilIso: '2026-01-01T00:00:00.000'),
+        const Coupon(
+          code: 'OLD',
+          discountPercent: 10,
+          validUntilIso: '2026-01-01T00:00:00.000',
+        ),
       ];
       final d = CouponEngine.validateAndDiscount(
         'OLD',
@@ -146,7 +148,9 @@ void main() {
     });
 
     test('كوبون معطّل يُرفض', () {
-      final coupons = [const Coupon(code: 'OFF', discountPercent: 10, active: false)];
+      final coupons = [
+        const Coupon(code: 'OFF', discountPercent: 10, active: false),
+      ];
       expect(CouponEngine.validateAndDiscount('OFF', coupons, 1000), isNull);
     });
 
@@ -217,7 +221,11 @@ void main() {
 
     test('overdueInstallments للدفعات المتأخرة غير المدفوعة', () {
       final doc = _inv(date: '2026-01-01T09:00:00.000', net: 300);
-      final schedule = InstallmentEngine.build(doc: doc, count: 3, firstDueAfterDays: 30);
+      final schedule = InstallmentEngine.build(
+        doc: doc,
+        count: 3,
+        firstDueAfterDays: 30,
+      );
       final overdue = InstallmentEngine.overdueInstallments(
         schedule,
         now: DateTime(2026, 12, 1),
@@ -231,7 +239,10 @@ void main() {
       final schedule = InstallmentEngine.build(doc: doc, count: 3);
       final sum = schedule.installments.fold<double>(0, (s, i) => s + i.amount);
       expect(sum, closeTo(115, 0.005));
-      expect(schedule.installments.last.amount, greaterThan(schedule.installments.first.amount - 0.5));
+      expect(
+        schedule.installments.last.amount,
+        greaterThan(schedule.installments.first.amount - 0.5),
+      );
     });
   });
 }

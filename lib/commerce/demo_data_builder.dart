@@ -268,10 +268,7 @@ class DemoDataBuilder {
   ];
 
   /// بناء المجموعة الحتمية كاملة حول لحظة معينة.
-  static DemoDataset build({
-    DateTime? now,
-    String currency = 'ر.س',
-  }) {
+  static DemoDataset build({DateTime? now, String currency = 'ر.س'}) {
     final at = now ?? DateTime.now();
 
     final items = <CatalogItemRecord>[

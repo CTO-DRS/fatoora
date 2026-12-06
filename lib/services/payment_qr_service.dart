@@ -45,9 +45,13 @@ class PaymentQrService {
     final name = doc.clientName.trim();
     b.writeln(name.isEmpty ? 'السلام عليكم،' : 'السلام عليكم $name،');
     b.writeln('يرجى سداد ${doc.docType.label} رقم ${doc.docNumber}.');
-    b.writeln('المبلغ: ${fmtMoney(doc.grandTotal)} ${doc.currency}'.trimRight());
+    b.writeln(
+      'المبلغ: ${fmtMoney(doc.grandTotal)} ${doc.currency}'.trimRight(),
+    );
     if (doc.remaining > 0) {
-      b.writeln('المتبقي: ${fmtMoney(doc.remaining)} ${doc.currency}'.trimRight());
+      b.writeln(
+        'المتبقي: ${fmtMoney(doc.remaining)} ${doc.currency}'.trimRight(),
+      );
     }
     if (doc.dueDateIso != null && doc.dueDateIso!.isNotEmpty) {
       b.writeln('تاريخ الاستحقاق: ${fmtDate(doc.dueDateIso!)}');

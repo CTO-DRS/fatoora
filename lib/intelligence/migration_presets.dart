@@ -67,10 +67,7 @@ class MigrationPreset {
 
   /// تطبيع اسم العمود: تقليم المسافات، توحيد الكسور المتعددة، lowercase.
   static String _normalize(String s) {
-    return s
-        .trim()
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .toLowerCase();
+    return s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
   }
 
   @override
@@ -87,13 +84,19 @@ final List<MigrationPreset> kMigrationPresets = [
   MigrationPreset(
     id: 'daftra_products',
     name: 'دفترة — المنتجات',
-    description: 'قالب تصدير المنتجات من نظام دفترة (Daftra) — '
+    description:
+        'قالب تصدير المنتجات من نظام دفترة (Daftra) — '
         '16 عموداً يشمل الاسم والكود والباركود والسعر والتكلفة والتصنيف. '
         'المصدر: وثائق الاستيراد الرسمية docs.daftra.com.',
     supportedTargets: const {ImportTarget.auto, ImportTarget.items},
     sampleColumns: const [
-      'Name', 'Product Code', 'Barcode', 'Retail Price', 'Buy Price',
-      'Category', 'Stock Level',
+      'Name',
+      'Product Code',
+      'Barcode',
+      'Retail Price',
+      'Buy Price',
+      'Category',
+      'Stock Level',
     ],
     columnMappings: const {
       // الأعمدة الرسمية من قالب دفترة للمنتجات.
@@ -118,13 +121,20 @@ final List<MigrationPreset> kMigrationPresets = [
   MigrationPreset(
     id: 'daftra_customers',
     name: 'دفترة — العملاء',
-    description: 'قالب تصدير العملاء من نظام دفترة (Daftra) — '
+    description:
+        'قالب تصدير العملاء من نظام دفترة (Daftra) — '
         'يشمل اسم النشاط والهاتف والبريد والعنوان والرقم الضريبي '
         'ورصيد الافتتاح. المصدر: docs.daftra.com.',
     supportedTargets: const {ImportTarget.auto, ImportTarget.customers},
     sampleColumns: const [
-      'Business Name', 'Telephone', 'Mobile', 'Email', 'VAT Number',
-      'Address', 'City', 'Client Number',
+      'Business Name',
+      'Telephone',
+      'Mobile',
+      'Email',
+      'VAT Number',
+      'Address',
+      'City',
+      'Client Number',
     ],
     columnMappings: const {
       // الأعمدة الرسمية من قالب دفترة للعملاء.
@@ -155,7 +165,8 @@ final List<MigrationPreset> kMigrationPresets = [
   MigrationPreset(
     id: 'generic_arabic',
     name: 'قالب عربي عام',
-    description: 'تعيينات شائعة لأسماء الأعمدة العربية المستخدمة في '
+    description:
+        'تعيينات شائعة لأسماء الأعمدة العربية المستخدمة في '
         'أنظمة محاسبية متعددة (اسم الصنف، السعر، الكمية، الهاتف...). '
         'يكمّل المطابقة العامة بالكلمات المفتاحية.',
     supportedTargets: const {
@@ -164,7 +175,11 @@ final List<MigrationPreset> kMigrationPresets = [
       ImportTarget.customers,
     },
     sampleColumns: const [
-      'اسم الصنف', 'السعر', 'الكمية', 'اسم العميل', 'رقم الهاتف',
+      'اسم الصنف',
+      'السعر',
+      'الكمية',
+      'اسم العميل',
+      'رقم الهاتف',
     ],
     columnMappings: const {
       // أصناف.

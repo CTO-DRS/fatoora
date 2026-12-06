@@ -121,6 +121,8 @@ class ProductCardOptions {
     this.badgeText = 'اختيارك الأفضل',
     this.highlights = const [],
     this.features = const [],
+    this.offerText = '',
+    this.livingBg = true,
   });
 
   final String templateId;
@@ -146,6 +148,12 @@ class ProductCardOptions {
 
   /// حتى 4 مزايا في صف الأيقونات السفلي (فارغ = افتراضية محايدة).
   final List<String> features;
+
+  /// نص شريط العرض على زاوية البطاقة (جديد / خصم 20%)؛ فارغ = بلا شريط.
+  final String offerText;
+
+  /// خلفية حيّة بلون المتجر للقوالب الأربعة الكلاسيكية.
+  final bool livingBg;
 
   static const _defaultHighlights = ['جودة عالية', 'سعر مميز', 'متوفر الآن'];
   static const _defaultFeatures = [
@@ -174,6 +182,8 @@ class ProductCardOptions {
     String? badgeText,
     List<String>? highlights,
     List<String>? features,
+    String? offerText,
+    bool? livingBg,
   }) {
     return ProductCardOptions(
       quantity: quantity ?? this.quantity,
@@ -181,6 +191,8 @@ class ProductCardOptions {
       badgeText: badgeText ?? this.badgeText,
       highlights: highlights ?? this.highlights,
       features: features ?? this.features,
+      offerText: offerText ?? this.offerText,
+      livingBg: livingBg ?? this.livingBg,
       templateId: templateId ?? this.templateId,
       showPrice: showPrice ?? this.showPrice,
       showCode: showCode ?? this.showCode,
@@ -202,6 +214,8 @@ class ProductCardOptions {
     'bt': badgeText,
     'hl': highlights,
     'ft': features,
+    'of': offerText,
+    'lv': livingBg,
   };
 
   static ProductCardOptions fromJson(Object? o) {
@@ -221,6 +235,8 @@ class ProductCardOptions {
       badgeText: o['bt'] is String ? o['bt'] as String : 'اختيارك الأفضل',
       highlights: _strList(o['hl'], 3),
       features: _strList(o['ft'], 4),
+      offerText: o['of'] is String ? (o['of'] as String).trim() : '',
+      livingBg: b(o['lv'], true),
     );
   }
 

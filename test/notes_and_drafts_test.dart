@@ -3,24 +3,28 @@ import 'package:fatoora/intelligence/analytics_engine.dart';
 import 'package:fatoora/models/invoice.dart';
 import 'package:fatoora/models/invoice_item.dart';
 
-InvoiceDoc _doc(DocType t, double price, {String ref = '', bool draft = false}) =>
-    InvoiceDoc(
-      docNumber: '${t.prefix}-0001',
-      docType: t,
-      dateIso: '2026-11-10T00:00:00.000',
-      refNumber: ref,
-      isDraft: draft,
-      items: [
-        InvoiceItem(
-          id: InvoiceItem.newId(),
-          code: '',
-          type: 'صنف',
-          reference: '',
-          quantity: 1,
-          unitPrice: price,
-        ),
-      ],
-    );
+InvoiceDoc _doc(
+  DocType t,
+  double price, {
+  String ref = '',
+  bool draft = false,
+}) => InvoiceDoc(
+  docNumber: '${t.prefix}-0001',
+  docType: t,
+  dateIso: '2026-11-10T00:00:00.000',
+  refNumber: ref,
+  isDraft: draft,
+  items: [
+    InvoiceItem(
+      id: InvoiceItem.newId(),
+      code: '',
+      type: 'صنف',
+      reference: '',
+      quantity: 1,
+      unitPrice: price,
+    ),
+  ],
+);
 
 void main() {
   test('أنواع الإشعارات: بادئة وتسمية وتحليل', () {
@@ -54,7 +58,9 @@ void main() {
 
   test('الإشعار الدائن يخفض الإيراد والمدين يزيده', () {
     final now = DateTime(2026, 11, 28);
-    final base = AnalyticsEngine.computeKpis([_doc(DocType.invoice, 1000)], now);
+    final base = AnalyticsEngine.computeKpis([
+      _doc(DocType.invoice, 1000),
+    ], now);
     final withCredit = AnalyticsEngine.computeKpis([
       _doc(DocType.invoice, 1000),
       _doc(DocType.creditNote, 200),

@@ -61,7 +61,9 @@ class GlobalSearchEngine {
   /// التطبيع الشامل للنص: عربي + أرقام موحدة + حذف مسافات.
   static String _norm(String s) {
     final arabic = normalizeArabic(s.trim());
-    return normalizeDigits(arabic).toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    return normalizeDigits(
+      arabic,
+    ).toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   }
 
   /// درجة تطابق نص مع استعلام (احتواء > بداية > تطابق تام).
@@ -103,78 +105,86 @@ class GlobalSearchEngine {
       // رقم المستند
       var s = _score(q, doc.docNumber) * 1.0;
       if (s > 0) {
-        out.add(SearchResult(
-          kind: SearchKind.doc,
-          title: '${doc.docType.label} ${doc.docNumber}',
-          subtitle: doc.clientName,
-          score: s + 0.1,
-          docId: doc.id,
-          docNumber: doc.docNumber,
-          amount: doc.grandTotal,
-          dateIso: doc.dateIso,
-        ));
+        out.add(
+          SearchResult(
+            kind: SearchKind.doc,
+            title: '${doc.docType.label} ${doc.docNumber}',
+            subtitle: doc.clientName,
+            score: s + 0.1,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            amount: doc.grandTotal,
+            dateIso: doc.dateIso,
+          ),
+        );
       }
       // اسم العميل
       s = _score(q, doc.clientName);
       if (s > 0) {
-        out.add(SearchResult(
-          kind: SearchKind.client,
-          title: doc.clientName,
-          subtitle: '${doc.docType.label} ${doc.docNumber}',
-          score: s,
-          docId: doc.id,
-          docNumber: doc.docNumber,
-          amount: doc.grandTotal,
-          dateIso: doc.dateIso,
-        ));
+        out.add(
+          SearchResult(
+            kind: SearchKind.client,
+            title: doc.clientName,
+            subtitle: '${doc.docType.label} ${doc.docNumber}',
+            score: s,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            amount: doc.grandTotal,
+            dateIso: doc.dateIso,
+          ),
+        );
       }
       // الرقم المرجعي والملاحظات
       s = _score(q, '${doc.refNumber} ${doc.notes}');
       if (s > 0) {
-        out.add(SearchResult(
-          kind: SearchKind.note,
-          title: doc.docNumber,
-          subtitle: doc.notes.isEmpty
-              ? 'مرجع: ${doc.refNumber}'
-              : doc.notes,
-          score: s * 0.8,
-          docId: doc.id,
-          docNumber: doc.docNumber,
-          dateIso: doc.dateIso,
-        ));
+        out.add(
+          SearchResult(
+            kind: SearchKind.note,
+            title: doc.docNumber,
+            subtitle: doc.notes.isEmpty ? 'مرجع: ${doc.refNumber}' : doc.notes,
+            score: s * 0.8,
+            docId: doc.id,
+            docNumber: doc.docNumber,
+            dateIso: doc.dateIso,
+          ),
+        );
       }
       // الأسطر (أصناف)
       for (final item in doc.items) {
         if (item.isEmpty) continue;
         s = _score(q, '${item.type} ${item.code} ${item.reference}');
         if (s > 0) {
-          out.add(SearchResult(
-            kind: SearchKind.item,
-            title: item.type.isEmpty ? item.code : item.type,
-            subtitle:
-                '${doc.docType.label} ${doc.docNumber} — كمية ${item.quantity ?? '-'}',
-            score: s * 0.9,
-            docId: doc.id,
-            docNumber: doc.docNumber,
-            amount: item.effectiveTotal,
-            dateIso: doc.dateIso,
-          ));
+          out.add(
+            SearchResult(
+              kind: SearchKind.item,
+              title: item.type.isEmpty ? item.code : item.type,
+              subtitle:
+                  '${doc.docType.label} ${doc.docNumber} — كمية ${item.quantity ?? '-'}',
+              score: s * 0.9,
+              docId: doc.id,
+              docNumber: doc.docNumber,
+              amount: item.effectiveTotal,
+              dateIso: doc.dateIso,
+            ),
+          );
         }
       }
       // الدفعات داخل المستند
       for (final p in doc.payments) {
         s = _score(q, '${p.note} ${p.amount}');
         if (s > 0) {
-          out.add(SearchResult(
-            kind: SearchKind.payment,
-            title: 'دفعة ${fmtAmount(p.amount)}${doc.currencySuffix}',
-            subtitle: '${doc.docNumber} — ${p.method.label}',
-            score: s * 0.7,
-            docId: doc.id,
-            docNumber: doc.docNumber,
-            amount: p.amount,
-            dateIso: p.dateIso,
-          ));
+          out.add(
+            SearchResult(
+              kind: SearchKind.payment,
+              title: 'دفعة ${fmtAmount(p.amount)}${doc.currencySuffix}',
+              subtitle: '${doc.docNumber} — ${p.method.label}',
+              score: s * 0.7,
+              docId: doc.id,
+              docNumber: doc.docNumber,
+              amount: p.amount,
+              dateIso: p.dateIso,
+            ),
+          );
         }
       }
     }
@@ -182,12 +192,14 @@ class GlobalSearchEngine {
     for (final sup in suppliers) {
       final s = _score(q, sup);
       if (s > 0) {
-        out.add(SearchResult(
-          kind: SearchKind.supplier,
-          title: sup,
-          subtitle: 'مورد',
-          score: s * 0.85,
-        ));
+        out.add(
+          SearchResult(
+            kind: SearchKind.supplier,
+            title: sup,
+            subtitle: 'مورد',
+            score: s * 0.85,
+          ),
+        );
       }
     }
 
@@ -195,14 +207,16 @@ class GlobalSearchEngine {
       final title = '${e['title'] ?? ''}';
       final s = _score(q, '$title ${e['category'] ?? ''} ${e['amount'] ?? ''}');
       if (s > 0) {
-        out.add(SearchResult(
-          kind: SearchKind.expense,
-          title: title,
-          subtitle: '${e['category'] ?? ''} — ${e['amount'] ?? ''}',
-          score: s * 0.7,
-          amount: (e['amount'] as num?)?.toDouble(),
-          dateIso: '${e['dateIso'] ?? ''}',
-        ));
+        out.add(
+          SearchResult(
+            kind: SearchKind.expense,
+            title: title,
+            subtitle: '${e['category'] ?? ''} — ${e['amount'] ?? ''}',
+            score: s * 0.7,
+            amount: (e['amount'] as num?)?.toDouble(),
+            dateIso: '${e['dateIso'] ?? ''}',
+          ),
+        );
       }
     }
 

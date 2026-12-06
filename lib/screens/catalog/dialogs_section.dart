@@ -140,6 +140,51 @@ extension _CatalogDialogs on _CatalogScreenState {
                           );
                           if (file == null) return;
                           final messenger = ScaffoldMessenger.of(sheetCtx);
+                          // أولاً: نموذج الرؤية السحابي المجاني؛ عند الفشل يعمل
+                          // المصنِّف المحلي كما كان.
+                          try {
+                            final g = await ai.describePhoto(
+                              await file.readAsBytes(),
+                            );
+                            if (!sheetCtx.mounted) return;
+                            if (g.ok) {
+                              final v = g.value!;
+                              void apply() => setSheetState(() {
+                                nameCtrl.text = v.name;
+                                if (v.category.isNotEmpty) {
+                                  categoryCtrl.text = v.category;
+                                }
+                                if (v.description.isNotEmpty &&
+                                    cardOptions.tagline.trim().isEmpty) {
+                                  cardOptions = cardOptions.copyWith(
+                                    tagline: v.description,
+                                  );
+                                }
+                              });
+                              if (nameCtrl.text.trim().isEmpty) {
+                                apply();
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text('اقترح الذكاء: ${v.name}'),
+                                  ),
+                                );
+                              } else {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text('اقتراح الذكاء: ${v.name}'),
+                                    action: SnackBarAction(
+                                      label: 'استبدل',
+                                      onPressed: apply,
+                                    ),
+                                  ),
+                                );
+                              }
+                              return;
+                            }
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(g.messageAr)),
+                            );
+                          } catch (_) {}
                           try {
                             final result = await ProductClassifierService
                                 .instance

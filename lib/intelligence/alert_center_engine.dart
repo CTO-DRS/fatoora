@@ -225,9 +225,9 @@ class AlertCenterEngine {
     }
 
     // ---------- 4) فجوات الترقيم ----------
-    final gaps = SequenceAnomalyEngine.detect(docs)
-        .where((g) => g.hasIssues)
-        .toList();
+    final gaps = SequenceAnomalyEngine.detect(
+      docs,
+    ).where((g) => g.hasIssues).toList();
     if (gaps.isNotEmpty) {
       final parts = gaps
           .take(maxGapSamples)

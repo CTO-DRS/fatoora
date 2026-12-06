@@ -149,9 +149,7 @@ class CustomerStatementsPdfService {
       margin: const pw.EdgeInsets.only(bottom: 8),
       padding: const pw.EdgeInsets.only(bottom: 6),
       decoration: pw.BoxDecoration(
-        border: pw.Border(
-          bottom: pw.BorderSide(color: _teal, width: 1),
-        ),
+        border: pw.Border(bottom: pw.BorderSide(color: _teal, width: 1)),
       ),
       child: _rtl(
         pw.Row(
@@ -184,9 +182,7 @@ class CustomerStatementsPdfService {
       margin: const pw.EdgeInsets.only(top: 8),
       padding: const pw.EdgeInsets.only(top: 4),
       decoration: pw.BoxDecoration(
-        border: pw.Border(
-          top: pw.BorderSide(color: _border, width: 0.5),
-        ),
+        border: pw.Border(top: pw.BorderSide(color: _border, width: 0.5)),
       ),
       child: _rtl(
         pw.Row(
@@ -209,32 +205,20 @@ class CustomerStatementsPdfService {
 
   // ---------- الأقسام ----------
 
-  static pw.Widget _titleBlock(
-    int index,
-    pw.Font regular,
-    pw.Font bold,
-  ) {
+  static pw.Widget _titleBlock(int index, pw.Font regular, pw.Font bold) {
     return _rtl(
       pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
             index == 0 ? 'كشوف حساب العملاء' : 'كشف حساب عميل',
-            style: pw.TextStyle(
-              font: bold,
-              fontSize: 18,
-              color: _dark,
-            ),
+            style: pw.TextStyle(font: bold, fontSize: 18, color: _dark),
           ),
           if (index > 0) ...[
             pw.SizedBox(height: 2),
             pw.Text(
               'كشف رقم $index',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 9,
-                color: _greyText,
-              ),
+              style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
             ),
           ],
         ],
@@ -263,11 +247,7 @@ class CustomerStatementsPdfService {
                 children: [
                   pw.Text(
                     'العميل: ${s.customerName}',
-                    style: pw.TextStyle(
-                      font: bold,
-                      fontSize: 13,
-                      color: _dark,
-                    ),
+                    style: pw.TextStyle(font: bold, fontSize: 13, color: _dark),
                   ),
                   pw.SizedBox(height: 3),
                   pw.Text(
@@ -300,9 +280,7 @@ class CustomerStatementsPdfService {
                   style: pw.TextStyle(
                     font: bold,
                     fontSize: 14,
-                    color: s.closingBalance > 0
-                        ? _debitText
-                        : _teal,
+                    color: s.closingBalance > 0 ? _debitText : _teal,
                   ),
                 ),
               ],
@@ -328,11 +306,7 @@ class CustomerStatementsPdfService {
           ),
           child: pw.Text(
             'لا توجد حركات لهذا العميل.',
-            style: pw.TextStyle(
-              font: regular,
-              fontSize: 9,
-              color: _greyText,
-            ),
+            style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
           ),
         ),
       );
@@ -352,19 +326,21 @@ class CustomerStatementsPdfService {
       final description = line.isDebit
           ? '${line.doc.docType.label} ${line.doc.docNumber}'
           : 'دفعة — ${line.payment?.method.label ?? ''}';
-      rows.add(_tableRow(
-        [
-          dateStr,
-          description,
-          line.isDebit ? fmtMoney(line.amount) : '',
-          !line.isDebit ? fmtMoney(line.amount) : '',
-          fmtMoney(line.balanceAfter),
-        ],
-        regular,
-        _dark,
-        isDebit: line.isDebit,
-        isCredit: !line.isDebit,
-      ));
+      rows.add(
+        _tableRow(
+          [
+            dateStr,
+            description,
+            line.isDebit ? fmtMoney(line.amount) : '',
+            !line.isDebit ? fmtMoney(line.amount) : '',
+            fmtMoney(line.balanceAfter),
+          ],
+          regular,
+          _dark,
+          isDebit: line.isDebit,
+          isCredit: !line.isDebit,
+        ),
+      );
     }
 
     return pw.Table(
@@ -444,11 +420,7 @@ class CustomerStatementsPdfService {
             pw.SizedBox(height: 2),
             pw.Text(
               value,
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 11,
-                color: color,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 11, color: color),
             ),
           ],
         ),
@@ -469,20 +441,12 @@ class CustomerStatementsPdfService {
           children: [
             pw.Text(
               'لا توجد كشوف حساب للتصدير',
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 12,
-                color: _dark,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 12, color: _dark),
             ),
             pw.SizedBox(height: 6),
             pw.Text(
               'اختر عميلاً واحداً أو أكثر من قائمة العملاء.',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 9,
-                color: _greyText,
-              ),
+              style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
               textAlign: pw.TextAlign.center,
             ),
           ],
@@ -520,9 +484,7 @@ class CustomerStatementsPdfService {
           pw.Container(
             color: isHeader
                 ? _surface
-                : (isDebit
-                    ? _debitBg
-                    : (isCredit ? _creditBg : null)),
+                : (isDebit ? _debitBg : (isCredit ? _creditBg : null)),
             padding: const pw.EdgeInsets.all(5),
             child: pw.Text(
               cells[i],
@@ -532,10 +494,11 @@ class CustomerStatementsPdfService {
                 color: isHeader
                     ? _greyText
                     : (isDebit && i == 2
-                        ? _debitText
-                        : (isCredit && i == 3 ? _creditText : color)),
-                fontWeight:
-                    isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+                          ? _debitText
+                          : (isCredit && i == 3 ? _creditText : color)),
+                fontWeight: isHeader
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
               ),
               textDirection: pw.TextDirection.rtl,
               textAlign: pw.TextAlign.center,

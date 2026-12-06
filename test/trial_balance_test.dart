@@ -9,15 +9,14 @@ JournalEntry _e({
   String currency = 'SAR',
   String date = '2026-11-20T10:00:00.000',
   String source = JournalSource.manual,
-}) =>
-    JournalEntry(
-      dateIso: date,
-      account: account,
-      debit: debit,
-      credit: credit,
-      currency: currency,
-      sourceType: source,
-    );
+}) => JournalEntry(
+  dateIso: date,
+  account: account,
+  debit: debit,
+  credit: credit,
+  currency: currency,
+  sourceType: source,
+);
 
 void main() {
   group('بناء ميزان المراجعة', () {
@@ -146,20 +145,15 @@ void main() {
         _e(account: LedgerAccount.cash, debit: 1, currency: 'USD'),
         _e(account: LedgerAccount.cash, debit: 1, currency: 'SAR'),
       ]);
-      expect(
-        report.rows.map((r) => '${r.account}/${r.currency}'),
-        [
-          'cash/SAR',
-          'cash/USD',
-          'sales/USD',
-        ],
-      );
+      expect(report.rows.map((r) => '${r.account}/${r.currency}'), [
+        'cash/SAR',
+        'cash/USD',
+        'sales/USD',
+      ]);
     });
 
     test('الحساب المخصص (نص غير معروف) يظهر كما هو', () {
-      final report = buildTrialBalance([
-        _e(account: 'حساب تجريبي', debit: 5),
-      ]);
+      final report = buildTrialBalance([_e(account: 'حساب تجريبي', debit: 5)]);
       expect(report.rows.single.label, 'حساب تجريبي');
       expect(report.rows.single.entriesCount, 1);
     });

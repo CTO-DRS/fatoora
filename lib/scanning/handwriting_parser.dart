@@ -37,8 +37,7 @@ class InventoryRow {
   bool get needsReview => confidence < 0.6 || issues.isNotEmpty;
 
   /// الإجمالي المحسوب أو المكتشف.
-  double get computedTotal =>
-      total ?? ((quantity ?? 0) * (price ?? 0));
+  double get computedTotal => total ?? ((quantity ?? 0) * (price ?? 0));
 }
 
 /// نتيجة قراءة قائمة الجرد.
@@ -78,10 +77,12 @@ class HandwritingInventoryParser {
     final lines = rawText
         .replaceAll('\r\n', '\n')
         .split('\n')
-        .map((s) => s
-            .replaceAll(RegExp('[|_«»"\'`]+'), ' ')
-            .replaceAll(RegExp(r'\s+'), ' ')
-            .trim())
+        .map(
+          (s) => s
+              .replaceAll(RegExp('[|_«»"\'`]+'), ' ')
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim(),
+        )
         .where((s) => s.isNotEmpty)
         .toList();
 
@@ -147,21 +148,25 @@ class HandwritingInventoryParser {
       }
 
       // صف مكرر؟
-      if (rows.any((r) => r.name == name && r.quantity == qty && r.price == price)) {
+      if (rows.any(
+        (r) => r.name == name && r.quantity == qty && r.price == price,
+      )) {
         issues.add('صف مكرر');
         confidence = 0.35;
       }
 
-      rows.add(InventoryRow(
-        raw: line,
-        name: name,
-        quantity: qty,
-        price: price,
-        total: total,
-        unit: unit,
-        confidence: confidence,
-        issues: issues,
-      ));
+      rows.add(
+        InventoryRow(
+          raw: line,
+          name: name,
+          quantity: qty,
+          price: price,
+          total: total,
+          unit: unit,
+          confidence: confidence,
+          issues: issues,
+        ),
+      );
     }
 
     if (rows.isEmpty) {

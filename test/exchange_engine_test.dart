@@ -20,7 +20,8 @@ InvoiceDoc _invoice({
     clientName: client,
     currency: 'SAR',
     vatRate: vat,
-    items: items ??
+    items:
+        items ??
         [InvoiceItem(id: 'i', type: 'قميص', quantity: 1, unitPrice: net)],
   );
   doc.id = 100;
@@ -31,13 +32,15 @@ void main() {
   group('ExchangeEngine.build', () {
     test('استبدال متساوٍ (نفس السعر): فرق 0، لا دفع', () {
       final src = _invoice(number: 'FTR-1', client: 'عميل', net: 100);
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'قميص آخر',
-        replacementPrice: 100,
-        replacementQuantity: 1,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'قميص آخر',
+          replacementPrice: 100,
+          replacementQuantity: 1,
+        ),
+      );
       expect(result.creditNote.docType, DocType.creditNote);
       expect(result.creditNote.sourceDocId, 100);
       expect(result.creditNote.items.single.type, 'قميص');
@@ -52,13 +55,15 @@ void main() {
 
     test('استبدال بأغلى: العميل يدفع الفرق + ضريبته', () {
       final src = _invoice(number: 'FTR-2', client: 'عميل', net: 100);
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'قميص فاخر',
-        replacementPrice: 150,
-        replacementQuantity: 1,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'قميص فاخر',
+          replacementPrice: 150,
+          replacementQuantity: 1,
+        ),
+      );
       expect(result.priceDifference, 50);
       // ضريبة 15% على 50 = 7.5، العميل يدفع 57.5.
       expect(result.customerPays, closeTo(57.5, 0.001));
@@ -67,13 +72,15 @@ void main() {
 
     test('استبدال بأرخص: فرق سالب، لا دفع من العميل', () {
       final src = _invoice(number: 'FTR-3', client: 'عميل', net: 200);
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'قميص بسيط',
-        replacementPrice: 80,
-        replacementQuantity: 1,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'قميص بسيط',
+          replacementPrice: 80,
+          replacementQuantity: 1,
+        ),
+      );
       expect(result.priceDifference, -120);
       expect(result.customerPays, 0);
       // الفاتورة الجديدة بلا دفع (الرصيد يُدار منفصلاً).
@@ -87,13 +94,15 @@ void main() {
         net: 0,
         items: [InvoiceItem(id: 'i', type: 'حذاء', quantity: 2, unitPrice: 50)],
       );
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'صندل',
-        replacementPrice: 30,
-        replacementQuantity: 3,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'صندل',
+          replacementPrice: 30,
+          replacementQuantity: 3,
+        ),
+      );
       // المُعاد: 2×50 = 100، البديل: 3×30 = 90، فرق = -10.
       expect(result.priceDifference, -10);
       expect(result.creditNote.items.single.quantity, 2);
@@ -103,37 +112,43 @@ void main() {
     test('فهرس خارج النطاق يرمي ArgumentError', () {
       final src = _invoice(number: 'FTR-5', client: 'عميل', net: 100);
       expect(
-        () => ExchangeEngine.build(ExchangeRequest(
-          sourceInvoice: src,
-          returnedItemIndex: 5,
-          replacementName: 'بديل',
-          replacementPrice: 100,
-        )),
+        () => ExchangeEngine.build(
+          ExchangeRequest(
+            sourceInvoice: src,
+            returnedItemIndex: 5,
+            replacementName: 'بديل',
+            replacementPrice: 100,
+          ),
+        ),
         throwsA(isA<ArgumentError>()),
       );
     });
 
     test('الإشعار الدائن مرتبط بالفاتورة المصدر (sourceDocId)', () {
       final src = _invoice(number: 'FTR-6', client: 'عميل', net: 100);
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'بديل',
-        replacementPrice: 100,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'بديل',
+          replacementPrice: 100,
+        ),
+      );
       expect(result.creditNote.sourceDocId, 100);
       expect(result.newInvoice.sourceDocId, isNull);
     });
 
     test('السبب يُسجّل في ملاحظات المستندين', () {
       final src = _invoice(number: 'FTR-7', client: 'عميل', net: 100);
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'بديل',
-        replacementPrice: 100,
-        reason: 'مقاس خاطئ',
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'بديل',
+          replacementPrice: 100,
+          reason: 'مقاس خاطئ',
+        ),
+      );
       expect(result.creditNote.notes, 'مقاس خاطئ');
       expect(result.newInvoice.notes, 'مقاس خاطئ');
     });
@@ -154,24 +169,28 @@ void main() {
           ),
         ],
       );
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'كتاب آخر',
-        replacementPrice: 50,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'كتاب آخر',
+          replacementPrice: 50,
+        ),
+      );
       expect(result.creditNote.items.single.code, 'BK-001');
       expect(result.creditNote.items.single.unit, 'نسخة');
     });
 
     test('نسبة الضريبة تُورّث من الفاتورة المصدر', () {
       final src = _invoice(number: 'FTR-9', client: 'عميل', net: 100, vat: 0);
-      final result = ExchangeEngine.build(ExchangeRequest(
-        sourceInvoice: src,
-        returnedItemIndex: 0,
-        replacementName: 'بديل',
-        replacementPrice: 150,
-      ));
+      final result = ExchangeEngine.build(
+        ExchangeRequest(
+          sourceInvoice: src,
+          returnedItemIndex: 0,
+          replacementName: 'بديل',
+          replacementPrice: 150,
+        ),
+      );
       // ضريبة 0 → العميل يدفع الفرق فقط (50).
       expect(result.creditNote.vatRate, 0);
       expect(result.newInvoice.vatRate, 0);

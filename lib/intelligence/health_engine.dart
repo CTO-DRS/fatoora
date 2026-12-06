@@ -92,7 +92,8 @@ class HealthReport {
   final int checkedDocs;
 
   int get errors => issues.where((e) => e.level == HealthLevel.error).length;
-  int get warnings => issues.where((e) => e.level == HealthLevel.warning).length;
+  int get warnings =>
+      issues.where((e) => e.level == HealthLevel.warning).length;
 
   /// درجة صحة عامة 0..100 (تنقص بالمشاكل).
   int get score {
@@ -122,22 +123,26 @@ class DataHealthEngine {
       // 1. مستندات ناقصة البيانات: فاتورة معتمدة بلا عميل أو بلا أسطر.
       if (!doc.isDraft && doc.docType == DocType.invoice) {
         if (doc.clientName.trim().isEmpty) {
-          issues.add(HealthIssue(
-            check: HealthCheck.incompleteDocs,
-            level: HealthLevel.warning,
-            message: '${doc.docNumber}: فاتورة بدون اسم عميل',
-            docId: doc.id,
-            docNumber: doc.docNumber,
-          ));
+          issues.add(
+            HealthIssue(
+              check: HealthCheck.incompleteDocs,
+              level: HealthLevel.warning,
+              message: '${doc.docNumber}: فاتورة بدون اسم عميل',
+              docId: doc.id,
+              docNumber: doc.docNumber,
+            ),
+          );
         }
         if (doc.itemsCount == 0) {
-          issues.add(HealthIssue(
-            check: HealthCheck.incompleteDocs,
-            level: HealthLevel.warning,
-            message: '${doc.docNumber}: فاتورة بدون أصناف',
-            docId: doc.id,
-            docNumber: doc.docNumber,
-          ));
+          issues.add(
+            HealthIssue(
+              check: HealthCheck.incompleteDocs,
+              level: HealthLevel.warning,
+              message: '${doc.docNumber}: فاتورة بدون أصناف',
+              docId: doc.id,
+              docNumber: doc.docNumber,
+            ),
+          );
         }
       }
 
@@ -146,15 +151,17 @@ class DataHealthEngine {
         final total = PaymentMath.total(doc.payments);
         final diff = (doc.paidAmount - total).abs();
         if (diff > kHealthAmountEpsilon) {
-          issues.add(HealthIssue(
-            check: HealthCheck.paidMismatch,
-            level: HealthLevel.error,
-            message:
-                '${doc.docNumber}: المدفوع (${doc.paidAmount.toStringAsFixed(2)}) '
-                'لا يطابق مجموع الدفعات (${total.toStringAsFixed(2)})',
-            docId: doc.id,
-            docNumber: doc.docNumber,
-          ));
+          issues.add(
+            HealthIssue(
+              check: HealthCheck.paidMismatch,
+              level: HealthLevel.error,
+              message:
+                  '${doc.docNumber}: المدفوع (${doc.paidAmount.toStringAsFixed(2)}) '
+                  'لا يطابق مجموع الدفعات (${total.toStringAsFixed(2)})',
+              docId: doc.id,
+              docNumber: doc.docNumber,
+            ),
+          );
         }
       }
 
@@ -165,23 +172,24 @@ class DataHealthEngine {
       if (doc.paymentTracked) {
         final grand = doc.grandTotal;
         if (grand.isFinite) {
-          final paid =
-              doc.paidAmount.isFinite && doc.paidAmount >= 0
-                  ? doc.paidAmount
-                  : 0.0;
+          final paid = doc.paidAmount.isFinite && doc.paidAmount >= 0
+              ? doc.paidAmount
+              : 0.0;
           final payTotal = PaymentMath.total(doc.payments);
           final effective = paid > payTotal ? paid : payTotal;
           if (effective > grand + kHealthAmountEpsilon) {
-            issues.add(HealthIssue(
-              check: HealthCheck.overpaidDocs,
-              level: HealthLevel.error,
-              message:
-                  '${doc.docNumber}: المدفوع (${effective.toStringAsFixed(2)}) '
-                  'يتجاوز إجمالي المستند (${grand.toStringAsFixed(2)}) — '
-                  'راجع الدفعات أو المبلغ المدفوع',
-              docId: doc.id,
-              docNumber: doc.docNumber,
-            ));
+            issues.add(
+              HealthIssue(
+                check: HealthCheck.overpaidDocs,
+                level: HealthLevel.error,
+                message:
+                    '${doc.docNumber}: المدفوع (${effective.toStringAsFixed(2)}) '
+                    'يتجاوز إجمالي المستند (${grand.toStringAsFixed(2)}) — '
+                    'راجع الدفعات أو المبلغ المدفوع',
+                docId: doc.id,
+                docNumber: doc.docNumber,
+              ),
+            );
           }
         }
       }
@@ -195,14 +203,16 @@ class DataHealthEngine {
         if ((item.cost == null || item.cost! <= 0) &&
             doc.docType == DocType.invoice &&
             !doc.isDraft) {
-          issues.add(HealthIssue(
-            check: HealthCheck.itemsWithoutCost,
-            level: HealthLevel.warning,
-            message:
-                '${doc.docNumber}: «${item.type}» بلا تكلفة — الربحية ستكون ناقصة',
-            docId: doc.id,
-            docNumber: doc.docNumber,
-          ));
+          issues.add(
+            HealthIssue(
+              check: HealthCheck.itemsWithoutCost,
+              level: HealthLevel.warning,
+              message:
+                  '${doc.docNumber}: «${item.type}» بلا تكلفة — الربحية ستكون ناقصة',
+              docId: doc.id,
+              docNumber: doc.docNumber,
+            ),
+          );
           break; // تحذير واحد لكل مستند كافٍ
         }
       }
@@ -213,29 +223,35 @@ class DataHealthEngine {
 
     // 4. أسماء عملاء مكررة.
     for (final name in duplicateClientNames) {
-      issues.add(HealthIssue(
-        check: HealthCheck.duplicateCustomers,
-        level: HealthLevel.warning,
-        message: 'يوجد أكثر من سجل باسم «$name» — يُنصح بالدمج',
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.duplicateCustomers,
+          level: HealthLevel.warning,
+          message: 'يوجد أكثر من سجل باسم «$name» — يُنصح بالدمج',
+        ),
+      );
     }
 
     // 5. مبالغ المصروفات السالبة أو غير الصالحة.
     for (final e in expenses) {
       final label = e.title.trim().isEmpty ? 'مصروف بلا عنوان' : e.title.trim();
       if (!e.amount.isFinite) {
-        issues.add(HealthIssue(
-          check: HealthCheck.invalidAmounts,
-          level: HealthLevel.error,
-          message: 'المصروف «$label»: مبلغ غير صالح (غير منتهي)',
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.invalidAmounts,
+            level: HealthLevel.error,
+            message: 'المصروف «$label»: مبلغ غير صالح (غير منتهي)',
+          ),
+        );
       } else if (e.amount < 0) {
-        issues.add(HealthIssue(
-          check: HealthCheck.invalidAmounts,
-          level: HealthLevel.error,
-          message:
-              'المصروف «$label»: مبلغ سالب (${e.amount.toStringAsFixed(2)})',
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.invalidAmounts,
+            level: HealthLevel.error,
+            message:
+                'المصروف «$label»: مبلغ سالب (${e.amount.toStringAsFixed(2)})',
+          ),
+        );
       }
     }
 
@@ -246,74 +262,88 @@ class DataHealthEngine {
   static void _checkDocAmounts(InvoiceDoc doc, List<HealthIssue> issues) {
     final n = doc.docNumber;
     if (!doc.paidAmount.isFinite) {
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.error,
-        message: '$n: المبلغ المدفوع غير صالح (غير منتهي)',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.error,
+          message: '$n: المبلغ المدفوع غير صالح (غير منتهي)',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     } else if (doc.paidAmount < 0) {
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.error,
-        message:
-            '$n: المبلغ المدفوع سالب (${doc.paidAmount.toStringAsFixed(2)})',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.error,
+          message:
+              '$n: المبلغ المدفوع سالب (${doc.paidAmount.toStringAsFixed(2)})',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     }
     if (!doc.discount.isFinite || doc.discount < 0) {
       final shown = doc.discount.isFinite
           ? doc.discount.toStringAsFixed(2)
           : doc.discount.toString();
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.error,
-        message: '$n: الخصم سالب أو غير صالح ($shown)',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.error,
+          message: '$n: الخصم سالب أو غير صالح ($shown)',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     }
     if (!doc.vatRate.isFinite) {
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.error,
-        message: '$n: نسبة الضريبة غير صالحة (غير منتهية)',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.error,
+          message: '$n: نسبة الضريبة غير صالحة (غير منتهية)',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     } else if (doc.vatRate < 0 || doc.vatRate > 100) {
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.warning,
-        message:
-            '$n: نسبة الضريبة خارج النطاق (${doc.vatRate.toStringAsFixed(2)}%) '
-            '— الحساب يقصّها إلى 0-100 لكن يُنصح بتصحيح الإدخال',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.warning,
+          message:
+              '$n: نسبة الضريبة خارج النطاق (${doc.vatRate.toStringAsFixed(2)}%) '
+              '— الحساب يقصّها إلى 0-100 لكن يُنصح بتصحيح الإدخال',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     }
     // دفعات مسجلة بمبالغ سالبة أو غير منتهية (تصل من التخزين أو الاستيراد).
     for (final p in doc.payments) {
       if (!p.amount.isFinite) {
-        issues.add(HealthIssue(
-          check: HealthCheck.invalidAmounts,
-          level: HealthLevel.error,
-          message: '$n: دفعة بتاريخ ${p.dateIso} بمبلغ غير صالح (غير منتهي)',
-          docId: doc.id,
-          docNumber: doc.docNumber,
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.invalidAmounts,
+            level: HealthLevel.error,
+            message: '$n: دفعة بتاريخ ${p.dateIso} بمبلغ غير صالح (غير منتهي)',
+            docId: doc.id,
+            docNumber: doc.docNumber,
+          ),
+        );
       } else if (p.amount < 0) {
-        issues.add(HealthIssue(
-          check: HealthCheck.invalidAmounts,
-          level: HealthLevel.error,
-          message:
-              '$n: دفعة بتاريخ ${p.dateIso} بمبلغ سالب '
-              '(${p.amount.toStringAsFixed(2)})',
-          docId: doc.id,
-          docNumber: doc.docNumber,
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.invalidAmounts,
+            level: HealthLevel.error,
+            message:
+                '$n: دفعة بتاريخ ${p.dateIso} بمبلغ سالب '
+                '(${p.amount.toStringAsFixed(2)})',
+            docId: doc.id,
+            docNumber: doc.docNumber,
+          ),
+        );
       }
     }
   }
@@ -322,7 +352,9 @@ class DataHealthEngine {
   static void _checkItemAmounts(InvoiceDoc doc, List<HealthIssue> issues) {
     for (final InvoiceItem item in doc.items) {
       if (item.isEmpty) continue;
-      final name = item.type.trim().isEmpty ? item.code.trim() : item.type.trim();
+      final name = item.type.trim().isEmpty
+          ? item.code.trim()
+          : item.type.trim();
       final label = name.isEmpty ? 'سطر بلا اسم' : name;
       _checkItemField(
         doc,
@@ -372,23 +404,28 @@ class DataHealthEngine {
   }) {
     if (value == null) return;
     if (!value.isFinite) {
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.error,
-        message: '${doc.docNumber}: «$label» — $fieldLabel غير صالح (غير منتهي)',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.error,
+          message:
+              '${doc.docNumber}: «$label» — $fieldLabel غير صالح (غير منتهي)',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     } else if (value < 0) {
-      issues.add(HealthIssue(
-        check: HealthCheck.invalidAmounts,
-        level: HealthLevel.error,
-        message:
-            '${doc.docNumber}: «$label» — $fieldLabel سالب '
-            '(${value.toStringAsFixed(2)})',
-        docId: doc.id,
-        docNumber: doc.docNumber,
-      ));
+      issues.add(
+        HealthIssue(
+          check: HealthCheck.invalidAmounts,
+          level: HealthLevel.error,
+          message:
+              '${doc.docNumber}: «$label» — $fieldLabel سالب '
+              '(${value.toStringAsFixed(2)})',
+          docId: doc.id,
+          docNumber: doc.docNumber,
+        ),
+      );
     }
   }
 
@@ -412,34 +449,38 @@ class DataHealthEngine {
 
       // سطر ثنائي الطرف: مدين ودائن في السطر نفسه.
       if (e.debit > kHealthAmountEpsilon && e.credit > kHealthAmountEpsilon) {
-        issues.add(HealthIssue(
-          check: HealthCheck.journalTwoSided,
-          level: HealthLevel.error,
-          message:
-              '$ref تجمع مديناً (${e.debit.toStringAsFixed(2)}) ودائناً '
-              '(${e.credit.toStringAsFixed(2)}) في السطر نفسه — '
-              'فصل الطرفين إلى سطرين مستقلين',
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.journalTwoSided,
+            level: HealthLevel.error,
+            message:
+                '$ref تجمع مديناً (${e.debit.toStringAsFixed(2)}) ودائناً '
+                '(${e.credit.toStringAsFixed(2)}) في السطر نفسه — '
+                'فصل الطرفين إلى سطرين مستقلين',
+          ),
+        );
       }
 
       // قيم سالبة أو غير منتهية: خطأ مستقل واستبعاد من الجمع.
       final debitBad = !e.debit.isFinite || e.debit < 0;
       final creditBad = !e.credit.isFinite || e.credit < 0;
       if (debitBad) {
-        issues.add(HealthIssue(
-          check: HealthCheck.invalidAmounts,
-          level: HealthLevel.error,
-          message:
-              '$ref قيمة المدين سالبة أو غير صالحة — راجع مصدر الإدخال',
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.invalidAmounts,
+            level: HealthLevel.error,
+            message: '$ref قيمة المدين سالبة أو غير صالحة — راجع مصدر الإدخال',
+          ),
+        );
       }
       if (creditBad) {
-        issues.add(HealthIssue(
-          check: HealthCheck.invalidAmounts,
-          level: HealthLevel.error,
-          message:
-              '$ref قيمة الدائن سالبة أو غير صالحة — راجع مصدر الإدخال',
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.invalidAmounts,
+            level: HealthLevel.error,
+            message: '$ref قيمة الدائن سالبة أو غير صالحة — راجع مصدر الإدخال',
+          ),
+        );
       }
       if (debitBad || creditBad) continue; // لا تدخل في جمع التوازن
 
@@ -451,13 +492,15 @@ class DataHealthEngine {
       final credit = creditByCurrency[cur] ?? 0;
       final diff = (debit - credit).abs();
       if (diff > 0.02) {
-        issues.add(HealthIssue(
-          check: HealthCheck.unbalancedStock,
-          level: HealthLevel.warning,
-          message:
-              'دفتر الأستاذ${cur.isEmpty ? '' : ' ($cur)'} غير متوازن: '
-              'مدين ${debit.toStringAsFixed(2)} مقابل دائن ${credit.toStringAsFixed(2)}',
-        ));
+        issues.add(
+          HealthIssue(
+            check: HealthCheck.unbalancedStock,
+            level: HealthLevel.warning,
+            message:
+                'دفتر الأستاذ${cur.isEmpty ? '' : ' ($cur)'} غير متوازن: '
+                'مدين ${debit.toStringAsFixed(2)} مقابل دائن ${credit.toStringAsFixed(2)}',
+          ),
+        );
       }
     });
     return issues;

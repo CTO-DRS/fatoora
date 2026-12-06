@@ -89,7 +89,10 @@ abstract final class ZatcaStampActions {
 
     final scaffold = ScaffoldMessenger.of(context);
     scaffold.showSnackBar(
-      const SnackBar(content: Text('جارٍ الختم محلياً…'), duration: Duration(seconds: 2)),
+      const SnackBar(
+        content: Text('جارٍ الختم محلياً…'),
+        duration: Duration(seconds: 2),
+      ),
     );
     try {
       final vault = ZatcaSecretVault.forPlatform();
@@ -300,7 +303,9 @@ abstract final class ZatcaStampActions {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(
-            result.accepted ? 'قُبلت الفاتورة في البوابة' : 'لم تقبل البوابة الفاتورة',
+            result.accepted
+                ? 'قُبلت الفاتورة في البوابة'
+                : 'لم تقبل البوابة الفاتورة',
           ),
           content: SizedBox(
             width: 360,
@@ -376,9 +381,7 @@ abstract final class ZatcaStampActions {
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
           ),
         ),
-        Expanded(
-          child: Text(value, style: const TextStyle(fontSize: 12.5)),
-        ),
+        Expanded(child: Text(value, style: const TextStyle(fontSize: 12.5))),
       ],
     ),
   );

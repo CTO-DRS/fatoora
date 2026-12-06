@@ -41,12 +41,15 @@ extension DarkContrastLevelX on DarkContrastLevel {
 
   /// وصف عربي مختصر للعرض.
   String get description => switch (this) {
-    DarkContrastLevel.low => 'خلفية داكنة مائلة للرمادي، نص فاتح — '
-        'يقلل إجهاد العين في الإضاءة المنخفضة.',
-    DarkContrastLevel.medium => 'خلفية داكنة متوازنة، نص فاتح واضح — '
-        'الأنسب للاستخدام العام.',
-    DarkContrastLevel.high => 'خلفية سوداء نقية، نص أبيض نقي — '
-        'أعلى تباين للقراءة في ظروف صعبة أو ضعف بصر.',
+    DarkContrastLevel.low =>
+      'خلفية داكنة مائلة للرمادي، نص فاتح — '
+          'يقلل إجهاد العين في الإضاءة المنخفضة.',
+    DarkContrastLevel.medium =>
+      'خلفية داكنة متوازنة، نص فاتح واضح — '
+          'الأنسب للاستخدام العام.',
+    DarkContrastLevel.high =>
+      'خلفية سوداء نقية، نص أبيض نقي — '
+          'أعلى تباين للقراءة في ظروف صعبة أو ضعف بصر.',
   };
 
   /// أيقونة ممثلة للعرض.
@@ -161,8 +164,11 @@ class DarkThemeTuner {
   static double _relativeLuminance(Color c) {
     double channel(int v) {
       final s = v / 255.0;
-      return s <= 0.03928 ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
+      return s <= 0.03928
+          ? s / 12.92
+          : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
     }
+
     return 0.2126 * channel(c.red) +
         0.7152 * channel(c.green) +
         0.0722 * channel(c.blue);

@@ -3,11 +3,20 @@ import 'package:fatoora/models/invoice.dart';
 import 'package:fatoora/models/invoice_item.dart';
 import 'package:fatoora/utils/today_summary.dart';
 
-InvoiceDoc d(String date, double price, double paid,
-    {bool draft = false, DocType t = DocType.invoice}) {
+InvoiceDoc d(
+  String date,
+  double price,
+  double paid, {
+  bool draft = false,
+  DocType t = DocType.invoice,
+}) {
   return InvoiceDoc(
-    docNumber: 'X', dateIso: date, currency: 'SAR', paidAmount: paid,
-    isDraft: draft, docType: t,
+    docNumber: 'X',
+    dateIso: date,
+    currency: 'SAR',
+    paidAmount: paid,
+    isDraft: draft,
+    docType: t,
   )..items.add(InvoiceItem(id: 'i', type: 'a', quantity: 1, unitPrice: price));
 }
 

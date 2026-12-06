@@ -191,8 +191,12 @@ class ZatcaPhase2ReportEngine {
     b.writeln('    <ReportedCount>${report.reportedCount}</ReportedCount>');
     b.writeln('    <ClearedCount>${report.clearedCount}</ClearedCount>');
     b.writeln('    <CancelledCount>${report.cancelledCount}</CancelledCount>');
-    b.writeln('    <TotalVatCollected>${report.totalVatCollected.toStringAsFixed(2)}</TotalVatCollected>');
-    b.writeln('    <TotalSales>${report.totalSales.toStringAsFixed(2)}</TotalSales>');
+    b.writeln(
+      '    <TotalVatCollected>${report.totalVatCollected.toStringAsFixed(2)}</TotalVatCollected>',
+    );
+    b.writeln(
+      '    <TotalSales>${report.totalSales.toStringAsFixed(2)}</TotalSales>',
+    );
     b.writeln('  </Summary>');
     b.writeln('  <Invoices>');
     for (final row in report.rows) {
@@ -202,8 +206,12 @@ class ZatcaPhase2ReportEngine {
       b.writeln('      <Date>${_escape(row.dateIso)}</Date>');
       b.writeln('      <ClientName>${_escape(row.clientName)}</ClientName>');
       b.writeln('      <ClientVAT>${_escape(row.clientVat)}</ClientVAT>');
-      b.writeln('      <TotalWithVat>${row.totalWithVat.toStringAsFixed(2)}</TotalWithVat>');
-      b.writeln('      <VatAmount>${row.vatAmount.toStringAsFixed(2)}</VatAmount>');
+      b.writeln(
+        '      <TotalWithVat>${row.totalWithVat.toStringAsFixed(2)}</TotalWithVat>',
+      );
+      b.writeln(
+        '      <VatAmount>${row.vatAmount.toStringAsFixed(2)}</VatAmount>',
+      );
       b.writeln('      <Currency>${_escape(row.currency)}</Currency>');
       b.writeln('      <Status>${row.status.xmlTag}</Status>');
       b.writeln('      <InvoiceHash>${_escape(row.invoiceHash)}</InvoiceHash>');
@@ -218,20 +226,24 @@ class ZatcaPhase2ReportEngine {
   /// يحول التقرير لـ CSV لتصدير للمحاسب.
   static String toCsv(ZatcaPhase2Report report) {
     final b = StringBuffer();
-    b.writeln('رقم المستند,النوع,التاريخ,العميل,الرقم الضريبي,الإجمالي شامل الضريبة,الضريبة,العملة,الحالة,البصمة');
+    b.writeln(
+      'رقم المستند,النوع,التاريخ,العميل,الرقم الضريبي,الإجمالي شامل الضريبة,الضريبة,العملة,الحالة,البصمة',
+    );
     for (final row in report.rows) {
-      b.writeln([
-        _csvField(row.docNumber),
-        _csvField(row.docType),
-        _csvField(row.dateIso),
-        _csvField(row.clientName),
-        _csvField(row.clientVat),
-        row.totalWithVat.toStringAsFixed(2),
-        row.vatAmount.toStringAsFixed(2),
-        _csvField(row.currency),
-        _csvField(row.status.label),
-        _csvField(row.invoiceHash),
-      ].join(','));
+      b.writeln(
+        [
+          _csvField(row.docNumber),
+          _csvField(row.docType),
+          _csvField(row.dateIso),
+          _csvField(row.clientName),
+          _csvField(row.clientVat),
+          row.totalWithVat.toStringAsFixed(2),
+          row.vatAmount.toStringAsFixed(2),
+          _csvField(row.currency),
+          _csvField(row.status.label),
+          _csvField(row.invoiceHash),
+        ].join(','),
+      );
     }
     return b.toString();
   }
@@ -251,22 +263,28 @@ class ZatcaPhase2ReportEngine {
     b.writeln('  مُبلّغ عنها: ${report.reportedCount}');
     b.writeln('  مُخلّصة: ${report.clearedCount}');
     b.writeln('  ملغاة: ${report.cancelledCount}');
-    b.writeln('  إجمالي الضريبة: ${report.totalVatCollected.toStringAsFixed(2)}');
+    b.writeln(
+      '  إجمالي الضريبة: ${report.totalVatCollected.toStringAsFixed(2)}',
+    );
     b.writeln('  إجمالي المبيعات: ${report.totalSales.toStringAsFixed(2)}');
     b.writeln();
     if (report.rows.isNotEmpty) {
       b.writeln('تفاصيل الفواتير:');
       for (var i = 0; i < report.rows.length; i++) {
         final row = report.rows[i];
-        b.writeln('  ${i + 1}. ${row.docNumber} (${row.status.label}) — '
-            '${row.clientName} — ${row.totalWithVat.toStringAsFixed(2)} ${row.currency}');
+        b.writeln(
+          '  ${i + 1}. ${row.docNumber} (${row.status.label}) — '
+          '${row.clientName} — ${row.totalWithVat.toStringAsFixed(2)} ${row.currency}',
+        );
       }
     }
     return b.toString();
   }
 
-  static String _escape(String s) =>
-      s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  static String _escape(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
 
   static String _csvField(String s) {
     if (s.contains(',') || s.contains('"') || s.contains('\n')) {

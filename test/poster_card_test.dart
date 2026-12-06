@@ -20,7 +20,9 @@ void main() {
   deviceRegressionTests();
 
   test('فك صورة البوستر لا يكبّر الصور الصغيرة (نسيج فاسد على Android)', () {
-    final src = File('lib/commerce/poster_card_composer.dart').readAsStringSync();
+    final src = File(
+      'lib/commerce/poster_card_composer.dart',
+    ).readAsStringSync();
     expect(src, contains('allowUpscaling: false'));
   });
 
@@ -56,7 +58,8 @@ void main() {
       var noisy = 0, n = 0;
       for (var i = 0; i + 8 < rgba.length; i += 4 * 997) {
         n++;
-        final d = (rgba[i] - rgba[i + 4]).abs() +
+        final d =
+            (rgba[i] - rgba[i + 4]).abs() +
             (rgba[i + 1] - rgba[i + 5]).abs() +
             (rgba[i + 2] - rgba[i + 6]).abs();
         if (d > 90) noisy++;
@@ -65,12 +68,59 @@ void main() {
     });
   }
 
+  test('شارة العرض والخلفية الحيّة تُحفظان وتُستعادان', () {
+    final o = ProductCardOptions(offerText: 'خصم 20%', livingBg: false);
+    final back = ProductCardOptions.fromJson(
+      jsonDecode(jsonEncode(o.toJson())),
+    );
+    expect(back.offerText, 'خصم 20%');
+    expect(back.livingBg, isFalse);
+    final d = ProductCardOptions.fromJson({});
+    expect(d.offerText, '');
+    expect(d.livingBg, isTrue);
+  });
+
+  for (final id in [
+    ProductCardTemplates.mintLightId,
+    'dark_luxe',
+    'price_badge',
+    'minimal',
+    ProductCardTemplates.royalPosterId,
+  ]) {
+    test('$id مع شارة عرض وخلفية حيّة: PNG سليم وأطول بالشريط', () async {
+      final card = await ProductCardComposer.compose(
+        product: const ProductCardData(
+          name: 'منتج',
+          code: '1',
+          category: 'ت',
+          price: 5,
+          currency: 'SAR',
+        ),
+        store: const StoreCardIdentity(name: 'متجر', phone: '05'),
+        options: ProductCardOptions(templateId: id, offerText: 'جديد'),
+      );
+      final codec = await ui.instantiateImageCodec(card.bytes);
+      final out = (await codec.getNextFrame()).image;
+      expect(out.height, card.height);
+      expect(card.height, greaterThan(ProductCardComposer.defaultHeight));
+    });
+  }
+
+  test('طبقات التحسين بلا blur/saveLayer (Impeller)', () {
+    final s = File('lib/commerce/card_layers.dart').readAsStringSync();
+    expect(s, isNot(contains('MaskFilter')));
+    expect(s, isNot(contains('saveLayer')));
+    expect(s, isNot(contains('ImageFilter')));
+  });
+
   test('قوالب البوستر مسجلة ومعرّفة كبوستر', () {
     final ids = ProductCardTemplates.all.map((t) => t.id).toList();
     expect(ids, contains(ProductCardTemplates.royalPosterId));
     expect(ids, contains(ProductCardTemplates.marblePosterId));
-    expect(ProductCardTemplates.isPoster(ProductCardTemplates.royalPosterId),
-        isTrue);
+    expect(
+      ProductCardTemplates.isPoster(ProductCardTemplates.royalPosterId),
+      isTrue,
+    );
     expect(ProductCardTemplates.isPoster(ids.first), isFalse);
   });
 
@@ -83,7 +133,9 @@ void main() {
       highlights: const ['أ', 'ب'],
       features: const ['ج', 'د', 'هـ'],
     );
-    final back = ProductCardOptions.fromJson(jsonDecode(jsonEncode(o.toJson())));
+    final back = ProductCardOptions.fromJson(
+      jsonDecode(jsonEncode(o.toJson())),
+    );
     expect(back.quantity, '12 حبة');
     expect(back.tagline, 'جودة');
     expect(back.badgeText, 'الأفضل');
@@ -132,14 +184,18 @@ void main() {
 
   test('آخر قالب مستخدم يُحفظ ويُستعاد', () async {
     SharedPreferences.setMockInitialValues({});
-    expect(await CardPrefsService.lastTemplate(),
-        const ProductCardOptions().templateId);
+    expect(
+      await CardPrefsService.lastTemplate(),
+      const ProductCardOptions().templateId,
+    );
     await CardPrefsService.saveForItem(
       'k1',
       const ProductCardOptions(templateId: ProductCardTemplates.marblePosterId),
     );
-    expect(await CardPrefsService.lastTemplate(),
-        ProductCardTemplates.marblePosterId);
+    expect(
+      await CardPrefsService.lastTemplate(),
+      ProductCardTemplates.marblePosterId,
+    );
   });
 }
 
@@ -188,7 +244,8 @@ void deviceRegressionTests() {
           final j = i + 4;
           n++;
           if (raw.getUint8(i + 3) == 255) opaque++;
-          final d = (raw.getUint8(i) - raw.getUint8(j)).abs() +
+          final d =
+              (raw.getUint8(i) - raw.getUint8(j)).abs() +
               (raw.getUint8(i + 1) - raw.getUint8(j + 1)).abs() +
               (raw.getUint8(i + 2) - raw.getUint8(j + 2)).abs();
           if (d > 120) rough++;
@@ -197,20 +254,20 @@ void deviceRegressionTests() {
       expect(opaque / n, greaterThan(0.99), reason: 'البطاقة شفافة/فارغة');
       expect(rough / n, lessThan(0.25), reason: 'ضوضاء عشوائية');
     });
-
   }
 
   test('المُركِّب لا يستخدم واجهات رسم غير موثوقة على Impeller', () {
-    final src = File('lib/commerce/poster_card_composer.dart')
-        .readAsLinesSync()
-        .where((l) => !l.trimLeft().startsWith('//'))
-        .join('\n');
+    final src = File(
+      'lib/commerce/poster_card_composer.dart',
+    ).readAsLinesSync().where((l) => !l.trimLeft().startsWith('//')).join('\n');
     expect(src.contains('MaskFilter.blur'), isFalse);
     expect(src.contains('drawShadow'), isFalse);
     expect(src.contains('saveLayer'), isFalse);
     expect(src.contains('ImageFilter'), isFalse);
     // الصورة لا تُتلف قبل toImage.
-    expect(src.indexOf('picture.toImage') < src.indexOf('photo?.dispose()'),
-        isTrue);
+    expect(
+      src.indexOf('picture.toImage') < src.indexOf('photo?.dispose()'),
+      isTrue,
+    );
   });
 }

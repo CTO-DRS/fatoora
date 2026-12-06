@@ -392,7 +392,8 @@ class StockEngine {
         final r = keyToRecord[k]!;
         minStock += r.minStock;
         if (r.leadDays > lead) lead = r.leadDays;
-        if (r.packSize > 0 && (pack == 0 || r.packSize < pack)) pack = r.packSize;
+        if (r.packSize > 0 && (pack == 0 || r.packSize < pack))
+          pack = r.packSize;
         if (displayName.isEmpty) displayName = r.name.trim();
         if (rawModel.isEmpty) rawModel = r.modelNumber.trim();
       }
@@ -457,7 +458,9 @@ class StockEngine {
           ? s.reorderQty.toStringAsFixed(0)
           : s.reorderQty.toStringAsFixed(1);
       final skus = s.skuCount > 1 ? ' (${s.skuCount} أصناف)' : '';
-      sb.writeln('${i + 1}. ${s.displayName} — موديل ${s.modelNumber} — $q$skus');
+      sb.writeln(
+        '${i + 1}. ${s.displayName} — موديل ${s.modelNumber} — $q$skus',
+      );
     }
     return sb.toString().trimRight();
   }

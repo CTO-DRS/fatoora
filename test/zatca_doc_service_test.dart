@@ -11,6 +11,7 @@ import 'package:fatoora/services/pdf_service.dart';
 import 'package:fatoora/services/settings_provider.dart';
 import 'package:fatoora/zatca/zatca_doc_service.dart';
 import 'package:fatoora/zatca/zatca_invoice_builder.dart';
+
 InvoiceDoc _doc({
   DocType type = DocType.invoice,
   bool draft = false,
@@ -200,7 +201,10 @@ void main() {
       await expectLater(
         () => const ZatcaDocService().stamp(
           doc: _doc(),
-          seller: ZatcaDocService.sellerFrom(name: 'بلا رقم ضريبي', vatNumber: ''),
+          seller: ZatcaDocService.sellerFrom(
+            name: 'بلا رقم ضريبي',
+            vatNumber: '',
+          ),
           key: key,
           uuid: zatcaNewUuid(),
         ),
@@ -213,13 +217,19 @@ void main() {
     test('المستند المختوم يطبع رمز المرحلة الثانية حصراً', () {
       final doc = _doc()..zatcaQr = 'Phase2SignedBase64==';
       doc.zatcaUuid = '11111111-2222-3333-4444-555555555555';
-      final org = const OrgInfo(name: 'مؤسسة النور', vatNumber: '310000000000003');
+      final org = const OrgInfo(
+        name: 'مؤسسة النور',
+        vatNumber: '310000000000003',
+      );
       expect(PdfService.qrData(doc, org), 'Phase2SignedBase64==');
     });
 
     test('غير المختوم يسلك مسار المرحلة الأولى أو الملخص كما هو', () {
       final doc = _doc();
-      final org = const OrgInfo(name: 'مؤسسة النور', vatNumber: '310000000000003');
+      final org = const OrgInfo(
+        name: 'مؤسسة النور',
+        vatNumber: '310000000000003',
+      );
       final phase1 = PdfService.qrData(doc, org);
       // فاتورة ريال برقم ضريبي صالح: رمز مرحلة أولى TLV بصمة Base64.
       expect(phase1, isNotEmpty);

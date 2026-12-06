@@ -94,10 +94,7 @@ class ZatcaInvoiceBuilder {
     final signatureB64 = base64Encode(signatureRaw);
 
     // ختم التوقيع: توقيع على بايتات UTF-8 لنص الوسم 7 نفسه.
-    final stampRaw = ZatcaStamp.signRaw(
-      key,
-      utf8.encode(signatureB64),
-    );
+    final stampRaw = ZatcaStamp.signRaw(key, utf8.encode(signatureB64));
     final stampB64 = base64Encode(stampRaw);
 
     final spkiDer = ZatcaStamp.spkiDer(key);

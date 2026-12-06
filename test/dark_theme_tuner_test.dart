@@ -283,7 +283,8 @@ void main() {
         expect(
           ratio,
           greaterThanOrEqualTo(3.0),
-          reason: 'النعناعي على الخلفية الداكنة يجب أن يلبي largeText: $l. ratio=$ratio',
+          reason:
+              'النعناعي على الخلفية الداكنة يجب أن يلبي largeText: $l. ratio=$ratio',
         );
       }
     });

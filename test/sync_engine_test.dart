@@ -55,7 +55,11 @@ void main() {
     });
 
     test('url غير صالح (ليس URL) = غير صالح', () {
-      const config = SupabaseConfig(url: 'not-a-url', anonKey: 'key', tableName: 't');
+      const config = SupabaseConfig(
+        url: 'not-a-url',
+        anonKey: 'key',
+        tableName: 't',
+      );
       expect(config.isValid, isFalse);
     });
 
@@ -117,7 +121,10 @@ void main() {
       final snap = SyncEngine.buildSnapshot(storeName: 'x', payload: '{}');
       final after = DateTime.now();
       final snapTime = DateTime.parse(snap.generatedAt);
-      expect(snapTime.isAfter(before.subtract(const Duration(seconds: 1))), isTrue);
+      expect(
+        snapTime.isAfter(before.subtract(const Duration(seconds: 1))),
+        isTrue,
+      );
       expect(snapTime.isBefore(after.add(const Duration(seconds: 1))), isTrue);
     });
   });
@@ -241,7 +248,10 @@ void main() {
     });
 
     test('موضوع افتراضي يحوي اسم المتجر', () {
-      final snap = SyncEngine.buildSnapshot(storeName: 'متجري الخاص', payload: '{}');
+      final snap = SyncEngine.buildSnapshot(
+        storeName: 'متجري الخاص',
+        payload: '{}',
+      );
       final link = SyncEngine.buildMailtoLink(
         to: 'user@example.com',
         snapshot: snap,

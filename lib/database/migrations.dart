@@ -1051,7 +1051,6 @@ const List<Map<String, Object?>> kDefaultAccountRows = [
 String partsCleanup(List<String> parts) =>
     parts.where((p) => p.isNotEmpty).join('، ');
 
-
 /// ترحيل v12: جدول المستخدمين المحليين والصلاحيات.
 /// لا بيانات قديمة تُمس — تُنشأ قاعدة فارغة جديدة فقط، ويُبذر المالك
 /// من AccessSession عند أول تحميل إن كان الجدول خالياً.
@@ -1075,7 +1074,6 @@ Future<void> migrateToV12(DatabaseExecutor db, {required String nowIso}) async {
   // الآنIso يُحفظ للاستخدام المستقبلي في بذر البيانات من الجلسة.
   assert(nowIso.isNotEmpty);
 }
-
 
 /// ترحيل v13: أعمدة ختم ZATCA المرحلة الثانية على جدول المستندات.
 /// تخزن نتائج الختم المحلي (UUID وبصمة وتوقيع وختم ومفتاح عام ونص XML
@@ -1383,7 +1381,6 @@ Future<void> migrateToV21(DatabaseExecutor db, {required String nowIso}) async {
 
   assert(nowIso.isNotEmpty);
 }
-
 
 /// الإصدار 22 (المرحلة 1 — R12): عمود is_bank في جدول المشتريات.
 /// المشتريات المدفوعة بنك (تحويل/شيك) تُقيَّد دفعها على حساب البنك

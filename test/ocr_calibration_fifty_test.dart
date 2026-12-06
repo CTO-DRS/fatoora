@@ -88,7 +88,10 @@ const List<_Sample> kCalibrationSamples = [
     vat: 15.75,
     vatRate: 15,
     discount: 5,
-    lines: [_ExpLine('سكر أبيض', qty: 10, price: 5), _ExpLine('أرز بسمتي', qty: 5, price: 12)],
+    lines: [
+      _ExpLine('سكر أبيض', qty: 10, price: 5),
+      _ExpLine('أرز بسمتي', qty: 5, price: 12),
+    ],
   ),
   _Sample(
     'بقالة بأرقام هندية',
@@ -104,7 +107,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '5678',
     dateIso: '2026-05-01',
     total: 375,
-    lines: [_ExpLine('دقيق', qty: 20, price: 12), _ExpLine('سمن', qty: 3, price: 45)],
+    lines: [
+      _ExpLine('دقيق', qty: 20, price: 12),
+      _ExpLine('سمن', qty: 3, price: 45),
+    ],
   ),
   _Sample(
     'بقالة بفواصل آلاف في الإجمالي',
@@ -167,7 +173,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '1010',
     dateIso: '2026-05-13',
     total: 110,
-    lines: [_ExpLine('سكر', qty: 10, price: 5), _ExpLine('أرز', qty: 5, price: 12)],
+    lines: [
+      _ExpLine('سكر', qty: 10, price: 5),
+      _ExpLine('أرز', qty: 5, price: 12),
+    ],
   ),
   // ===== مواد البناء (6-10) =====
   _Sample(
@@ -187,7 +196,10 @@ const List<_Sample> kCalibrationSamples = [
     total: 3594.9,
     vat: 468.9,
     vatRate: 15,
-    lines: [_ExpLine('إسمنت', qty: 50, price: 12.5), _ExpLine('حديد', qty: 2, price: 1250.5)],
+    lines: [
+      _ExpLine('إسمنت', qty: 50, price: 12.5),
+      _ExpLine('حديد', qty: 2, price: 1250.5),
+    ],
   ),
   _Sample(
     'مواد بناء بفاصل آلاف في الأسطر والإجمالي',
@@ -206,7 +218,10 @@ const List<_Sample> kCalibrationSamples = [
     total: 3162.5,
     vat: 412.5,
     vatRate: 15,
-    lines: [_ExpLine('مضخة ماء', qty: 1, price: 1850), _ExpLine('خلاط', qty: 2, price: 450)],
+    lines: [
+      _ExpLine('مضخة ماء', qty: 1, price: 1850),
+      _ExpLine('خلاط', qty: 2, price: 450),
+    ],
   ),
   _Sample(
     'مواد بناء بإجمالي قبل الضريبة',
@@ -226,7 +241,10 @@ const List<_Sample> kCalibrationSamples = [
     total: 345,
     vat: 45,
     vatRate: 15,
-    lines: [_ExpLine('طلاء', qty: 4, price: 60), _ExpLine('فرشاة', qty: 6, price: 10)],
+    lines: [
+      _ExpLine('طلاء', qty: 4, price: 60),
+      _ExpLine('فرشاة', qty: 6, price: 10),
+    ],
   ),
   _Sample(
     'مواد بناء بأسطر ناقصة',
@@ -259,7 +277,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '8888',
     dateIso: '2026-02-18',
     total: 530,
-    lines: [_ExpLine('إسمنت', qty: 30, price: 11), _ExpLine('بلوك', qty: 100, price: 2)],
+    lines: [
+      _ExpLine('إسمنت', qty: 30, price: 11),
+      _ExpLine('بلوك', qty: 100, price: 2),
+    ],
   ),
   // ===== الملابس (11-14) =====
   _Sample(
@@ -276,7 +297,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '450',
     dateIso: '2026-04-02',
     total: 620,
-    lines: [_ExpLine('قميص', qty: 12, price: 25), _ExpLine('بنطال', qty: 8, price: 40)],
+    lines: [
+      _ExpLine('قميص', qty: 12, price: 25),
+      _ExpLine('بنطال', qty: 8, price: 40),
+    ],
   ),
   _Sample(
     'ملابس بسعر قبل الكمية (اتفاق الأعمدة)',
@@ -292,7 +316,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '5150',
     dateIso: '2026-02-14',
     total: 90,
-    lines: [_ExpLine('ساعة', qty: 25, price: 2), _ExpLine('حزام', qty: 40, price: 1)],
+    lines: [
+      _ExpLine('ساعة', qty: 25, price: 2),
+      _ExpLine('حزام', qty: 40, price: 1),
+    ],
   ),
   _Sample(
     'ملابس باسم عميل يتضمن رقم هاتف',
@@ -325,7 +352,10 @@ const List<_Sample> kCalibrationSamples = [
     dateIso: '2026-05-10',
     total: 45,
     discount: 5,
-    lines: [_ExpLine('ثلج', qty: 10, price: 2), _ExpLine('ماء', qty: 20, price: 1.5)],
+    lines: [
+      _ExpLine('ثلج', qty: 10, price: 2),
+      _ExpLine('ماء', qty: 20, price: 1.5),
+    ],
   ),
   // ===== المطاعم (15-18) =====
   _Sample(
@@ -344,7 +374,10 @@ const List<_Sample> kCalibrationSamples = [
     dateIso: '2026-05-12',
     total: 125,
     discount: 10,
-    lines: [_ExpLine('شاورما', qty: 3, price: 25), _ExpLine('عصير', qty: 6, price: 10)],
+    lines: [
+      _ExpLine('شاورما', qty: 3, price: 25),
+      _ExpLine('عصير', qty: 6, price: 10),
+    ],
   ),
   _Sample(
     'مطعم كاشير نقدي بلا عميل',
@@ -358,7 +391,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '12',
     dateIso: '2026-05-04',
     total: 5,
-    lines: [_ExpLine('ماء', qty: 2, price: 1.5), _ExpLine('خبز', qty: 1, price: 2)],
+    lines: [
+      _ExpLine('ماء', qty: 2, price: 1.5),
+      _ExpLine('خبز', qty: 1, price: 2),
+    ],
   ),
   _Sample(
     'مطعم بسطر وقت لا يتحول صنفاً',
@@ -375,7 +411,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '1001',
     dateIso: '2026-05-07',
     total: 94,
-    lines: [_ExpLine('قهوة', qty: 5, price: 14), _ExpLine('شاي', qty: 3, price: 8)],
+    lines: [
+      _ExpLine('قهوة', qty: 5, price: 14),
+      _ExpLine('شاي', qty: 3, price: 8),
+    ],
   ),
   _Sample(
     'مطعم بفاتورة ضريبية مبسطة',
@@ -392,7 +431,10 @@ const List<_Sample> kCalibrationSamples = [
     invoiceNo: '2026-3344',
     dateIso: '2026-05-08',
     total: 65,
-    lines: [_ExpLine('كبسة', qty: 1, price: 45), _ExpLine('مشروب', qty: 2, price: 10)],
+    lines: [
+      _ExpLine('كبسة', qty: 1, price: 45),
+      _ExpLine('مشروب', qty: 2, price: 10),
+    ],
   ),
   // ===== الصيدليات (19-21) =====
   _Sample(
@@ -428,7 +470,10 @@ Cables 5 قطعة 40 200
     invoiceNo: 'EN-5566',
     dateIso: '2026-03-12',
     total: 296,
-    lines: [_ExpLine('Cables', qty: 5, price: 40), _ExpLine('سوكت', qty: 8, price: 12)],
+    lines: [
+      _ExpLine('Cables', qty: 5, price: 40),
+      _ExpLine('سوكت', qty: 8, price: 12),
+    ],
   ),
   _Sample(
     'صيدلية بضريبة صفرية',
@@ -464,7 +509,10 @@ Cables 5 قطعة 40 200
     dateIso: '2026-02-20',
     total: 609.5,
     vat: 79.5,
-    lines: [_ExpLine('فلتر زيت', qty: 6, price: 15), _ExpLine('بطارية', qty: 2, price: 220)],
+    lines: [
+      _ExpLine('فلتر زيت', qty: 6, price: 15),
+      _ExpLine('بطارية', qty: 2, price: 220),
+    ],
   ),
   _Sample(
     'قطع غيار بأسماء موديلات رقمية ملتصقة',
@@ -480,7 +528,10 @@ Cables 5 قطعة 40 200
     invoiceNo: '4747',
     dateIso: '2026-02-02',
     total: 110,
-    lines: [_ExpLine('سكر', qty: 10, price: 5), _ExpLine('أرز', qty: 5, price: 12)],
+    lines: [
+      _ExpLine('سكر', qty: 10, price: 5),
+      _ExpLine('أرز', qty: 5, price: 12),
+    ],
   ),
   _Sample(
     'قطع غيار بموديل رقمي يحتاج مراجعة',
@@ -545,7 +596,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     total: 8912.5,
     vat: 1162.5,
     vatRate: 15,
-    lines: [_ExpLine('لابتوب', qty: 3, price: 2500), _ExpLine('ماوس', qty: 10, price: 25)],
+    lines: [
+      _ExpLine('لابتوب', qty: 3, price: 2500),
+      _ExpLine('ماوس', qty: 10, price: 25),
+    ],
   ),
   _Sample(
     'إلكترونيات متجر إلكتروني بتوصيل',
@@ -582,7 +636,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     invoiceNo: '4432',
     dateIso: '2026-06-01',
     total: 9600,
-    lines: [_ExpLine('مكيف', qty: 4, price: 1250), _ExpLine('ثلاجة', qty: 2, price: 2300)],
+    lines: [
+      _ExpLine('مكيف', qty: 4, price: 1250),
+      _ExpLine('ثلاجة', qty: 2, price: 2300),
+    ],
   ),
   _Sample(
     'إلكترونيات بمبلغ إجمالي بصيغة أخرى',
@@ -598,7 +655,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     invoiceNo: '6161',
     dateIso: '2026-01-25',
     total: 50,
-    lines: [_ExpLine('دفتر', qty: 10, price: 3), _ExpLine('قلم', qty: 20, price: 1)],
+    lines: [
+      _ExpLine('دفتر', qty: 10, price: 3),
+      _ExpLine('قلم', qty: 20, price: 1),
+    ],
   ),
   // ===== الأثاث والقرطاسية (30-33) =====
   _Sample(
@@ -618,7 +678,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     total: 1242,
     vat: 162,
     vatRate: 15,
-    lines: [_ExpLine('خشب', qty: 5, price: 200), _ExpLine('مسامير', qty: 10, price: 8)],
+    lines: [
+      _ExpLine('خشب', qty: 5, price: 200),
+      _ExpLine('مسامير', qty: 10, price: 8),
+    ],
   ),
   _Sample(
     'قرطاسية بعمود إجمالي مفقود',
@@ -634,7 +697,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     invoiceNo: '9191',
     dateIso: '2026-02-26',
     total: 90,
-    lines: [_ExpLine('أقلام', qty: 12, price: 3), _ExpLine('دفاتر', qty: 6, price: 9)],
+    lines: [
+      _ExpLine('أقلام', qty: 12, price: 3),
+      _ExpLine('دفاتر', qty: 6, price: 9),
+    ],
   ),
   _Sample(
     'قرطاسية بعنصر واحد فقط',
@@ -659,7 +725,10 @@ List<_Sample> get calibrationSamplesPart2 => [
 ورق 10 3
 ''',
     client: 'نواف',
-    lines: [_ExpLine('ملف', qty: 20, price: 5), _ExpLine('ورق', qty: 10, price: 3)],
+    lines: [
+      _ExpLine('ملف', qty: 20, price: 5),
+      _ExpLine('ورق', qty: 10, price: 3),
+    ],
   ),
   // ===== الخضار والمواشي (34-36) =====
   _Sample(
@@ -674,7 +743,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     client: 'مطعم الأصيل',
     dateIso: '2026-05-03',
     total: 87.5,
-    lines: [_ExpLine('طماطم', qty: 12.5, price: 3), _ExpLine('بطاطس', qty: 20, price: 2.5)],
+    lines: [
+      _ExpLine('طماطم', qty: 12.5, price: 3),
+      _ExpLine('بطاطس', qty: 20, price: 2.5),
+    ],
   ),
   _Sample(
     'مواشي بترقيم صفوف هندي',
@@ -690,7 +762,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     invoiceNo: '4545',
     dateIso: '2026-03-30',
     total: 53,
-    lines: [_ExpLine('سكر', qty: 5, price: 4), _ExpLine('أرز', qty: 3, price: 11)],
+    lines: [
+      _ExpLine('سكر', qty: 5, price: 4),
+      _ExpLine('أرز', qty: 3, price: 11),
+    ],
   ),
   _Sample(
     'خضار بمورد فقط بلا عميل',
@@ -725,7 +800,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     invoiceNo: '1616',
     dateIso: '2026-05-15',
     total: 44,
-    lines: [_ExpLine('شاي', qty: 4, price: 8), _ExpLine('سكر', qty: 2, price: 6)],
+    lines: [
+      _ExpLine('شاي', qty: 4, price: 8),
+      _ExpLine('سكر', qty: 2, price: 6),
+    ],
   ),
   _Sample(
     'صفوف مكررة تُعلَّم للمراجعة',
@@ -739,7 +817,13 @@ List<_Sample> get calibrationSamplesPart2 => [
     total: 50,
     lines: [
       _ExpLine('سكر', qty: 10, price: 5),
-      _ExpLine('سكر', qty: 10, price: 5, suspectAllowed: true, expectSuspect: true),
+      _ExpLine(
+        'سكر',
+        qty: 10,
+        price: 5,
+        suspectAllowed: true,
+        expectSuspect: true,
+      ),
     ],
     minSuspects: 1,
   ),
@@ -753,7 +837,10 @@ List<_Sample> get calibrationSamplesPart2 => [
 ''',
     client: 'أحمد',
     total: 110,
-    lines: [_ExpLine('سكر', qty: 10, price: 5), _ExpLine('سكر', qty: 12, price: 5)],
+    lines: [
+      _ExpLine('سكر', qty: 10, price: 5),
+      _ExpLine('سكر', qty: 12, price: 5),
+    ],
   ),
   _Sample(
     'فواصل مبلطة بين الأعمدة',
@@ -769,7 +856,10 @@ List<_Sample> get calibrationSamplesPart2 => [
     invoiceNo: '3434',
     dateIso: '2026-03-22',
     total: 110,
-    lines: [_ExpLine('سكر', qty: 10, price: 5), _ExpLine('أرز', qty: 5, price: 12)],
+    lines: [
+      _ExpLine('سكر', qty: 10, price: 5),
+      _ExpLine('أرز', qty: 5, price: 12),
+    ],
   ),
   // ===== حالات خاصة (41-50) =====
   _Sample(
@@ -804,7 +894,10 @@ Total: 44
     invoiceNo: '9012',
     dateIso: '2026-05-05',
     total: 44,
-    lines: [_ExpLine('شاي', qty: 4, price: 8), _ExpLine('سكر', qty: 2, price: 6)],
+    lines: [
+      _ExpLine('شاي', qty: 4, price: 8),
+      _ExpLine('سكر', qty: 2, price: 6),
+    ],
   ),
   _Sample(
     'مصاريف بلا أصناف',
@@ -833,7 +926,10 @@ Total: 44
     invoiceNo: '8080',
     dateIso: '2026-04-22',
     total: 125,
-    lines: [_ExpLine('شامبو', qty: 5, price: 18.5), _ExpLine('صابون', qty: 10, price: 3.25)],
+    lines: [
+      _ExpLine('شامبو', qty: 5, price: 18.5),
+      _ExpLine('صابون', qty: 10, price: 3.25),
+    ],
   ),
   _Sample(
     'فاتورة نقدي سريع بضريبة',
@@ -852,7 +948,10 @@ Total: 44
     total: 5.75,
     vat: 0.75,
     vatRate: 15,
-    lines: [_ExpLine('ماء', qty: 2, price: 1.5), _ExpLine('خبز', qty: 1, price: 2)],
+    lines: [
+      _ExpLine('ماء', qty: 2, price: 1.5),
+      _ExpLine('خبز', qty: 1, price: 2),
+    ],
   ),
   _Sample(
     'فاتورة آجل بملاحظة سداد',
@@ -869,7 +968,10 @@ Total: 44
     invoiceNo: '6200',
     dateIso: '2026-05-09',
     total: 145,
-    lines: [_ExpLine('أرز', qty: 10, price: 12), _ExpLine('سكر', qty: 5, price: 5)],
+    lines: [
+      _ExpLine('أرز', qty: 10, price: 12),
+      _ExpLine('سكر', qty: 5, price: 5),
+    ],
   ),
   _Sample(
     'فاتورة برقم صف هندي مع فواصل',
@@ -885,7 +987,10 @@ Total: 44
     invoiceNo: '3434',
     dateIso: '2026-03-22',
     total: 49,
-    lines: [_ExpLine('طماطم', qty: 10, price: 2.5), _ExpLine('بصل', qty: 8, price: 3)],
+    lines: [
+      _ExpLine('طماطم', qty: 10, price: 2.5),
+      _ExpLine('بصل', qty: 8, price: 3),
+    ],
   ),
   _Sample(
     'فاتورة بأسطر مزدوجة المسافات',
@@ -902,7 +1007,10 @@ Total: 44
     invoiceNo: '5566',
     dateIso: '2026-01-11',
     total: 790,
-    lines: [_ExpLine('كابل نحاسي', qty: 3, price: 180), _ExpLine('قاطع', qty: 10, price: 25)],
+    lines: [
+      _ExpLine('كابل نحاسي', qty: 3, price: 180),
+      _ExpLine('قاطع', qty: 10, price: 25),
+    ],
   ),
   _Sample(
     'فاتورة بفارسي مختلط لاتيني',
@@ -918,7 +1026,10 @@ Total: 44
     invoiceNo: '1515',
     dateIso: '2026-04-01',
     total: 855,
-    lines: [_ExpLine('سجاد', qty: 3, price: 85), _ExpLine('ستارة', qty: 5, price: 120)],
+    lines: [
+      _ExpLine('سجاد', qty: 3, price: 85),
+      _ExpLine('ستارة', qty: 5, price: 120),
+    ],
   ),
   _Sample(
     'فاتورة ضريبية كاملة مثالية',
@@ -953,14 +1064,21 @@ Total: 44
   ),
 ];
 
-List<_Sample> get _allSamples => [...kCalibrationSamples, ...calibrationSamplesPart2];
+List<_Sample> get _allSamples => [
+  ...kCalibrationSamples,
+  ...calibrationSamplesPart2,
+];
 
 bool _matchLine(OcrLine a, _ExpLine e) {
   final an = normalizeArabic(a.model);
   final en = normalizeArabic(e.model);
   final nameOk = an.contains(en) || en.contains(an);
-  final qtyOk = e.qty == null || (a.quantity != null && (a.quantity! - e.qty!).abs() < 0.011);
-  final priceOk = e.price == null || (a.price != null && (a.price! - e.price!).abs() < 0.011);
+  final qtyOk =
+      e.qty == null ||
+      (a.quantity != null && (a.quantity! - e.qty!).abs() < 0.011);
+  final priceOk =
+      e.price == null ||
+      (a.price != null && (a.price! - e.price!).abs() < 0.011);
   final suspectOk = e.expectSuspect
       ? a.suspect
       : (e.suspectAllowed || !a.suspect);
@@ -1004,7 +1122,13 @@ void main() {
         );
       }
       if (s.supplier != null) {
-        hit('المورد', normalizeArabic(d.supplierName).contains(normalizeArabic(s.supplier!)), s.name);
+        hit(
+          'المورد',
+          normalizeArabic(
+            d.supplierName,
+          ).contains(normalizeArabic(s.supplier!)),
+          s.name,
+        );
       }
       if (s.invoiceNo != null) {
         hit('رقم الفاتورة', d.invoiceNumber == s.invoiceNo, s.name);
@@ -1013,16 +1137,32 @@ void main() {
         hit('التاريخ', d.dateIso == s.dateIso, s.name);
       }
       if (s.total != null) {
-        hit('الإجمالي', d.total != null && (d.total! - s.total!).abs() < 0.011, s.name);
+        hit(
+          'الإجمالي',
+          d.total != null && (d.total! - s.total!).abs() < 0.011,
+          s.name,
+        );
       }
       if (s.vat != null) {
-        hit('الضريبة', d.vatAmount != null && (d.vatAmount! - s.vat!).abs() < 0.011, s.name);
+        hit(
+          'الضريبة',
+          d.vatAmount != null && (d.vatAmount! - s.vat!).abs() < 0.011,
+          s.name,
+        );
       }
       if (s.vatRate != null) {
-        hit('نسبة الضريبة', d.vatRate != null && (d.vatRate! - s.vatRate!).abs() < 0.011, s.name);
+        hit(
+          'نسبة الضريبة',
+          d.vatRate != null && (d.vatRate! - s.vatRate!).abs() < 0.011,
+          s.name,
+        );
       }
       if (s.discount != null) {
-        hit('الخصم', d.discount != null && (d.discount! - s.discount!).abs() < 0.011, s.name);
+        hit(
+          'الخصم',
+          d.discount != null && (d.discount! - s.discount!).abs() < 0.011,
+          s.name,
+        );
       }
 
       final pool = List<OcrLine>.of(d.lines);
@@ -1053,8 +1193,10 @@ void main() {
       report.writeln('$f: $h/$t (${(h / t * 100).toStringAsFixed(0)}%)');
     }
     report
-      ..writeln('أسطر الأصناف: $lineMatched/$lineExpected '
-          '${(lineMatched / lineExpected * 100).toStringAsFixed(0)}%')
+      ..writeln(
+        'أسطر الأصناف: $lineMatched/$lineExpected '
+        '${(lineMatched / lineExpected * 100).toStringAsFixed(0)}%',
+      )
       ..writeln('صفوف علّمها المحلل للمراجعة: $suspectTotal')
       ..writeln('====================================================');
     // ignore: avoid_print
@@ -1064,18 +1206,31 @@ void main() {
     double acc(String f) => (fieldHits[f] ?? 0) / (fieldTries[f] ?? 1);
     expect(acc('الإجمالي'), greaterThanOrEqualTo(0.92), reason: 'دقة الإجمالي');
     expect(acc('التاريخ'), greaterThanOrEqualTo(0.90), reason: 'دقة التاريخ');
-    expect(acc('رقم الفاتورة'), greaterThanOrEqualTo(0.85), reason: 'دقة رقم الفاتورة');
-    expect(acc('اسم العميل'), greaterThanOrEqualTo(0.85), reason: 'دقة اسم العميل');
+    expect(
+      acc('رقم الفاتورة'),
+      greaterThanOrEqualTo(0.85),
+      reason: 'دقة رقم الفاتورة',
+    );
+    expect(
+      acc('اسم العميل'),
+      greaterThanOrEqualTo(0.85),
+      reason: 'دقة اسم العميل',
+    );
     expect(acc('الضريبة'), greaterThanOrEqualTo(0.90), reason: 'دقة الضريبة');
-    expect(lineMatched / lineExpected, greaterThanOrEqualTo(0.85),
-        reason: 'دقة أسطر الأصناف');
+    expect(
+      lineMatched / lineExpected,
+      greaterThanOrEqualTo(0.85),
+      reason: 'دقة أسطر الأصناف',
+    );
 
     // أي عينة فشلت تُطبع لتحديد موضع الخلل بسرعة.
     expect(failures, isEmpty, reason: failures.join('\n'));
   });
 
   test('جودة القراءة عالية للعينات المثالية', () {
-    final ideal = samples.where((s) => s.minSuspects == 0 && s.lines.length >= 2);
+    final ideal = samples.where(
+      (s) => s.minSuspects == 0 && s.lines.length >= 2,
+    );
     for (final s in ideal.take(10)) {
       final d = OcrInvoiceParser.parse(s.text);
       final q = OcrQuality.score(d);

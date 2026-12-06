@@ -13,7 +13,13 @@ InvoiceDoc _invoice(String dateIso, {double total = 100}) {
     currency: 'ر.س',
     paidAmount: total,
     items: [
-      InvoiceItem(id: 'i', code: 'D', type: 'صنف', quantity: 1, unitPrice: total),
+      InvoiceItem(
+        id: 'i',
+        code: 'D',
+        type: 'صنف',
+        quantity: 1,
+        unitPrice: total,
+      ),
     ],
   );
 }

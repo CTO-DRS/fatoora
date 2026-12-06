@@ -21,8 +21,7 @@ void main() {
     });
 
     test('مطابقة جزئية لكلمة ضمن تصنيف مركب', () {
-      expect(ProductClassifierService.translateLabel('Coffee cup'),
-          isNotEmpty);
+      expect(ProductClassifierService.translateLabel('Coffee cup'), isNotEmpty);
       // "Coffee cup" يحوي "Coffee" و"Cup" — يطابق أول طول > 3.
     });
 

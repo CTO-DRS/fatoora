@@ -80,19 +80,10 @@ extension _SettingsContentC on _SettingsScreenState {
                       trailing: DropdownButton<int>(
                         value: settings.autoLockSeconds,
                         items: const [
-                          DropdownMenuItem(
-                            value: 30,
-                            child: Text('30 ثانية'),
-                          ),
+                          DropdownMenuItem(value: 30, child: Text('30 ثانية')),
                           DropdownMenuItem(value: 60, child: Text('دقيقة')),
-                          DropdownMenuItem(
-                            value: 180,
-                            child: Text('3 دقائق'),
-                          ),
-                          DropdownMenuItem(
-                            value: 300,
-                            child: Text('5 دقائق'),
-                          ),
+                          DropdownMenuItem(value: 180, child: Text('3 دقائق')),
+                          DropdownMenuItem(value: 300, child: Text('5 دقائق')),
                         ],
                         onChanged: (v) {
                           if (v != null) {
@@ -274,33 +265,32 @@ extension _SettingsContentC on _SettingsScreenState {
                   margin: const EdgeInsets.only(top: 8),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: (settings.autoBackupLastRunOk == true
-                            ? Colors.green
-                            : Colors.orange)
-                        .withValues(alpha: 0.08),
+                    color:
+                        (settings.autoBackupLastRunOk == true
+                                ? Colors.green
+                                : Colors.orange)
+                            .withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: (settings.autoBackupLastRunOk == true
-                              ? Colors.green
-                              : Colors.orange)
-                          .withValues(alpha: 0.35),
+                      color:
+                          (settings.autoBackupLastRunOk == true
+                                  ? Colors.green
+                                  : Colors.orange)
+                              .withValues(alpha: 0.35),
                     ),
                   ),
                   child: Text(
                     settings.autoBackupLastRunOk == true
                         ? 'آخر نسخة تلقائية: '
-                            '${_fmtAutoStamp(settings.autoBackupLastRunIso)}'
+                              '${_fmtAutoStamp(settings.autoBackupLastRunIso)}'
                         : (settings.autoBackupLastRunMsg ??
-                            'فشل آخر تشغيل تلقائي'),
+                              'فشل آخر تشغيل تلقائي'),
                     style: const TextStyle(fontSize: 11.5, height: 1.4),
                   ),
                 ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.play_circle_outline,
-                  color: scheme.primary,
-                ),
+                leading: Icon(Icons.play_circle_outline, color: scheme.primary),
                 title: const Text('تشغيل نسخة تلقائية الآن'),
                 subtitle: const Text(
                   'إنشاء نسخة فورية بغضّ النظر عن موعد الاستحقاق',
@@ -361,10 +351,7 @@ extension _SettingsContentC on _SettingsScreenState {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.table_view_outlined,
-                  color: scheme.primary,
-                ),
+                leading: Icon(Icons.table_view_outlined, color: scheme.primary),
                 title: const Text('تصدير المستندات (CSV)'),
                 subtitle: const Text(
                   'جدول ملخص لكل المستندات يفتح في Excel — محمي من حقن الصيغ',
@@ -418,10 +405,7 @@ extension _SettingsContentC on _SettingsScreenState {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.ios_share_rounded,
-                  color: scheme.primary,
-                ),
+                leading: Icon(Icons.ios_share_rounded, color: scheme.primary),
                 title: const Text('مركز التصدير الشامل'),
                 subtitle: const Text(
                   'الأصناف والعملاء والمستندات بصيغ CSV وJSON — '
@@ -439,10 +423,7 @@ extension _SettingsContentC on _SettingsScreenState {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.bug_report_rounded,
-                  color: scheme.primary,
-                ),
+                leading: Icon(Icons.bug_report_rounded, color: scheme.primary),
                 title: const Text('تقرير الأعطال المحلي'),
                 subtitle: const Text(
                   'سجل الأعطال الملتقطة على الجهاز — نسخه ومشاركته للمطور',

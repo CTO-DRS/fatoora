@@ -17,7 +17,9 @@ extension _ReportsShortcuts on _ReportsScreenState {
         break;
       case GeneralShortcutIntent.print:
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('استخدم زر «تصدير PDF» في القسم المطلوب')),
+          const SnackBar(
+            content: Text('استخدم زر «تصدير PDF» في القسم المطلوب'),
+          ),
         );
         break;
       default:

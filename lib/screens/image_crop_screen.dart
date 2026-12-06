@@ -85,9 +85,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                         // وتطابق إحداثيات المقابض مع كسور الصورة الأصلية.
                         final boxW = cons.maxWidth;
                         final boxH = cons.maxHeight;
-                        final fitAspect = _aspect > 0
-                            ? boxW / boxH
-                            : 1.0;
+                        final fitAspect = _aspect > 0 ? boxW / boxH : 1.0;
                         double dispW, dispH;
                         if (_aspect > fitAspect) {
                           dispW = boxW;
@@ -142,8 +140,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: () =>
-                                Navigator.of(context).pop(_rect()),
+                            onPressed: () => Navigator.of(context).pop(_rect()),
                             icon: const Icon(Icons.check_rounded),
                             label: const Text('تأكيد القص'),
                             style: FilledButton.styleFrom(

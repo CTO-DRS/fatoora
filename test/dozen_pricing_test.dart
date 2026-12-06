@@ -159,7 +159,10 @@ void main() {
 
     test('suggestDozenPrice: بخصم 10%', () {
       // 10 × 12 × 0.9 = 108
-      expect(DozenPricingEngine.suggestDozenPrice(10, discountPercent: 10), 108);
+      expect(
+        DozenPricingEngine.suggestDozenPrice(10, discountPercent: 10),
+        108,
+      );
     });
 
     test('suggestDozenPrice: سعر صفر → 0', () {
@@ -291,7 +294,9 @@ void main() {
       // لتجنب الاعتماد الدائري ننفّذ نفس منطق الترحيل هنا.
       final hasCol = cols.contains('dozen_price');
       if (!hasCol) {
-        await db.execute('ALTER TABLE catalog_items ADD COLUMN dozen_price REAL');
+        await db.execute(
+          'ALTER TABLE catalog_items ADD COLUMN dozen_price REAL',
+        );
       }
 
       cols = [

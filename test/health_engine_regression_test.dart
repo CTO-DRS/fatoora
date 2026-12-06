@@ -39,8 +39,13 @@ InvoiceDoc _doc({
   return doc;
 }
 
-InvoiceItem _item(double qty, double price, {double? cost}) =>
-    InvoiceItem(id: InvoiceItem.newId(), type: 'صنف', quantity: qty, unitPrice: price, cost: cost);
+InvoiceItem _item(double qty, double price, {double? cost}) => InvoiceItem(
+  id: InvoiceItem.newId(),
+  type: 'صنف',
+  quantity: qty,
+  unitPrice: price,
+  cost: cost,
+);
 
 void main() {
   group('انحدار: المدفوع يتجاوز إجمالي الفاتورة', () {
@@ -60,10 +65,14 @@ void main() {
 
     test('مجموع الدفعات يتجاوز الإجمالي قبل تحديث حقل المدفوع', () {
       // paidAmount متأخر عن الدفعات: 0 بينما الدفعات 600 على فاتورة 500.
-      final doc = _doc(paidAmount: 0, items: [_item(1, 500)], payments: [
-        PaymentRecord(amount: 300, dateIso: '2026-06-02'),
-        PaymentRecord(amount: 300, dateIso: '2026-06-03'),
-      ]);
+      final doc = _doc(
+        paidAmount: 0,
+        items: [_item(1, 500)],
+        payments: [
+          PaymentRecord(amount: 300, dateIso: '2026-06-02'),
+          PaymentRecord(amount: 300, dateIso: '2026-06-03'),
+        ],
+      );
       final report = DataHealthEngine.check(docs: [doc]);
       expect(
         report.issues.any((e) => e.check == HealthCheck.overpaidDocs),
@@ -73,10 +82,7 @@ void main() {
 
     test('سداد مطابق تماماً لا يُبلّغ عن تجاوز', () {
       // 500 صافي + 15% ضريبة = 575 إجمالي، والمدفوع مطابق تماماً.
-      final doc = _doc(
-        paidAmount: 575,
-        items: [_item(1, 500, cost: 300)],
-      );
+      final doc = _doc(paidAmount: 575, items: [_item(1, 500, cost: 300)]);
       doc.vatRate = 15;
       doc.payments.add(PaymentRecord(amount: 575, dateIso: '2026-06-02'));
       final report = DataHealthEngine.check(docs: [doc]);
@@ -87,10 +93,7 @@ void main() {
     });
 
     test('عرض السعر بلا مدفوع لا يدخل فحص التجاوز', () {
-      final doc = _doc(
-        docType: DocType.quotation,
-        items: [_item(2, 100)],
-      );
+      final doc = _doc(docType: DocType.quotation, items: [_item(2, 100)]);
       final report = DataHealthEngine.check(docs: [doc]);
       expect(
         report.issues.where((e) => e.check == HealthCheck.overpaidDocs),
@@ -131,11 +134,24 @@ void main() {
 
     test('الأسطر السليمة (طرف واحد) لا تُبلّغ', () {
       final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 100, currency: 'SAR'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 100,
+          currency: 'SAR',
+        ),
       ];
       final issues = DataHealthEngine.checkLedger(entries);
-      expect(issues.where((e) => e.check == HealthCheck.journalTwoSided), isEmpty);
+      expect(
+        issues.where((e) => e.check == HealthCheck.journalTwoSided),
+        isEmpty,
+      );
     });
 
     test('السطر ثنائي الطرف يدخل الجمع بكلا طرفيه دون تغيير حكم التوازن', () {
@@ -143,23 +159,52 @@ void main() {
       // السطر ثنائي الطرف يضيف 50 للمدين و50 للدائن معاً فالفرق يبقى
       // هو نفسه، والخطأ يُبلّغ منفصلاً عن التوازن.
       final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 50, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'bank', debit: 50, credit: 50, currency: 'SAR'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 50,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'bank',
+          debit: 50,
+          credit: 50,
+          currency: 'SAR',
+        ),
       ];
       final issues = DataHealthEngine.checkLedger(entries);
-      expect(issues.where((e) => e.check == HealthCheck.journalTwoSided), hasLength(1));
+      expect(
+        issues.where((e) => e.check == HealthCheck.journalTwoSided),
+        hasLength(1),
+      );
       // مدين 150 مقابل دائن 100 → غير متوازن.
-      expect(issues.where((e) => e.check == HealthCheck.unbalancedStock), hasLength(1));
+      expect(
+        issues.where((e) => e.check == HealthCheck.unbalancedStock),
+        hasLength(1),
+      );
     });
   });
 
   group('انحدار: المبالغ السالبة وغير الصالحة', () {
     test('سعر سالب وكمية سالبة في الأسطر', () {
-      final doc = _doc(items: [
-        _item(-2, 10),
-        InvoiceItem(id: InvoiceItem.newId(), type: 'صنف', quantity: 1, unitPrice: -3),
-      ]);
+      final doc = _doc(
+        items: [
+          _item(-2, 10),
+          InvoiceItem(
+            id: InvoiceItem.newId(),
+            type: 'صنف',
+            quantity: 1,
+            unitPrice: -3,
+          ),
+        ],
+      );
       final report = DataHealthEngine.check(docs: [doc]);
       final invalid = report.issues
           .where((e) => e.check == HealthCheck.invalidAmounts)
@@ -177,7 +222,9 @@ void main() {
       final report = DataHealthEngine.check(docs: [doc]);
       expect(
         report.issues.any(
-          (e) => e.check == HealthCheck.invalidAmounts && e.message.contains('الكمية'),
+          (e) =>
+              e.check == HealthCheck.invalidAmounts &&
+              e.message.contains('الكمية'),
         ),
         true,
       );
@@ -202,14 +249,18 @@ void main() {
       final r1 = DataHealthEngine.check(docs: [high]);
       expect(
         r1.issues.any(
-          (e) => e.level == HealthLevel.warning && e.message.contains('نسبة الضريبة'),
+          (e) =>
+              e.level == HealthLevel.warning &&
+              e.message.contains('نسبة الضريبة'),
         ),
         true,
       );
       final r2 = DataHealthEngine.check(docs: [nan]);
       expect(
         r2.issues.any(
-          (e) => e.level == HealthLevel.error && e.message.contains('نسبة الضريبة'),
+          (e) =>
+              e.level == HealthLevel.error &&
+              e.message.contains('نسبة الضريبة'),
         ),
         true,
       );
@@ -229,10 +280,17 @@ void main() {
     });
 
     test('مصروف بمبلغ سالب أو غير منتهٍ يُكتشف', () {
-      final report = DataHealthEngine.check(docs: const [], expenses: [
-        ExpenseRecord(title: 'وقود', amount: -40, dateIso: '2026-06-01'),
-        ExpenseRecord(title: 'صيانة', amount: double.nan, dateIso: '2026-06-01'),
-      ]);
+      final report = DataHealthEngine.check(
+        docs: const [],
+        expenses: [
+          ExpenseRecord(title: 'وقود', amount: -40, dateIso: '2026-06-01'),
+          ExpenseRecord(
+            title: 'صيانة',
+            amount: double.nan,
+            dateIso: '2026-06-01',
+          ),
+        ],
+      );
       final invalid = report.issues
           .where((e) => e.check == HealthCheck.invalidAmounts)
           .toList();
@@ -262,31 +320,74 @@ void main() {
       // مدين SAR 100 مقابل دائن 'sar ' 100: كانت ستظهر كعملتين
       // غير متوازنتين كل على حدة قبل التوحيد.
       final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 100, currency: 'sar '),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 100,
+          currency: 'sar ',
+        ),
       ];
       expect(DataHealthEngine.checkLedger(entries), isEmpty);
     });
 
-    test('عدم التوازن داخل العملة الموحدة يُبلّغ مرة واحدة بالمفتاح الموحد', () {
-      final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 80, currency: 'sar'),
-      ];
-      final issues = DataHealthEngine.checkLedger(entries);
-      final unbalanced = issues
-          .where((e) => e.check == HealthCheck.unbalancedStock)
-          .toList();
-      expect(unbalanced, hasLength(1));
-      expect(unbalanced.first.message, contains('(SAR)'));
-    });
+    test(
+      'عدم التوازن داخل العملة الموحدة يُبلّغ مرة واحدة بالمفتاح الموحد',
+      () {
+        final entries = [
+          JournalEntry(
+            dateIso: '2026-06-01',
+            account: 'cash',
+            debit: 100,
+            currency: 'SAR',
+          ),
+          JournalEntry(
+            dateIso: '2026-06-01',
+            account: 'sales',
+            credit: 80,
+            currency: 'sar',
+          ),
+        ];
+        final issues = DataHealthEngine.checkLedger(entries);
+        final unbalanced = issues
+            .where((e) => e.check == HealthCheck.unbalancedStock)
+            .toList();
+        expect(unbalanced, hasLength(1));
+        expect(unbalanced.first.message, contains('(SAR)'));
+      },
+    );
 
     test('العملة الفارغة تبقى مجموعة مستقلة ولا تُخلط بعملة محددة', () {
       final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 10, currency: ''),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 10, currency: ''),
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 5, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 5, currency: 'SAR'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 10,
+          currency: '',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 10,
+          currency: '',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 5,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 5,
+          currency: 'SAR',
+        ),
       ];
       expect(DataHealthEngine.checkLedger(entries), isEmpty);
     });
@@ -301,8 +402,18 @@ void main() {
       );
       bad.debit = double.nan;
       final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 100, currency: 'SAR'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 100,
+          currency: 'SAR',
+        ),
         bad,
       ];
       final issues = DataHealthEngine.checkLedger(entries);
@@ -311,7 +422,10 @@ void main() {
         hasLength(1),
       );
       // التوازن محسوب على الأسطر السليمة فقط → متوازن.
-      expect(issues.where((e) => e.check == HealthCheck.unbalancedStock), isEmpty);
+      expect(
+        issues.where((e) => e.check == HealthCheck.unbalancedStock),
+        isEmpty,
+      );
     });
 
     test('قيمة دائن سالبة تُكتشف ولا تُفسد التوازن', () {
@@ -325,8 +439,18 @@ void main() {
       );
       bad.credit = -80;
       final entries = [
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 100, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 100, currency: 'SAR'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 100,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 100,
+          currency: 'SAR',
+        ),
         bad,
       ];
       final issues = DataHealthEngine.checkLedger(entries);
@@ -334,14 +458,32 @@ void main() {
         issues.where((e) => e.check == HealthCheck.invalidAmounts),
         hasLength(1),
       );
-      expect(issues.where((e) => e.check == HealthCheck.unbalancedStock), isEmpty);
+      expect(
+        issues.where((e) => e.check == HealthCheck.unbalancedStock),
+        isEmpty,
+      );
     });
 
     test('ميزان المراجعة يدمج صفوف العملة الواحدة المكتوبة بحالات مختلفة', () {
       final report = buildTrialBalance([
-        JournalEntry(dateIso: '2026-06-01', account: 'receivable', debit: 50, currency: 'sar'),
-        JournalEntry(dateIso: '2026-06-01', account: 'receivable', debit: 50, currency: 'SAR'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 100, currency: 'SAR'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'receivable',
+          debit: 50,
+          currency: 'sar',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'receivable',
+          debit: 50,
+          currency: 'SAR',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 100,
+          currency: 'SAR',
+        ),
       ]);
       final receivableRows = report.rows
           .where((r) => r.account == LedgerAccount.receivable)
@@ -354,8 +496,18 @@ void main() {
 
     test('الرموز العربية تبقى كما هي بعد التوحيد', () {
       final report = buildTrialBalance([
-        JournalEntry(dateIso: '2026-06-01', account: 'cash', debit: 10, currency: 'ر.س'),
-        JournalEntry(dateIso: '2026-06-01', account: 'sales', credit: 10, currency: 'ر.س'),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'cash',
+          debit: 10,
+          currency: 'ر.س',
+        ),
+        JournalEntry(
+          dateIso: '2026-06-01',
+          account: 'sales',
+          credit: 10,
+          currency: 'ر.س',
+        ),
       ]);
       expect(report.currencies, ['ر.س']);
       expect(report.isFullyBalanced, true);

@@ -45,7 +45,8 @@ class DbHelper {
 
   /// تبديل المرجع للاختبارات فقط — استدعِ `clearInstanceForTesting` بعد انتهاء الاختبار.
   @visibleForTesting
-  static void setInstanceForTesting(DbHelper helper) => _instanceOverride = helper;
+  static void setInstanceForTesting(DbHelper helper) =>
+      _instanceOverride = helper;
 
   /// إعادة المرجع الافتراضي بعد الاختبار.
   @visibleForTesting
@@ -128,7 +129,7 @@ class DbHelper {
   /// تبقى طبقة قاعدة البيانات بلا اعتماد على الخدمات، وفشل التسجيل
   /// نفسه ملتصق ولا يغطي الخطأ الأصلي أبداً.
   static Future<void> Function(Object error, StackTrace? stackTrace)?
-      writeFailureLogger;
+  writeFailureLogger;
 
   Future<T> guardWrite<T>(Future<T> Function() op) async {
     _activeWrites++;
@@ -154,7 +155,8 @@ class DbHelper {
   /// بإضافته. منذ بند 14: يدعم Linux وmacOS بجانب Windows.
   static void _configureWindowsDatabaseFactory() {
     // كشف المنصة المكتبية الموحد (Windows + Linux + macOS).
-    final isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
+    final isDesktop =
+        defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.macOS;
     if (!isDesktop || _windowsDatabaseFactoryInitialized) {
@@ -167,7 +169,8 @@ class DbHelper {
 
   static Future<String> _databasePath() async {
     // الأجهزة المكتبية تستخدم مجلد دعم التطبيق (مستقل عن منصة sqflite).
-    final isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
+    final isDesktop =
+        defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.macOS;
     if (isDesktop) {
@@ -663,7 +666,8 @@ class DbHelper {
     return rows.map(SupplierRecord.fromMap).toList();
   }
 
-  Future<void> saveSupplier(SupplierRecord s) => guardWrite(() => _saveSupplierRaw(s));
+  Future<void> saveSupplier(SupplierRecord s) =>
+      guardWrite(() => _saveSupplierRaw(s));
 
   Future<void> _saveSupplierRaw(SupplierRecord s) async {
     final db = await database;
@@ -685,7 +689,8 @@ class DbHelper {
   /// حذف سجل مورد — لا يحذف مستندات المشتريات المرتبطة (تبقى سليمة)،
   /// لكن يرفض الحذف إن كان المورد مستخدماً في مشتريات قائمة لتفادي
   /// فقدان المرجع. يعيد true عند الحذظ و false إن كان مستخدماً.
-  Future<bool> deleteSupplier(int id) => guardWrite(() => _deleteSupplierRaw(id));
+  Future<bool> deleteSupplier(int id) =>
+      guardWrite(() => _deleteSupplierRaw(id));
 
   Future<bool> _deleteSupplierRaw(int id) async {
     final db = await database;
@@ -748,7 +753,8 @@ class DbHelper {
 
   /// حفظ مشتريات: الأسطر وحركات الإدخال للمخزون وسجل المورد وآخر تكلفة
   /// للصنف وسجل التدقيق كلها في معاملة واحدة.
-  Future<int> savePurchase(PurchaseDoc p) => guardWrite(() => _savePurchaseRaw(p));
+  Future<int> savePurchase(PurchaseDoc p) =>
+      guardWrite(() => _savePurchaseRaw(p));
 
   Future<int> _savePurchaseRaw(PurchaseDoc p) async {
     final lines = p.validLines;
@@ -1037,7 +1043,8 @@ class DbHelper {
     );
   }
 
-  Future<void> deletePurchase(int id) => guardWrite(() => _deletePurchaseRaw(id));
+  Future<void> deletePurchase(int id) =>
+      guardWrite(() => _deletePurchaseRaw(id));
 
   Future<void> _deletePurchaseRaw(int id) async {
     final db = await database;
@@ -1100,7 +1107,14 @@ class DbHelper {
     required String itemName,
     required double delta,
     String note = '',
-  }) => guardWrite(() => _addStockAdjustmentRaw(itemKey: itemKey, itemName: itemName, delta: delta, note: note));
+  }) => guardWrite(
+    () => _addStockAdjustmentRaw(
+      itemKey: itemKey,
+      itemName: itemName,
+      delta: delta,
+      note: note,
+    ),
+  );
 
   Future<void> _addStockAdjustmentRaw({
     required String itemKey,
@@ -1137,7 +1151,14 @@ class DbHelper {
     required double minStock,
     required int leadDays,
     required double packSize,
-  }) => guardWrite(() => _updateStockSettingsRaw(itemKey, minStock: minStock, leadDays: leadDays, packSize: packSize));
+  }) => guardWrite(
+    () => _updateStockSettingsRaw(
+      itemKey,
+      minStock: minStock,
+      leadDays: leadDays,
+      packSize: packSize,
+    ),
+  );
 
   Future<void> _updateStockSettingsRaw(
     String itemKey, {
@@ -1194,7 +1215,13 @@ class DbHelper {
     required int sourceInvoiceId,
     required String frequency,
     required String nextRunIso,
-  }) => guardWrite(() => _addRecurringTemplateRaw(sourceInvoiceId: sourceInvoiceId, frequency: frequency, nextRunIso: nextRunIso));
+  }) => guardWrite(
+    () => _addRecurringTemplateRaw(
+      sourceInvoiceId: sourceInvoiceId,
+      frequency: frequency,
+      nextRunIso: nextRunIso,
+    ),
+  );
 
   Future<int> _addRecurringTemplateRaw({
     required int sourceInvoiceId,
@@ -1215,7 +1242,13 @@ class DbHelper {
     int id, {
     required String nextRunIso,
     required String lastRunIso,
-  }) => guardWrite(() => _updateRecurringRunRaw(id, nextRunIso: nextRunIso, lastRunIso: lastRunIso));
+  }) => guardWrite(
+    () => _updateRecurringRunRaw(
+      id,
+      nextRunIso: nextRunIso,
+      lastRunIso: lastRunIso,
+    ),
+  );
 
   Future<void> _updateRecurringRunRaw(
     int id, {
@@ -1231,7 +1264,8 @@ class DbHelper {
     );
   }
 
-  Future<void> deactivateRecurring(int id) => guardWrite(() => _deactivateRecurringRaw(id));
+  Future<void> deactivateRecurring(int id) =>
+      guardWrite(() => _deactivateRecurringRaw(id));
 
   Future<void> _deactivateRecurringRaw(int id) async {
     final db = await database;
@@ -1400,7 +1434,8 @@ class DbHelper {
   }
 
   /// حفظ مصروف (إضافة أو تعديل) مع قيد الدفتر، داخل معاملة واحدة.
-  Future<int> saveExpense(ExpenseRecord e) => guardWrite(() => _saveExpenseRaw(e));
+  Future<int> saveExpense(ExpenseRecord e) =>
+      guardWrite(() => _saveExpenseRaw(e));
 
   Future<int> _saveExpenseRaw(ExpenseRecord e) async {
     final db = await database;
@@ -1509,9 +1544,13 @@ class DbHelper {
   }
 
   /// تسجيل تصحيح التصنيف (التعلم من المستخدم) مع عدّاد التكرار.
-  Future<void> learnExpenseCategory(String titleNorm, String category) => guardWrite(() => _learnExpenseCategoryRaw(titleNorm, category));
+  Future<void> learnExpenseCategory(String titleNorm, String category) =>
+      guardWrite(() => _learnExpenseCategoryRaw(titleNorm, category));
 
-  Future<void> _learnExpenseCategoryRaw(String titleNorm, String category) async {
+  Future<void> _learnExpenseCategoryRaw(
+    String titleNorm,
+    String category,
+  ) async {
     if (titleNorm.isEmpty || category.isEmpty) return;
     final db = await database;
     await db.execute(
@@ -1584,7 +1623,14 @@ class DbHelper {
     required double amount,
     required String method,
     required String dateIso,
-  }) => guardWrite(() => _addPaymentJournalRaw(doc: doc, amount: amount, method: method, dateIso: dateIso));
+  }) => guardWrite(
+    () => _addPaymentJournalRaw(
+      doc: doc,
+      amount: amount,
+      method: method,
+      dateIso: dateIso,
+    ),
+  );
 
   Future<void> _addPaymentJournalRaw({
     required InvoiceDoc doc,
@@ -1620,7 +1666,13 @@ class DbHelper {
     required PurchaseDoc purchase,
     required int purchaseId,
     bool isBank = false,
-  }) => guardWrite(() => _addPurchaseJournalRaw(purchase: purchase, purchaseId: purchaseId, isBank: isBank));
+  }) => guardWrite(
+    () => _addPurchaseJournalRaw(
+      purchase: purchase,
+      purchaseId: purchaseId,
+      isBank: isBank,
+    ),
+  );
 
   Future<void> _addPurchaseJournalRaw({
     required PurchaseDoc purchase,
@@ -1756,7 +1808,8 @@ class DbHelper {
 
   /// كتابة قيد مزدوج متوازن جاهز (للقيود اليدوية والتوسعات القادمة).
   /// يرفض بصراحة أي قيد غير متوازن — لا تسوية صامتة أبداً.
-  Future<void> postBalancedEntry(BalancedEntry entry) => guardWrite(() => _postBalancedEntryRaw(entry));
+  Future<void> postBalancedEntry(BalancedEntry entry) =>
+      guardWrite(() => _postBalancedEntryRaw(entry));
 
   Future<void> _postBalancedEntryRaw(BalancedEntry entry) async {
     if (!entry.isBalanced) {
@@ -1902,7 +1955,14 @@ class DbHelper {
     required String name,
     required AccountType type,
     String? parentKey,
-  }) => guardWrite(() => _addCustomAccountRaw(code: code, name: name, type: type, parentKey: parentKey));
+  }) => guardWrite(
+    () => _addCustomAccountRaw(
+      code: code,
+      name: name,
+      type: type,
+      parentKey: parentKey,
+    ),
+  );
 
   Future<void> _addCustomAccountRaw({
     required String code,
@@ -1972,7 +2032,8 @@ class DbHelper {
   }
 
   /// تعطيل/تفعيل حساب (لا حذف — التاريخ محفوظ).
-  Future<void> setAccountActive(String key, {required bool active}) => guardWrite(() => _setAccountActiveRaw(key, active: active));
+  Future<void> setAccountActive(String key, {required bool active}) =>
+      guardWrite(() => _setAccountActiveRaw(key, active: active));
 
   Future<void> _setAccountActiveRaw(String key, {required bool active}) async {
     final db = await database;
@@ -2018,10 +2079,8 @@ class DbHelper {
   }
 
   /// إضافة مركز تكلفة جديد — الرقم فريد.
-  Future<void> addCostCenter({
-    required String code,
-    required String name,
-  }) => guardWrite(() => _addCostCenterRaw(code: code, name: name));
+  Future<void> addCostCenter({required String code, required String name}) =>
+      guardWrite(() => _addCostCenterRaw(code: code, name: name));
 
   Future<void> _addCostCenterRaw({
     required String code,
@@ -2069,7 +2128,8 @@ class DbHelper {
   }
 
   /// تعطيل/تفعيل مركز تكلفة (لا حذف — الحركات المرتبطة تحفظ مرجعه).
-  Future<void> setCostCenterActive(int id, {required bool active}) => guardWrite(() => _setCostCenterActiveRaw(id, active: active));
+  Future<void> setCostCenterActive(int id, {required bool active}) =>
+      guardWrite(() => _setCostCenterActiveRaw(id, active: active));
 
   Future<void> _setCostCenterActiveRaw(int id, {required bool active}) async {
     final db = await database;
@@ -2181,8 +2241,12 @@ class DbHelper {
     final term = search?.trim().toLowerCase() ?? '';
     if (term.isNotEmpty) {
       final like = '%$term%';
-      where.add('(LOWER(TRIM(doc_number)) LIKE ? OR LOWER(client_name) LIKE ?)');
-      args..add(like)..add(like);
+      where.add(
+        '(LOWER(TRIM(doc_number)) LIKE ? OR LOWER(client_name) LIKE ?)',
+      );
+      args
+        ..add(like)
+        ..add(like);
     }
     final w = where.isEmpty ? null : where.join(' AND ');
     final docRows = await db.query(
@@ -2220,10 +2284,8 @@ class DbHelper {
     }
     return [
       for (final row in docRows)
-        InvoiceDoc.fromMap(
-          row,
-          itemsByDoc[row['id'] as int] ?? <InvoiceItem>[],
-        )..payments.addAll(paymentsByDoc[row['id'] as int] ?? const []),
+        InvoiceDoc.fromMap(row, itemsByDoc[row['id'] as int] ?? <InvoiceItem>[])
+          ..payments.addAll(paymentsByDoc[row['id'] as int] ?? const []),
     ];
   }
 
@@ -2257,8 +2319,12 @@ class DbHelper {
     final term = search?.trim().toLowerCase() ?? '';
     if (term.isNotEmpty) {
       final like = '%$term%';
-      where.add('(LOWER(TRIM(doc_number)) LIKE ? OR LOWER(client_name) LIKE ?)');
-      args..add(like)..add(like);
+      where.add(
+        '(LOWER(TRIM(doc_number)) LIKE ? OR LOWER(client_name) LIKE ?)',
+      );
+      args
+        ..add(like)
+        ..add(like);
     }
     final rows = await db.rawQuery(
       'SELECT COUNT(*) AS c FROM invoices'
@@ -2448,7 +2514,8 @@ class DbHelper {
 
   /// حفظ مستند (إضافة أو تعديل) مع كل أصنافه ودفعاته داخل معاملة
   /// واحدة، وبناء سجل العميل وكتالوج أصنافه تلقائياً.
-  Future<int> saveInvoice(InvoiceDoc doc) => guardWrite(() => _saveInvoiceRaw(doc));
+  Future<int> saveInvoice(InvoiceDoc doc) =>
+      guardWrite(() => _saveInvoiceRaw(doc));
 
   Future<int> _saveInvoiceRaw(InvoiceDoc doc) async {
     final db = await database;
@@ -2694,7 +2761,8 @@ class DbHelper {
 
   /// إعادة إدراج مستند محذوف بنفس المعرف وبياناته ودفعاته (لتراجع عن
   /// الحذف). يعمل حتى لو أنشئ مستندات أخرى بعد الحذف.
-  Future<void> restoreInvoice(InvoiceDoc doc) => guardWrite(() => _restoreInvoiceRaw(doc));
+  Future<void> restoreInvoice(InvoiceDoc doc) =>
+      guardWrite(() => _restoreInvoiceRaw(doc));
 
   Future<void> _restoreInvoiceRaw(InvoiceDoc doc) async {
     final db = await database;
@@ -2755,7 +2823,14 @@ class DbHelper {
     required String userId,
     required String deviceId,
     required bool userConfirmed,
-  }) => guardWrite(() => _enableOptionalInvoiceSyncRaw(tenantId: tenantId, userId: userId, deviceId: deviceId, userConfirmed: userConfirmed));
+  }) => guardWrite(
+    () => _enableOptionalInvoiceSyncRaw(
+      tenantId: tenantId,
+      userId: userId,
+      deviceId: deviceId,
+      userConfirmed: userConfirmed,
+    ),
+  );
 
   Future<void> _enableOptionalInvoiceSyncRaw({
     required String tenantId,
@@ -2824,7 +2899,8 @@ class DbHelper {
   }
 
   /// إيقاف العامل المستقبلي مع إبقاء الأحداث المحلية كما هي.
-  Future<void> pauseOptionalInvoiceSync() => guardWrite(() => _pauseOptionalInvoiceSyncRaw());
+  Future<void> pauseOptionalInvoiceSync() =>
+      guardWrite(() => _pauseOptionalInvoiceSyncRaw());
 
   Future<void> _pauseOptionalInvoiceSyncRaw() async {
     final db = await database;
@@ -2859,7 +2935,8 @@ class DbHelper {
   }
 
   /// يسترد claim عالقًا بعد إغلاق التطبيق مع إبقاء الطلب ومفتاحه كما هما.
-  Future<void> recoverInvoiceSyncClaims() => guardWrite(() => _recoverInvoiceSyncClaimsRaw());
+  Future<void> recoverInvoiceSyncClaims() =>
+      guardWrite(() => _recoverInvoiceSyncClaimsRaw());
 
   Future<void> _recoverInvoiceSyncClaimsRaw() async {
     final db = await database;
@@ -2872,7 +2949,8 @@ class DbHelper {
   }
 
   /// حجز أقدم حدث جاهز ذريًا؛ يمنع تشغيل حدث أحدث للفاتورة نفسها قبله.
-  Future<ClaimedInvoiceSyncChange?> claimNextInvoiceSyncChange() => guardWrite(() => _claimNextInvoiceSyncChangeRaw());
+  Future<ClaimedInvoiceSyncChange?> claimNextInvoiceSyncChange() =>
+      guardWrite(() => _claimNextInvoiceSyncChangeRaw());
 
   Future<ClaimedInvoiceSyncChange?> _claimNextInvoiceSyncChangeRaw() async {
     final db = await database;
@@ -2945,7 +3023,13 @@ class DbHelper {
     int outboxId, {
     required String safeErrorCode,
     required DateTime nextAttemptAt,
-  }) => guardWrite(() => _retryInvoiceSyncChangeRaw(outboxId, safeErrorCode: safeErrorCode, nextAttemptAt: nextAttemptAt));
+  }) => guardWrite(
+    () => _retryInvoiceSyncChangeRaw(
+      outboxId,
+      safeErrorCode: safeErrorCode,
+      nextAttemptAt: nextAttemptAt,
+    ),
+  );
 
   Future<void> _retryInvoiceSyncChangeRaw(
     int outboxId, {
@@ -2971,7 +3055,13 @@ class DbHelper {
     int outboxId, {
     required int serverVersion,
     Map<String, Object?>? serverDocument,
-  }) => guardWrite(() => _recordInvoiceSyncConflictRaw(outboxId, serverVersion: serverVersion, serverDocument: serverDocument));
+  }) => guardWrite(
+    () => _recordInvoiceSyncConflictRaw(
+      outboxId,
+      serverVersion: serverVersion,
+      serverDocument: serverDocument,
+    ),
+  );
 
   Future<void> _recordInvoiceSyncConflictRaw(
     int outboxId, {
@@ -2999,7 +3089,9 @@ class DbHelper {
   Future<void> completeInvoiceSyncChange(
     InvoiceOutboxChange change, {
     required int serverVersion,
-  }) => guardWrite(() => _completeInvoiceSyncChangeRaw(change, serverVersion: serverVersion));
+  }) => guardWrite(
+    () => _completeInvoiceSyncChangeRaw(change, serverVersion: serverVersion),
+  );
 
   Future<void> _completeInvoiceSyncChangeRaw(
     InvoiceOutboxChange change, {
@@ -3378,7 +3470,13 @@ class DbHelper {
     List<InvoiceDoc> docs, {
     List<CustomerRecord>? customers,
     List<CatalogItemRecord>? catalogItems,
-  }) => guardWrite(() => _replaceAllInvoicesRaw(docs, customers: customers, catalogItems: catalogItems));
+  }) => guardWrite(
+    () => _replaceAllInvoicesRaw(
+      docs,
+      customers: customers,
+      catalogItems: catalogItems,
+    ),
+  );
 
   Future<int> _replaceAllInvoicesRaw(
     List<InvoiceDoc> docs, {
@@ -3476,7 +3574,8 @@ class DbHelper {
   }
 
   /// حفظ بيانات تواصل عميل (إنشاء أو تحديث بالاسم).
-  Future<bool> saveCustomer(CustomerRecord customer) => guardWrite(() => _saveCustomerRaw(customer));
+  Future<bool> saveCustomer(CustomerRecord customer) =>
+      guardWrite(() => _saveCustomerRaw(customer));
 
   Future<bool> _saveCustomerRaw(CustomerRecord customer) async {
     try {
@@ -3510,7 +3609,8 @@ class DbHelper {
   }
 
   /// حذف سجل عميل من السجل (لا يحذف مستنداته).
-  Future<bool> deleteCustomer(int id) => guardWrite(() => _deleteCustomerRaw(id));
+  Future<bool> deleteCustomer(int id) =>
+      guardWrite(() => _deleteCustomerRaw(id));
 
   Future<bool> _deleteCustomerRaw(int id) async {
     try {
@@ -3561,7 +3661,10 @@ class DbHelper {
     double delta,
     String reason, {
     int? invoiceId,
-  }) => guardWrite(() => _addLoyaltyPointsRaw(customerName, delta, reason, invoiceId: invoiceId));
+  }) => guardWrite(
+    () =>
+        _addLoyaltyPointsRaw(customerName, delta, reason, invoiceId: invoiceId),
+  );
 
   Future<void> _addLoyaltyPointsRaw(
     String customerName,
@@ -3690,7 +3793,9 @@ class DbHelper {
   }
 
   /// قراءة سجل حركات النقاط لعميل.
-  Future<List<Map<String, Object?>>> getLoyaltyTransactions(String customerName) async {
+  Future<List<Map<String, Object?>>> getLoyaltyTransactions(
+    String customerName,
+  ) async {
     final db = await database;
     return db.query(
       'loyalty_transactions',
@@ -3739,10 +3844,7 @@ class DbHelper {
   /// معاملة + [guardWrite] ويفرض `max_uses`. يعيد false إن لم يعد صالحاً
   /// (فُقد أو تجاوز الحد أثناء الحفظ) فيُترك الخصم في الفاتورة لكن دون
   /// استهلاك الكوبون (مسار آمن). يُرجى استدعاء [validateCoupon] أولاً.
-  Future<bool> consumeCoupon(
-    String code, {
-    DateTime? now,
-  }) async {
+  Future<bool> consumeCoupon(String code, {DateTime? now}) async {
     if (code.trim().isEmpty) return false;
     final db = await database;
     final ts = nowIso();
@@ -3764,7 +3866,8 @@ class DbHelper {
           'coupons',
           {
             'used_count': updated.usedCount,
-            'active': updated.usedCount < updated.maxUses || updated.maxUses == 0
+            'active':
+                updated.usedCount < updated.maxUses || updated.maxUses == 0
                 ? 1
                 : 0,
             'updated_at': ts,
@@ -3823,7 +3926,8 @@ class DbHelper {
           'coupons',
           {
             'used_count': updated.usedCount,
-            'active': updated.usedCount < updated.maxUses || updated.maxUses == 0
+            'active':
+                updated.usedCount < updated.maxUses || updated.maxUses == 0
                 ? 1
                 : 0,
             'updated_at': ts,
@@ -3838,7 +3942,8 @@ class DbHelper {
   }
 
   /// حفظ كوبون (إدراج أو تحديث بالكود).
-  Future<int> saveCouponRow(Map<String, Object?> row) => guardWrite(() => _saveCouponRowRaw(row));
+  Future<int> saveCouponRow(Map<String, Object?> row) =>
+      guardWrite(() => _saveCouponRowRaw(row));
 
   Future<int> _saveCouponRowRaw(Map<String, Object?> row) async {
     final db = await database;
@@ -3885,13 +3990,23 @@ class DbHelper {
   }
 
   /// حفظ جدول دفعات لفاتورة (يحذف القديم ثم يدرج الجديد).
-  Future<void> saveInstallments(int invoiceId, List<Map<String, Object?>> rows) => guardWrite(() => _saveInstallmentsRaw(invoiceId, rows));
+  Future<void> saveInstallments(
+    int invoiceId,
+    List<Map<String, Object?>> rows,
+  ) => guardWrite(() => _saveInstallmentsRaw(invoiceId, rows));
 
-  Future<void> _saveInstallmentsRaw(int invoiceId, List<Map<String, Object?>> rows) async {
+  Future<void> _saveInstallmentsRaw(
+    int invoiceId,
+    List<Map<String, Object?>> rows,
+  ) async {
     final db = await database;
     final now = nowIso();
     await db.transaction((txn) async {
-      await txn.delete('installments', where: 'invoice_id = ?', whereArgs: [invoiceId]);
+      await txn.delete(
+        'installments',
+        where: 'invoice_id = ?',
+        whereArgs: [invoiceId],
+      );
       for (final r in rows) {
         await txn.insert('installments', {
           ...r,
@@ -3904,9 +4019,13 @@ class DbHelper {
   }
 
   /// تعليم دفعة كمدفوعة.
-  Future<void> markInstallmentPaid(int installmentId, String paidDateIso) => guardWrite(() => _markInstallmentPaidRaw(installmentId, paidDateIso));
+  Future<void> markInstallmentPaid(int installmentId, String paidDateIso) =>
+      guardWrite(() => _markInstallmentPaidRaw(installmentId, paidDateIso));
 
-  Future<void> _markInstallmentPaidRaw(int installmentId, String paidDateIso) async {
+  Future<void> _markInstallmentPaidRaw(
+    int installmentId,
+    String paidDateIso,
+  ) async {
     final db = await database;
     await db.update(
       'installments',
@@ -4107,7 +4226,8 @@ class DbHelper {
   }
 
   /// حفظ صنف في الكتالوج (إنشاء أو تحديث بالمفتاح).
-  Future<bool> saveCatalogItem(CatalogItemRecord item) => guardWrite(() => _saveCatalogItemRaw(item));
+  Future<bool> saveCatalogItem(CatalogItemRecord item) =>
+      guardWrite(() => _saveCatalogItemRaw(item));
 
   Future<bool> _saveCatalogItemRaw(CatalogItemRecord item) async {
     try {
@@ -4141,7 +4261,8 @@ class DbHelper {
   }
 
   /// حذف صنف من الكتالوج.
-  Future<bool> deleteCatalogItem(int id) => guardWrite(() => _deleteCatalogItemRaw(id));
+  Future<bool> deleteCatalogItem(int id) =>
+      guardWrite(() => _deleteCatalogItemRaw(id));
 
   Future<bool> _deleteCatalogItemRaw(int id) async {
     try {

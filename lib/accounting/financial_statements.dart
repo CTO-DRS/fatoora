@@ -72,9 +72,7 @@ class IncomeStatement {
 
   /// هل القائمة مبنية على حركات فعلاً؟
   bool get isEmpty =>
-      revenueLines.isEmpty &&
-      expenseLines.isEmpty &&
-      unclassified.isEmpty;
+      revenueLines.isEmpty && expenseLines.isEmpty && unclassified.isEmpty;
 }
 
 /// الميزانية العمومية لعملة واحدة حتى تاريخ.
@@ -113,13 +111,11 @@ class BalanceSheet {
   double get totalEquity => totalEquityAccounts + netIncomeToDate;
 
   /// الطرف الائتماني الكامل.
-  double get totalLiabilitiesAndEquity =>
-      totalLiabilities + totalEquity;
+  double get totalLiabilitiesAndEquity => totalLiabilities + totalEquity;
 
   /// فرق التوازن: الأصول − (الالتزامات + حقوق الملكية + ناتج الفترة).
   /// صفر يعني متوازناً؛ أي فرق يُعرض بصراحة ولا يُسوّى صمتاً.
-  double get balanceDifference =>
-      totalAssets - totalLiabilitiesAndEquity;
+  double get balanceDifference => totalAssets - totalLiabilitiesAndEquity;
 
   bool get isBalanced => balanceDifference.abs() <= 0.005;
 
@@ -154,10 +150,7 @@ Map<String, ({double debit, double credit})> accountTotals(
       if (e.dateIso.compareTo(toIso) > 0) continue;
     }
     final t = out[e.account] ?? (debit: 0.0, credit: 0.0);
-    out[e.account] = (
-      debit: t.debit + e.debit,
-      credit: t.credit + e.credit,
-    );
+    out[e.account] = (debit: t.debit + e.debit, credit: t.credit + e.credit);
   }
   return out;
 }
@@ -266,11 +259,7 @@ BalanceSheet buildBalanceSheet(
   final cur = currency.trim();
 
   // ناتج الفترة المتراكم حتى التاريخ: إيرادات − مصروفات على كل الحركات.
-  final income = buildIncomeStatement(
-    allEntries,
-    currency: cur,
-    toIso: toIso,
-  );
+  final income = buildIncomeStatement(allEntries, currency: cur, toIso: toIso);
   final netIncome = income.netProfit;
   final hasActivity = income.entriesCount > 0;
 
@@ -298,8 +287,7 @@ BalanceSheet buildBalanceSheet(
         totals[k]!,
         expectedSide: AccountNormalSide.debit,
       ),
-      AccountType.liability ||
-      AccountType.equity => _toLine(
+      AccountType.liability || AccountType.equity => _toLine(
         k,
         totals[k]!,
         expectedSide: AccountNormalSide.credit,

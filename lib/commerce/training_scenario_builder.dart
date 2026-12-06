@@ -41,16 +41,21 @@ extension TrainingScenarioX on TrainingScenario {
   };
 
   String get description => switch (this) {
-    TrainingScenario.seasonal => 'فواتير بكميات كبيرة في فترة قصيرة — '
-        'لاختبار تحليل الذروة وأداء التقارير.',
-    TrainingScenario.vipClients => '3-5 عملاء بحركات كثيفة وأرصدة كبيرة — '
-        'لاختبار كشوف الحساب وأعمار الديون.',
-    TrainingScenario.lowStock => 'أصناف قاربت حد النقص — لاختبار '
-        'تنبيهات المخزون وإعادة الطلب.',
-    TrainingScenario.multiCurrency => 'فواتير بعملات مختلفة (ر.س/دولار/درهم) — '
-        'لاختبار فصل العملات في التقارير.',
-    TrainingScenario.comprehensive => 'كل السيناريوهات أعلاه في بيانات '
-        'واحدة غنية — لاختبار شامل.',
+    TrainingScenario.seasonal =>
+      'فواتير بكميات كبيرة في فترة قصيرة — '
+          'لاختبار تحليل الذروة وأداء التقارير.',
+    TrainingScenario.vipClients =>
+      '3-5 عملاء بحركات كثيفة وأرصدة كبيرة — '
+          'لاختبار كشوف الحساب وأعمار الديون.',
+    TrainingScenario.lowStock =>
+      'أصناف قاربت حد النقص — لاختبار '
+          'تنبيهات المخزون وإعادة الطلب.',
+    TrainingScenario.multiCurrency =>
+      'فواتير بعملات مختلفة (ر.س/دولار/درهم) — '
+          'لاختبار فصل العملات في التقارير.',
+    TrainingScenario.comprehensive =>
+      'كل السيناريوهات أعلاه في بيانات '
+          'واحدة غنية — لاختبار شامل.',
   };
 }
 
@@ -204,7 +209,13 @@ class TrainingScenarioBuilder {
           'صنف حرج 10',
         ];
       case TrainingScenario.multiCurrency:
-        return ['صنف متعدد 1', 'صنف متعدد 2', 'صنف متعدد 3', 'صنف متعدد 4', 'صنف متعدد 5'];
+        return [
+          'صنف متعدد 1',
+          'صنف متعدد 2',
+          'صنف متعدد 3',
+          'صنف متعدد 4',
+          'صنف متعدد 5',
+        ];
       case TrainingScenario.comprehensive:
         return [
           ...itemsFor(TrainingScenario.seasonal),
@@ -236,21 +247,23 @@ class TrainingScenarioBuilder {
 
     // كميات حسب السيناريو.
     final qty = scenario == TrainingScenario.seasonal
-        ? 10.0 + (index % 20) // كميات كبيرة للموسم.
+        ? 10.0 +
+              (index % 20) // كميات كبيرة للموسم.
         : 1.0 + (index % 5);
 
     // أسعار حسب العملة.
     final price = currency == 'ر.س'
         ? 50.0 + (index % 10) * 10
         : currency == '\$'
-            ? 15.0 + (index % 5) * 5
-            : 20.0 + (index % 8) * 3;
+        ? 15.0 + (index % 5) * 5
+        : 20.0 + (index % 8) * 3;
 
     // مدفوع جزئي لبعض الفواتير (اختبار الآجل).
     final paid = index % 3 == 0 ? price * qty * 0.5 : price * qty;
 
     return InvoiceDoc(
-      docNumber: '$prefix${scenario.name.toUpperCase()}-${index.toString().padLeft(4, '0')}',
+      docNumber:
+          '$prefix${scenario.name.toUpperCase()}-${index.toString().padLeft(4, '0')}',
       docType: DocType.invoice,
       dateIso: at.subtract(Duration(days: dayOffset)).toIso8601String(),
       clientName: client,

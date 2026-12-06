@@ -58,7 +58,10 @@ class _AdvancedBIScreenState extends State<AdvancedBIScreen>
     final seasonal = BusinessIntelligenceEngine.detectSeasonalPatterns(docs);
 
     setState(() {
-      _alerts = ProactiveIntelligenceEngine.build(docs: docs, seasonal: seasonal);
+      _alerts = ProactiveIntelligenceEngine.build(
+        docs: docs,
+        seasonal: seasonal,
+      );
       _profitability = ProfitabilityAnalysisEngine.analyze(docs: docs);
       _weekForecast = SalesForecastEngine.forecastNextWeek(docs);
       _monthForecast = SalesForecastEngine.forecastNextMonth(docs);
@@ -80,10 +83,16 @@ class _AdvancedBIScreenState extends State<AdvancedBIScreen>
           controller: _tabCtrl,
           isScrollable: true,
           tabs: const [
-            Tab(icon: Icon(Icons.notifications_active_rounded, size: 18), text: 'تنبيهات'),
+            Tab(
+              icon: Icon(Icons.notifications_active_rounded, size: 18),
+              text: 'تنبيهات',
+            ),
             Tab(icon: Icon(Icons.trending_up_rounded, size: 18), text: 'ربحية'),
             Tab(icon: Icon(Icons.insights_rounded, size: 18), text: 'توقعات'),
-            Tab(icon: Icon(Icons.price_change_rounded, size: 18), text: 'تسعير'),
+            Tab(
+              icon: Icon(Icons.price_change_rounded, size: 18),
+              text: 'تسعير',
+            ),
             Tab(icon: Icon(Icons.people_rounded, size: 18), text: 'RFM'),
           ],
         ),
@@ -112,14 +121,23 @@ class _AlertsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (alerts.isEmpty) {
-      return Center(child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.check_circle_rounded, size: 48, color: _kMint.withValues(alpha: 0.5)),
-          const SizedBox(height: 12),
-          Text('لا تنبيهات — كل شيء على ما يرام!', style: TextStyle(color: scheme.onSurfaceVariant)),
-        ],
-      ));
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.check_circle_rounded,
+              size: 48,
+              color: _kMint.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'لا تنبيهات — كل شيء على ما يرام!',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -136,7 +154,11 @@ class _AlertCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = alert.type.isCritical ? Colors.red : alert.priority <= 2 ? _kTeal : Colors.amber;
+    final color = alert.type.isCritical
+        ? Colors.red
+        : alert.priority <= 2
+        ? _kTeal
+        : Colors.amber;
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
@@ -149,24 +171,56 @@ class _AlertCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 36, height: 36,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-              child: Icon(alert.type.isCritical ? Icons.priority_high_rounded : Icons.lightbulb_outline_rounded, color: color, size: 20),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                alert.type.isCritical
+                    ? Icons.priority_high_rounded
+                    : Icons.lightbulb_outline_rounded,
+                color: color,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(alert.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  Text(alert.description, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                  Text(
+                    alert.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    alert.description,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-              child: Text(alert.actionLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                alert.actionLabel,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
             ),
           ],
         ),
@@ -184,17 +238,32 @@ class _ProfitabilityTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    if (items.isEmpty) return Center(child: Text('لا بيانات ربحية.', style: TextStyle(color: scheme.onSurfaceVariant)));
+    if (items.isEmpty)
+      return Center(
+        child: Text(
+          'لا بيانات ربحية.',
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      );
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
       itemBuilder: (ctx, i) {
         final p = items[i];
-        final color = p.margin >= 0.3 ? _kMint : p.margin >= 0.15 ? Colors.amber : Colors.red;
+        final color = p.margin >= 0.3
+            ? _kMint
+            : p.margin >= 0.15
+            ? Colors.amber
+            : Colors.red;
         return Card(
           elevation: 0,
           margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5))),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Column(
@@ -202,11 +271,32 @@ class _ProfitabilityTab extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(p.itemName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                    Expanded(
+                      child: Text(
+                        p.itemName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-                      child: Text('${(p.margin * 100).round()}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${(p.margin * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -221,12 +311,27 @@ class _ProfitabilityTab extends StatelessWidget {
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6)),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                   child: Row(
                     children: [
-                      Icon(Icons.lightbulb_outline_rounded, size: 16, color: color),
+                      Icon(
+                        Icons.lightbulb_outline_rounded,
+                        size: 16,
+                        color: color,
+                      ),
                       const SizedBox(width: 6),
-                      Expanded(child: Text(p.suggestion, style: TextStyle(fontSize: 11, color: scheme.onSurface))),
+                      Expanded(
+                        child: Text(
+                          p.suggestion,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -243,8 +348,14 @@ class _ProfitabilityTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+          ),
         ],
       ),
     );
@@ -282,16 +393,19 @@ class _ForecastCard extends StatelessWidget {
     final trendColor = forecast.trend == ForecastTrend.up
         ? _kMint
         : forecast.trend == ForecastTrend.down
-            ? Colors.red
-            : Colors.amber;
+        ? Colors.red
+        : Colors.amber;
     final trendIcon = forecast.trend == ForecastTrend.up
         ? Icons.trending_up_rounded
         : forecast.trend == ForecastTrend.down
-            ? Icons.trending_down_rounded
-            : Icons.trending_flat_rounded;
+        ? Icons.trending_down_rounded
+        : Icons.trending_flat_rounded;
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: trendColor.withValues(alpha: 0.3))),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: trendColor.withValues(alpha: 0.3)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -301,25 +415,55 @@ class _ForecastCard extends StatelessWidget {
               children: [
                 Icon(trendIcon, color: trendColor, size: 22),
                 const SizedBox(width: 8),
-                Text(forecast.period, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(
+                  forecast.period,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: trendColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-                  child: Text(forecast.trend.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: trendColor)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: trendColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    forecast.trend.label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: trendColor,
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                _stat('الإيراد المتوقع', '${fmtMoney(forecast.predictedRevenue)}${forecast.currencySuffix}', trendColor),
+                _stat(
+                  'الإيراد المتوقع',
+                  '${fmtMoney(forecast.predictedRevenue)}${forecast.currencySuffix}',
+                  trendColor,
+                ),
                 _stat('عدد الفواتير', '${forecast.predictedCount}', trendColor),
-                _stat('الثقة', '${(forecast.confidence * 100).round()}%', trendColor),
+                _stat(
+                  'الثقة',
+                  '${(forecast.confidence * 100).round()}%',
+                  trendColor,
+                ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(forecast.basis, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            Text(
+              forecast.basis,
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),
@@ -331,8 +475,18 @@ class _ForecastCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: color)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: color,
+            ),
+          ),
         ],
       ),
     );
@@ -348,7 +502,13 @@ class _PricingTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    if (items.isEmpty) return Center(child: Text('لا بيانات تسعير.', style: TextStyle(color: scheme.onSurfaceVariant)));
+    if (items.isEmpty)
+      return Center(
+        child: Text(
+          'لا بيانات تسعير.',
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      );
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
@@ -356,11 +516,20 @@ class _PricingTab extends StatelessWidget {
         final p = items[i];
         final isUp = p.recommendedPrice > p.currentPrice;
         final isDown = p.recommendedPrice < p.currentPrice;
-        final color = isUp ? _kMint : isDown ? Colors.amber : scheme.onSurfaceVariant;
+        final color = isUp
+            ? _kMint
+            : isDown
+            ? Colors.amber
+            : scheme.onSurfaceVariant;
         return Card(
           elevation: 0,
           margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5))),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
@@ -369,10 +538,25 @@ class _PricingTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p.itemName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                      Text('طلب: ${p.demandLevel.label} • موسم: ${(p.seasonalFactor * 100).round()}%', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                      Text(
+                        p.itemName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Text(
+                        'طلب: ${p.demandLevel.label} • موسم: ${(p.seasonalFactor * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(p.reason, style: TextStyle(fontSize: 11, color: scheme.onSurface)),
+                      Text(
+                        p.reason,
+                        style: TextStyle(fontSize: 11, color: scheme.onSurface),
+                      ),
                     ],
                   ),
                 ),
@@ -380,8 +564,21 @@ class _PricingTab extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('${fmtMoney(p.recommendedPrice)}${p.currencySuffix}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
-                    Text('من ${fmtMoney(p.currentPrice)}${p.currencySuffix}', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                    Text(
+                      '${fmtMoney(p.recommendedPrice)}${p.currencySuffix}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: color,
+                      ),
+                    ),
+                    Text(
+                      'من ${fmtMoney(p.currentPrice)}${p.currencySuffix}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -402,7 +599,13 @@ class _RFMTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    if (items.isEmpty) return Center(child: Text('لا بيانات RFM.', style: TextStyle(color: scheme.onSurfaceVariant)));
+    if (items.isEmpty)
+      return Center(
+        child: Text(
+          'لا بيانات RFM.',
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      );
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
@@ -414,16 +617,30 @@ class _RFMTab extends StatelessWidget {
         return Card(
           elevation: 0,
           margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: color.withValues(alpha: 0.3))),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: color.withValues(alpha: 0.3)),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
                 Container(
-                  width: 40, height: 40,
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
                   child: Center(
-                    child: Text('${r.rScore}${r.fScore}${r.mScore}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+                    child: Text(
+                      '${r.rScore}${r.fScore}${r.mScore}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: color,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -431,22 +648,65 @@ class _RFMTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(r.customerName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
-                        child: Text(r.segment.label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+                      Text(
+                        r.customerName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
-                      Text(r.recommendation, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          r.segment.label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        r.recommendation,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('${fmtMoney(r.monetary)}${r.currencySuffix}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                    Text('${r.frequency} مرة', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
-                    Text('${r.recency} يوم', style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+                    Text(
+                      '${fmtMoney(r.monetary)}${r.currencySuffix}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      '${r.frequency} مرة',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '${r.recency} يوم',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ],

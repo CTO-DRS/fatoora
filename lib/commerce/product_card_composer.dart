@@ -7,6 +7,7 @@
 /// (لا ذهبي). إن وُجد شعار للمتجر يُستخدم هو ولونه المستخرج.
 library;
 
+import 'card_layers.dart';
 import 'brand_band.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -107,6 +108,8 @@ class ProductCardComposer {
     int width = defaultWidth,
     int height = defaultHeight,
   }) async => BrandBand.wrap(
+    offerText: options.offerText,
+    accent: store.accentColor,
     await _composeUnsigned(
       product: product,
       store: store,
@@ -189,6 +192,16 @@ class ProductCardComposer {
       Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       Paint()..color = Colors.white,
     );
+    if (options.livingBg) {
+      CardLayers.backdrop(
+        canvas,
+        width.toDouble(),
+        height.toDouble(),
+        accent: accent,
+        deep: store.darkColor,
+        dark: false,
+      );
+    }
 
     // 2) إطار خارجي بلون المتجر.
     const borderWidth = 18.0;
@@ -374,10 +387,10 @@ class ProductCardComposer {
       maxWidth: width - 120,
       style: TextStyle(
         color: const Color(0xFF1F2937),
-        fontSize: 40,
-        fontWeight: FontWeight.w800,
+        fontSize: 52,
+        fontWeight: FontWeight.w900,
         fontFamily: 'NotoSansArabic',
-        height: 1.2,
+        height: 1.15,
       ),
       align: TextAlign.right,
       maxLines: 2,
@@ -388,7 +401,7 @@ class ProductCardComposer {
       _drawText(
         canvas,
         'رقم الصنف: ${product.code}',
-        Offset(60.0, nameTop + 160),
+        Offset(60.0, nameTop + 150),
         maxWidth: width - 120,
         style: TextStyle(
           color: dark.withValues(alpha: 0.7),
@@ -401,7 +414,7 @@ class ProductCardComposer {
 
     // 6) كتلة السعر في الأسفل.
     if (options.showPrice) {
-      const priceBottom = 92.0;
+      const priceBottom = 70.0;
       final priceText = product.price != null
           ? _formatPrice(product.price!, product.currency)
           : 'السعر عند الطلب';
@@ -410,7 +423,7 @@ class ProductCardComposer {
           text: priceText,
           style: TextStyle(
             color: Colors.white,
-            fontSize: product.price != null ? 48 : 36,
+            fontSize: product.price != null ? 64 : 40,
             fontWeight: FontWeight.w900,
             fontFamily: 'NotoSansArabic',
           ),
@@ -464,6 +477,16 @@ class ProductCardComposer {
       Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       Paint()..color = bg,
     );
+    if (options.livingBg) {
+      CardLayers.backdrop(
+        canvas,
+        width.toDouble(),
+        height.toDouble(),
+        accent: accent,
+        deep: store.darkColor,
+        dark: true,
+      );
+    }
     // إطار خارجي بلون المتجر.
     const borderWidth = 14.0;
     canvas.drawRRect(
@@ -630,7 +653,6 @@ class ProductCardComposer {
       );
     }
 
-
     return _finish(recorder, width, height);
   }
 
@@ -652,6 +674,16 @@ class ProductCardComposer {
       Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       Paint()..color = Colors.white,
     );
+    if (options.livingBg) {
+      CardLayers.backdrop(
+        canvas,
+        width.toDouble(),
+        height.toDouble(),
+        accent: accent,
+        deep: store.darkColor,
+        dark: false,
+      );
+    }
 
     // شريط علوي رفيع بلون المتجر مع الاسم.
     canvas.drawRect(
@@ -778,6 +810,16 @@ class ProductCardComposer {
       Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       Paint()..color = Colors.white,
     );
+    if (options.livingBg) {
+      CardLayers.backdrop(
+        canvas,
+        width.toDouble(),
+        height.toDouble(),
+        accent: accent,
+        deep: store.darkColor,
+        dark: false,
+      );
+    }
 
     // اسم المتجر أعلى اليمين مع خط رفيع تحته بلون المتجر.
     _drawText(

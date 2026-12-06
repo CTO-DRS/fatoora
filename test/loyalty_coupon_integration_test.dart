@@ -40,10 +40,9 @@ InvoiceDoc _paidInvoice({
     paidAmount: paid,
     items: [InvoiceItem(id: 'i', type: 'صنف', quantity: 1, unitPrice: net)],
   );
-  doc.payments.add(PaymentRecord(
-    amount: paid,
-    dateIso: '2026-12-01T09:00:00.000',
-  ));
+  doc.payments.add(
+    PaymentRecord(amount: paid, dateIso: '2026-12-01T09:00:00.000'),
+  );
   return doc;
 }
 
@@ -142,11 +141,7 @@ void main() {
         minRedeemPoints: 100,
       );
       await db.addLoyaltyPoints('محمد', 500, 'كسب مبدئي');
-      final value = await db.redeemLoyaltyPoints(
-        'محمد',
-        200,
-        policy: policy,
-      );
+      final value = await db.redeemLoyaltyPoints('محمد', 200, policy: policy);
       expect(value, 20); // 200 × 0.10
       final accounts = await db.getLoyaltyAccounts();
       expect(accounts.first['points'], 300);
@@ -212,10 +207,7 @@ void main() {
         paid: 1000,
       );
       doc.id = 999;
-      const policy = LoyaltyPolicy(
-        pointsPerCurrency: 1,
-        earnOnPaidOnly: true,
-      );
+      const policy = LoyaltyPolicy(pointsPerCurrency: 1, earnOnPaidOnly: true);
       final pts = await db.earnLoyaltyFromInvoice(doc, policy: policy);
       expect(pts, 1000);
       final accounts = await db.getLoyaltyAccounts();

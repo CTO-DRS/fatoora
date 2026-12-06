@@ -37,8 +37,7 @@ void main() {
     return db;
   }
 
-  test('migrateToV20 ينشئ جدول voice_notes والفهرس ويحفظ القديم',
-      () async {
+  test('migrateToV20 ينشئ جدول voice_notes والفهرس ويحفظ القديم', () async {
     final path = await freshPath('v20_test');
     final db = await openV19WithVoiceSchema(path);
     try {
@@ -79,8 +78,7 @@ void main() {
     }
   });
 
-  test('VoiceNoteService دورة كاملة على SQLite حقيقي عبر guardWrite',
-      () async {
+  test('VoiceNoteService دورة كاملة على SQLite حقيقي عبر guardWrite', () async {
     final path = await freshPath('v20_service');
     final db = await openV19WithVoiceSchema(path);
     await db.transaction((txn) async {

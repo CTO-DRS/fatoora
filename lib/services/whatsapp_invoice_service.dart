@@ -20,10 +20,7 @@ import '../utils/formatters.dart';
 
 /// نتيجة تركيب فاتورة واتساب.
 class WhatsAppInvoiceResult {
-  const WhatsAppInvoiceResult({
-    required this.text,
-    required this.imagePaths,
-  });
+  const WhatsAppInvoiceResult({required this.text, required this.imagePaths});
 
   /// نص ملخص الفاتورة (جاهز للإرسال كرسالة واتساب).
   final String text;
@@ -110,7 +107,9 @@ class WhatsAppInvoiceService {
   /// يبني نص ملخص الفاتورة بصيغة واتساب واضحة (RTL عربي).
   static String _buildText(InvoiceDoc doc, StoreCardIdentity store) {
     final lines = <String>[];
-    final storeName = store.name.trim().isNotEmpty ? store.name.trim() : 'فاتورة';
+    final storeName = store.name.trim().isNotEmpty
+        ? store.name.trim()
+        : 'فاتورة';
     lines.add('*$storeName*');
     if (store.phone.trim().isNotEmpty) {
       lines.add('هاتف: ${store.phone.trim()}');
@@ -144,7 +143,9 @@ class WhatsAppInvoiceService {
       lines.add('الخصم: ${fmtMoney(doc.discount)}');
     }
     if (doc.vatRate > 0) {
-      lines.add('الضريبة (${doc.vatRate.toStringAsFixed(0)}%): ${fmtMoney(doc.vatAmount)}');
+      lines.add(
+        'الضريبة (${doc.vatRate.toStringAsFixed(0)}%): ${fmtMoney(doc.vatAmount)}',
+      );
     }
     lines.add('*الإجمالي: ${fmtMoney(doc.grandTotal)} ${doc.currency}*');
     if (doc.paidAmount > 0 && doc.paidAmount < doc.grandTotal) {

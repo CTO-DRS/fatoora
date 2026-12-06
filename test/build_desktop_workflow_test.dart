@@ -8,13 +8,21 @@ void main() {
     final content = file.readAsStringSync();
 
     test('الملف موجود', () {
-      expect(file.existsSync(), isTrue, reason: 'ملف build_desktop.yml غير موجود');
+      expect(
+        file.existsSync(),
+        isTrue,
+        reason: 'ملف build_desktop.yml غير موجود',
+      );
     });
 
     test('يحتوي على job لبناء Linux', () {
       expect(content, contains('build-linux'));
       expect(content, contains('runs-on: ubuntu-latest'));
-      expect(content, contains('libgtk-3-dev'), reason: 'تبعيات GTK مطلوبة لـ Linux');
+      expect(
+        content,
+        contains('libgtk-3-dev'),
+        reason: 'تبعيات GTK مطلوبة لـ Linux',
+      );
       expect(content, contains('ninja-build'));
       expect(content, contains('flutter build linux --release'));
     });
@@ -72,10 +80,16 @@ void main() {
 
     test('Windows: رفع artifact وربط بالإصدار', () {
       expect(content, contains('fatoora-windows-x64'));
-      expect(content, contains('fatoora-windows-x64.zip'),
-          reason: 'الإصدار يرفق حزمة مضغوطة (exe + DLLs) لا الملف التنفيذي وحده');
-      expect(content, contains('Compress-Archive'),
-          reason: 'ضغط مجلد Release كاملاً قبل الإرفاق');
+      expect(
+        content,
+        contains('fatoora-windows-x64.zip'),
+        reason: 'الإصدار يرفق حزمة مضغوطة (exe + DLLs) لا الملف التنفيذي وحده',
+      );
+      expect(
+        content,
+        contains('Compress-Archive'),
+        reason: 'ضغط مجلد Release كاملاً قبل الإرفاق',
+      );
     });
 
     test('كل المنصات الثلاث (Linux + macOS + Windows) مغطاة', () {

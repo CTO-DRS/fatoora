@@ -103,9 +103,24 @@ void main() {
 
     test('توصيات مرتبة بالأولوية (حرج أولاً)', () {
       final patterns = [
-        const QueryPattern(table: 't1', whereColumns: ['a'], orderByColumns: [], frequency: 1),
-        const QueryPattern(table: 't2', whereColumns: ['b'], orderByColumns: [], frequency: 5),
-        const QueryPattern(table: 't3', whereColumns: ['c'], orderByColumns: [], frequency: 3),
+        const QueryPattern(
+          table: 't1',
+          whereColumns: ['a'],
+          orderByColumns: [],
+          frequency: 1,
+        ),
+        const QueryPattern(
+          table: 't2',
+          whereColumns: ['b'],
+          orderByColumns: [],
+          frequency: 5,
+        ),
+        const QueryPattern(
+          table: 't3',
+          whereColumns: ['c'],
+          orderByColumns: [],
+          frequency: 3,
+        ),
       ];
       final recs = PerformanceAnalyzer.analyze(
         patterns: patterns,
@@ -178,8 +193,18 @@ void main() {
 
     test('لا تكرار في التوصيات لنفس الجدول/الأعمدة', () {
       final patterns = [
-        const QueryPattern(table: 'invoices', whereColumns: ['a'], orderByColumns: [], frequency: 5),
-        const QueryPattern(table: 'invoices', whereColumns: ['a'], orderByColumns: [], frequency: 4),
+        const QueryPattern(
+          table: 'invoices',
+          whereColumns: ['a'],
+          orderByColumns: [],
+          frequency: 5,
+        ),
+        const QueryPattern(
+          table: 'invoices',
+          whereColumns: ['a'],
+          orderByColumns: [],
+          frequency: 4,
+        ),
       ];
       final recs = PerformanceAnalyzer.analyze(
         patterns: patterns,
@@ -192,16 +217,8 @@ void main() {
   group('PerformanceAnalyzer — computeStats', () {
     test('يبني إحصائيات مرتبة تنازلياً', () {
       final stats = PerformanceAnalyzer.computeStats(
-        tableSizes: {
-          'invoices': 5000,
-          'journal': 1000,
-          'audit_log': 200,
-        },
-        indexCounts: {
-          'invoices': 3,
-          'journal': 2,
-          'audit_log': 1,
-        },
+        tableSizes: {'invoices': 5000, 'journal': 1000, 'audit_log': 200},
+        indexCounts: {'invoices': 3, 'journal': 2, 'audit_log': 1},
       );
       expect(stats.first.name, 'invoices'); // الأكبر أولاً.
       expect(stats.first.estimatedRows, 5000);
@@ -257,7 +274,12 @@ void main() {
         ),
       ];
       final stats = [
-        const TableStats(name: 'invoices', estimatedRows: 5000, hasIndex: true, indexCount: 3),
+        const TableStats(
+          name: 'invoices',
+          estimatedRows: 5000,
+          hasIndex: true,
+          indexCount: 3,
+        ),
       ];
       final report = PerformanceAnalyzer.buildReport(
         recommendations: recs,
@@ -277,14 +299,26 @@ void main() {
     });
 
     test('مع فهرس = أسرع من بلا فهرس', () {
-      final withIdx = PerformanceAnalyzer.estimateQueryTime(rows: 10000, hasIndex: true);
-      final without = PerformanceAnalyzer.estimateQueryTime(rows: 10000, hasIndex: false);
+      final withIdx = PerformanceAnalyzer.estimateQueryTime(
+        rows: 10000,
+        hasIndex: true,
+      );
+      final without = PerformanceAnalyzer.estimateQueryTime(
+        rows: 10000,
+        hasIndex: false,
+      );
       expect(withIdx, lessThan(without));
     });
 
     test('1 صف = سريع دائماً (كلاهما صغير)', () {
-      final withIdx = PerformanceAnalyzer.estimateQueryTime(rows: 1, hasIndex: true);
-      final without = PerformanceAnalyzer.estimateQueryTime(rows: 1, hasIndex: false);
+      final withIdx = PerformanceAnalyzer.estimateQueryTime(
+        rows: 1,
+        hasIndex: true,
+      );
+      final without = PerformanceAnalyzer.estimateQueryTime(
+        rows: 1,
+        hasIndex: false,
+      );
       // كلاهما سريع (< 1ms) — الفهرس لا يفيد لصف واحد لكنه ليس بطيئاً.
       expect(withIdx, lessThan(1.0));
       expect(without, lessThan(1.0));

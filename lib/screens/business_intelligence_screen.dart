@@ -52,7 +52,8 @@ class _BusinessIntelligenceScreenState
     for (final doc in docs) {
       if (doc.docType != DocType.invoice || doc.isDraft) continue;
       for (final item in doc.items) {
-        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0) continue;
+        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0)
+          continue;
         pricesByItem.putIfAbsent(item.type.trim(), () => []);
         pricesByItem[item.type.trim()]!.insert(0, item.unitPrice!);
       }
@@ -61,14 +62,18 @@ class _BusinessIntelligenceScreenState
     final suggestions = <PriceSuggestion>[];
     for (final entry in pricesByItem.entries) {
       if (entry.value.length < 2) continue;
-      suggestions.add(BusinessIntelligenceEngine.suggestPrice(
-        itemName: entry.key,
-        prices: entry.value,
-      ));
+      suggestions.add(
+        BusinessIntelligenceEngine.suggestPrice(
+          itemName: entry.key,
+          prices: entry.value,
+        ),
+      );
     }
     suggestions.sort((a, b) => b.confidence.compareTo(a.confidence));
 
-    final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(docs: docs);
+    final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(
+      docs: docs,
+    );
     final recs = BusinessIntelligenceEngine.recommendCustomers(docs: docs);
     final seasonal = BusinessIntelligenceEngine.detectSeasonalPatterns(docs);
 
@@ -97,7 +102,10 @@ class _BusinessIntelligenceScreenState
           padding: const EdgeInsets.all(16),
           children: [
             // توصية العملاء.
-            const SectionHeader(title: 'توصية العملاء', icon: Icons.people_rounded),
+            const SectionHeader(
+              title: 'توصية العملاء',
+              icon: Icons.people_rounded,
+            ),
             const SizedBox(height: 10),
             if (_recommendations.isEmpty)
               _emptyCard('لا بيانات عملاء كافية.')
@@ -107,7 +115,10 @@ class _BusinessIntelligenceScreenState
             const SizedBox(height: 16),
 
             // تسعير ذكي.
-            const SectionHeader(title: 'تسعير ذكي مقترح', icon: Icons.price_change_rounded),
+            const SectionHeader(
+              title: 'تسعير ذكي مقترح',
+              icon: Icons.price_change_rounded,
+            ),
             const SizedBox(height: 10),
             if (_priceSuggestions.isEmpty)
               _emptyCard('لا أسعار كافية للتسعير الذكي.')
@@ -117,17 +128,22 @@ class _BusinessIntelligenceScreenState
             const SizedBox(height: 16),
 
             // شذوذ الأسعار.
-            const SectionHeader(title: 'كشف شذوذ الأسعار', icon: Icons.warning_amber_rounded),
+            const SectionHeader(
+              title: 'كشف شذوذ الأسعار',
+              icon: Icons.warning_amber_rounded,
+            ),
             const SizedBox(height: 10),
             if (_anomalies.isEmpty)
               _emptyCard('لا شذوذ في الأسعار — كلها ضمن المتوسط.')
             else
-              for (final a in _anomalies)
-                _AnomalyCard(anomaly: a),
+              for (final a in _anomalies) _AnomalyCard(anomaly: a),
             const SizedBox(height: 16),
 
             // الأنماط الموسمية.
-            const SectionHeader(title: 'الأنماط الموسمية', icon: Icons.calendar_month_rounded),
+            const SectionHeader(
+              title: 'الأنماط الموسمية',
+              icon: Icons.calendar_month_rounded,
+            ),
             const SizedBox(height: 10),
             if (_seasonal.isEmpty)
               _emptyCard('لا بيانات موسمية كافية.')
@@ -150,8 +166,10 @@ class _BusinessIntelligenceScreenState
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Text(message,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+        child: Text(
+          message,
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+        ),
       ),
     );
   }
@@ -167,8 +185,8 @@ class _CustomerRecommendationCard extends StatelessWidget {
     final scoreColor = rec.score >= 0.7
         ? _kMint
         : rec.score >= 0.5
-            ? Colors.amber.shade700
-            : Colors.red.shade400;
+        ? Colors.amber.shade700
+        : Colors.red.shade400;
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
@@ -203,24 +221,40 @@ class _CustomerRecommendationCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(rec.customerName,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 13)),
-                  Text(rec.recommendation,
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                  Text(
+                    rec.customerName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    rec.recommendation,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('${fmtMoney(rec.totalPurchases)}${rec.currencySuffix}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 12)),
-                Text('${rec.purchaseFrequency} فاتورة',
-                    style: TextStyle(
-                        fontSize: 10, color: scheme.onSurfaceVariant)),
+                Text(
+                  '${fmtMoney(rec.totalPurchases)}${rec.currencySuffix}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  '${rec.purchaseFrequency} فاتورة',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ],
@@ -252,13 +286,21 @@ class _PriceSuggestionCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(suggestion.itemName,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 13)),
+                  Text(
+                    suggestion.itemName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text(suggestion.reason,
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                  Text(
+                    suggestion.reason,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -266,14 +308,21 @@ class _PriceSuggestionCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(fmtMoney(suggestion.suggestedPrice),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: _kTeal)),
-                Text('آخر: ${fmtMoney(suggestion.lastPrice)}',
-                    style: TextStyle(
-                        fontSize: 10, color: scheme.onSurfaceVariant)),
+                Text(
+                  fmtMoney(suggestion.suggestedPrice),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: _kTeal,
+                  ),
+                ),
+                Text(
+                  'آخر: ${fmtMoney(suggestion.lastPrice)}',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ],
@@ -290,7 +339,9 @@ class _AnomalyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = anomaly.isHighAnomaly ? Colors.red.shade700 : Colors.blue.shade700;
+    final color = anomaly.isHighAnomaly
+        ? Colors.red.shade700
+        : Colors.blue.shade700;
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
@@ -302,27 +353,43 @@ class _AnomalyCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-            Icon(anomaly.isHighAnomaly
-                ? Icons.arrow_upward_rounded
-                : Icons.arrow_downward_rounded,
-                color: color, size: 20),
+            Icon(
+              anomaly.isHighAnomaly
+                  ? Icons.arrow_upward_rounded
+                  : Icons.arrow_downward_rounded,
+              color: color,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(anomaly.itemName,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 13)),
-                  Text('${anomaly.docNumber} — الفعلي: ${fmtMoney(anomaly.actualPrice)}${anomaly.currencySuffix}',
-                      style: TextStyle(
-                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                  Text(
+                    anomaly.itemName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    '${anomaly.docNumber} — الفعلي: ${fmtMoney(anomaly.actualPrice)}${anomaly.currencySuffix}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Text('${(anomaly.deviation * 100).round()}%',
-                style: TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 14, color: color)),
+            Text(
+              '${(anomaly.deviation * 100).round()}%',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: color,
+              ),
+            ),
           ],
         ),
       ),
@@ -339,8 +406,19 @@ class _SeasonalCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final maxVal = seasonal.values.fold<double>(0, (a, b) => a > b ? a : b);
     const monthNames = [
-      '', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+      '',
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
     ];
     return Card(
       elevation: 0,
@@ -360,9 +438,13 @@ class _SeasonalCard extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: 60,
-                        child: Text(monthNames[m],
-                            style: TextStyle(
-                                fontSize: 11, color: scheme.onSurfaceVariant)),
+                        child: Text(
+                          monthNames[m],
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -379,10 +461,14 @@ class _SeasonalCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       SizedBox(
                         width: 60,
-                        child: Text(fmtMoney(seasonal[m]!),
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          fmtMoney(seasonal[m]!),
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),

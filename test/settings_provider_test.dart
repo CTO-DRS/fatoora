@@ -152,9 +152,7 @@ void main() {
     });
 
     test('قيمة تالفة من التخزين تعود للافتراضية عند التحميل', () async {
-      SharedPreferences.setMockInitialValues({
-        'voiceWakeWordPhrase': '«» ؟؟',
-      });
+      SharedPreferences.setMockInitialValues({'voiceWakeWordPhrase': '«» ؟؟'});
       final settings = SettingsProvider();
       await settings.load();
       expect(settings.voiceWakePhrase, 'يا فاتورة');

@@ -28,11 +28,17 @@ void main() {
     });
 
     test('fifteenMinutes = 15 دقيقة', () {
-      expect(AutoLockTimeout.fifteenMinutes.duration, const Duration(minutes: 15));
+      expect(
+        AutoLockTimeout.fifteenMinutes.duration,
+        const Duration(minutes: 15),
+      );
     });
 
     test('thirtyMinutes = 30 دقيقة', () {
-      expect(AutoLockTimeout.thirtyMinutes.duration, const Duration(minutes: 30));
+      expect(
+        AutoLockTimeout.thirtyMinutes.duration,
+        const Duration(minutes: 30),
+      );
     });
 
     test('never = null', () {
@@ -253,7 +259,10 @@ void main() {
 
   group('SecurityPolicyEngine — securityScore', () {
     test('immediate = 1.0', () {
-      expect(SecurityPolicyEngine.securityScore(AutoLockTimeout.immediate), 1.0);
+      expect(
+        SecurityPolicyEngine.securityScore(AutoLockTimeout.immediate),
+        1.0,
+      );
     });
 
     test('never = 0.0', () {
@@ -270,8 +279,11 @@ void main() {
         SecurityPolicyEngine.securityScore(AutoLockTimeout.never),
       ];
       for (var i = 1; i < scores.length; i++) {
-        expect(scores[i - 1], greaterThan(scores[i]),
-            reason: 'النتائج غير تنازلية عند $i');
+        expect(
+          scores[i - 1],
+          greaterThan(scores[i]),
+          reason: 'النتائج غير تنازلية عند $i',
+        );
       }
     });
   });
@@ -279,21 +291,30 @@ void main() {
   group('SecurityPolicyEngine — recommend', () {
     test('جهاز مشترك = immediate', () {
       expect(
-        SecurityPolicyEngine.recommend(hasFinancialData: true, sharedDevice: true),
+        SecurityPolicyEngine.recommend(
+          hasFinancialData: true,
+          sharedDevice: true,
+        ),
         AutoLockTimeout.immediate,
       );
     });
 
     test('بيانات مالية + جهاز شخصي = fiveMinutes', () {
       expect(
-        SecurityPolicyEngine.recommend(hasFinancialData: true, sharedDevice: false),
+        SecurityPolicyEngine.recommend(
+          hasFinancialData: true,
+          sharedDevice: false,
+        ),
         AutoLockTimeout.fiveMinutes,
       );
     });
 
     test('لا بيانات مالية + جهاز شخصي = fifteenMinutes', () {
       expect(
-        SecurityPolicyEngine.recommend(hasFinancialData: false, sharedDevice: false),
+        SecurityPolicyEngine.recommend(
+          hasFinancialData: false,
+          sharedDevice: false,
+        ),
         AutoLockTimeout.fifteenMinutes,
       );
     });
@@ -301,7 +322,10 @@ void main() {
     test('جهاز مشترك يقدم على البيانات المالية', () {
       // sharedDevice=true يأخذ أولوية حتى لو hasFinancialData=false.
       expect(
-        SecurityPolicyEngine.recommend(hasFinancialData: false, sharedDevice: true),
+        SecurityPolicyEngine.recommend(
+          hasFinancialData: false,
+          sharedDevice: true,
+        ),
         AutoLockTimeout.immediate,
       );
     });
@@ -313,7 +337,10 @@ void main() {
     });
 
     test('defaultClipboardClearDelay = 30 ثانية', () {
-      expect(SecurityPolicyEngine.defaultClipboardClearDelay, const Duration(seconds: 30));
+      expect(
+        SecurityPolicyEngine.defaultClipboardClearDelay,
+        const Duration(seconds: 30),
+      );
     });
 
     test('escalatingDelays يحوي 4 مستويات', () {

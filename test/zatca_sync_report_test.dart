@@ -134,8 +134,10 @@ void main() {
     test('فشل الإبلاغ (NOT_REPORTED) — لا خلص', () async {
       final service = ZatcaSyncReportService(
         client: ZatcaReportingClient(
-          transport: _MockTransport('{"status":"NOT_REPORTED","errors":["e"]}',
-              statusCode: 400),
+          transport: _MockTransport(
+            '{"status":"NOT_REPORTED","errors":["e"]}',
+            statusCode: 400,
+          ),
         ),
       );
       final result = await service.reportAndClear(

@@ -68,9 +68,7 @@ class RecurringSchedule {
       cursor = next(cursor, f);
       guard++;
     }
-    final kept = due.length > maxRuns
-        ? due.sublist(due.length - maxRuns)
-        : due;
+    final kept = due.length > maxRuns ? due.sublist(due.length - maxRuns) : due;
     return (due: kept, resumeAt: cursor);
   }
 }

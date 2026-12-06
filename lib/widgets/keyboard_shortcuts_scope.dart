@@ -62,7 +62,8 @@ class _KeyboardShortcutsScopeState extends State<KeyboardShortcutsScope> {
   bool _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
     // كشف Ctrl (أو Cmd على macOS).
-    final ctrl = HardwareKeyboard.instance.isControlPressed ||
+    final ctrl =
+        HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final intent = GeneralShortcutsEngine.resolve(
@@ -74,7 +75,8 @@ class _KeyboardShortcutsScopeState extends State<KeyboardShortcutsScope> {
     // إن وُجدت شاشة مرتبطة، تحقق أن القصد متاح لها.
     if (widget.screen != null) {
       final available = GeneralShortcutsEngine.bindingsFor(widget.screen!);
-      final isAvailable = available.any((b) => b.intent == intent) ||
+      final isAvailable =
+          available.any((b) => b.intent == intent) ||
           intent == GeneralShortcutIntent.back;
       if (!isAvailable) return false;
     }
@@ -153,10 +155,7 @@ class ShortcutsHelpDialog extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item.description,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurface,
-                      ),
+                      style: TextStyle(fontSize: 12, color: scheme.onSurface),
                     ),
                   ),
                 ],

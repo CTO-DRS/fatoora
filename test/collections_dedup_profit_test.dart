@@ -27,14 +27,16 @@ InvoiceDoc _doc({
     vatRate: vat,
     paidAmount: paid,
   );
-  d.items.add(InvoiceItem(
-    id: 'it-$number',
-    type: 'صنف',
-    quantity: qty,
-    unitPrice: price,
-    unit: unit,
-    cost: cost,
-  ));
+  d.items.add(
+    InvoiceItem(
+      id: 'it-$number',
+      type: 'صنف',
+      quantity: qty,
+      unitPrice: price,
+      unit: unit,
+      cost: cost,
+    ),
+  );
   return d;
 }
 
@@ -84,18 +86,29 @@ void main() {
     });
 
     test('منع التذكير المتكرر خلال فترة السكون', () {
-      final h = ReminderHistory.parse(
-        ['1:${now.subtract(const Duration(days: 2)).toIso8601String()}']);
+      final h = ReminderHistory.parse([
+        '1:${now.subtract(const Duration(days: 2)).toIso8601String()}',
+      ]);
       expect(h.shouldRemind(1, now: now), false);
       expect(h.shouldRemind(2, now: now), true);
     });
 
     test('ترتيب العملاء حسب المخاطر', () {
       final docs = [
-        _doc(number: 'FTR-0010', client: 'متأخر كبير',
-          dateIso: DateTime(2026, 3, 1).toIso8601String(), paid: 0, docId: 10),
-        _doc(number: 'FTR-0011', client: 'جديد متأخر قليلاً',
-          dateIso: DateTime(2026, 6, 5).toIso8601String(), paid: 0, docId: 11),
+        _doc(
+          number: 'FTR-0010',
+          client: 'متأخر كبير',
+          dateIso: DateTime(2026, 3, 1).toIso8601String(),
+          paid: 0,
+          docId: 10,
+        ),
+        _doc(
+          number: 'FTR-0011',
+          client: 'جديد متأخر قليلاً',
+          dateIso: DateTime(2026, 6, 5).toIso8601String(),
+          paid: 0,
+          docId: 11,
+        ),
       ];
       final ranked = CollectionsEngine.clientRiskRanking(docs, now: now);
       expect(ranked.first.client, 'متأخر كبير');
@@ -151,7 +164,11 @@ void main() {
       final items = [
         CatalogItemRecord(id: 1, key: 't:سكر أبيض', name: 'سكر أبيض'),
         CatalogItemRecord(
-          id: 2, key: 't:سكر أبيض 1', name: 'سكر أبيض', barcode: '6281000'),
+          id: 2,
+          key: 't:سكر أبيض 1',
+          name: 'سكر أبيض',
+          barcode: '6281000',
+        ),
       ];
       final dups = DedupEngine.duplicateItems(items);
       expect(dups, hasLength(1));
@@ -187,7 +204,9 @@ void main() {
 
     test('سطر بلا تكلفة يظهر في التحذير ولا يُفترض ربحاً منه', () {
       final doc = InvoiceDoc(docNumber: 'FTR-0100', dateIso: '2026-06-01');
-      doc.items.add(InvoiceItem(id: 'x1', type: 'صنف', quantity: 5, unitPrice: 50));
+      doc.items.add(
+        InvoiceItem(id: 'x1', type: 'صنف', quantity: 5, unitPrice: 50),
+      );
       final s = ProfitEngine.docProfit(doc);
       expect(s.unknownCostRevenue, 250);
       expect(s.profit, 0);
@@ -195,32 +214,43 @@ void main() {
 
     test('البيع بأقل من التكلفة يعطي ربحاً سالباً', () {
       final doc = _doc(
-        number: 'FTR-0101', client: 'عميل', dateIso: '2026-06-01',
-        qty: 2, price: 50, cost: 80);
+        number: 'FTR-0101',
+        client: 'عميل',
+        dateIso: '2026-06-01',
+        qty: 2,
+        price: 50,
+        cost: 80,
+      );
       final s = ProfitEngine.docProfit(doc);
       expect(s.profit, lessThan(0));
-      expect(
-        ProfitEngine.sellingBelowCost(sellPrice: 50, unitCost: 80),
-        true,
-      );
-      expect(
-        ProfitEngine.sellingBelowCost(sellPrice: 90, unitCost: 80),
-        false,
-      );
+      expect(ProfitEngine.sellingBelowCost(sellPrice: 50, unitCost: 80), true);
+      expect(ProfitEngine.sellingBelowCost(sellPrice: 90, unitCost: 80), false);
     });
 
     test('المتوسط المرجّح بالكميات', () {
       final avg = ProfitEngine.movingAvgCost(
-        oldAvg: 100, oldQty: 10, newQty: 10, newCost: 60);
+        oldAvg: 100,
+        oldQty: 10,
+        newQty: 10,
+        newCost: 60,
+      );
       expect(avg, closeTo(80, 0.0001));
       expect(
         ProfitEngine.movingAvgCost(
-          oldAvg: 0, oldQty: 0, newQty: 5, newCost: 40),
+          oldAvg: 0,
+          oldQty: 0,
+          newQty: 5,
+          newCost: 40,
+        ),
         40,
       );
       expect(
         ProfitEngine.movingAvgCost(
-          oldAvg: 50, oldQty: 10, newQty: 0, newCost: 0),
+          oldAvg: 50,
+          oldQty: 10,
+          newQty: 0,
+          newCost: 0,
+        ),
         50,
       );
     });

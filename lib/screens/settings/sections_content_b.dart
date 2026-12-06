@@ -258,8 +258,7 @@ extension _SettingsContentB on _SettingsScreenState {
       if (widget.initialSection == SettingsSection.voice) ...[
         _Section(
           title: 'الصوت والأوامر',
-          subtitle:
-              'تحكم في إتاحة الميكروفون وطريقة الاستماع في مركز الأوامر.',
+          subtitle: 'تحكم في إتاحة الميكروفون وطريقة الاستماع في مركز الأوامر.',
           child: Consumer<SettingsProvider>(
             builder: (context, settings, _) => Column(
               children: [
@@ -283,10 +282,7 @@ extension _SettingsContentB on _SettingsScreenState {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    Icons.hearing_rounded,
-                    color: scheme.primary,
-                  ),
+                  secondary: Icon(Icons.hearing_rounded, color: scheme.primary),
                   title: const Text(
                     'تذكّر وضع الاستماع المستمر',
                     style: TextStyle(fontSize: 12.5),
@@ -319,8 +315,7 @@ extension _SettingsContentB on _SettingsScreenState {
                   ),
                   value: settings.voiceWakeWord,
                   onChanged: settings.voiceCommandsEnabled
-                      ? (value) =>
-                            settings.updateVoiceOptions(wakeWord: value)
+                      ? (value) => settings.updateVoiceOptions(wakeWord: value)
                       : null,
                 ),
                 // لوحة تخصيص العبارة (v0.3.16): زر تغيير + إرجاع
@@ -329,11 +324,7 @@ extension _SettingsContentB on _SettingsScreenState {
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        size: 18,
-                        color: scheme.primary,
-                      ),
+                      Icon(Icons.tune_rounded, size: 18, color: scheme.primary),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -353,9 +344,8 @@ extension _SettingsContentB on _SettingsScreenState {
                         TextButton(
                           onPressed: settings.voiceCommandsEnabled
                               ? () => settings.updateVoiceOptions(
-                                    wakePhrase:
-                                        WakeWordEngine.defaultWakePhrase,
-                                  )
+                                  wakePhrase: WakeWordEngine.defaultWakePhrase,
+                                )
                               : null,
                           child: const Text('الافتراضية'),
                         ),
@@ -422,9 +412,9 @@ extension _SettingsContentB on _SettingsScreenState {
             leading: const Icon(Icons.inventory_2_outlined),
             title: const Text('فتح المخزون والمشتريات'),
             trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const InventoryScreen()),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const InventoryScreen())),
           ),
         ),
         const SizedBox(height: 16),

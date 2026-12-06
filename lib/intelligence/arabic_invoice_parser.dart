@@ -221,10 +221,36 @@ class ArabicInvoiceParser {
 
   // ---------- الوحدات ----------
   static const List<String> _unitNames = [
-    'كرتون', 'كراتين', 'باكت', 'علبة', 'علب', 'كيس', 'أكياس', 'اكياس',
-    'درزن', 'دزينة', 'صندوق', 'صناديق', 'حبة', 'حبات', 'قطعة', 'قطع',
-    'متر', 'أمتار', 'امطار', 'كيلو', 'كيلوجرام', 'كجم', 'لتر', 'ليتر',
-    'طن', 'شنطة', 'شوال', 'جركن', 'طبق', 'مكعب',
+    'كرتون',
+    'كراتين',
+    'باكت',
+    'علبة',
+    'علب',
+    'كيس',
+    'أكياس',
+    'اكياس',
+    'درزن',
+    'دزينة',
+    'صندوق',
+    'صناديق',
+    'حبة',
+    'حبات',
+    'قطعة',
+    'قطع',
+    'متر',
+    'أمتار',
+    'امطار',
+    'كيلو',
+    'كيلوجرام',
+    'كجم',
+    'لتر',
+    'ليتر',
+    'طن',
+    'شنطة',
+    'شوال',
+    'جركن',
+    'طبق',
+    'مكعب',
   ];
 
   /// استخراج وحدة من نص سطر.
@@ -310,7 +336,9 @@ class ArabicInvoiceParser {
         _hasAny(raw, ['بدون ضريبة', 'بلا ضريبة', 'بدون فاتورة ضريبية'])) {
       return ParsedIntent(kind: IntentKind.noVat, raw: raw);
     }
-    final vatM = RegExp(r'ضريبة\s*([0-9\u0660-\u0669]+)\s*(?:٪|%)?').firstMatch(raw);
+    final vatM = RegExp(
+      r'ضريبة\s*([0-9\u0660-\u0669]+)\s*(?:٪|%)?',
+    ).firstMatch(raw);
     if (vatM != null && !_hasAny(raw, ['بدون'])) {
       return ParsedIntent(
         kind: IntentKind.setVat,
@@ -321,7 +349,11 @@ class ArabicInvoiceParser {
     if (_hasAny(raw, ['اعرض المتبقي', 'أعرض المتبقي', 'المتبقي'])) {
       return ParsedIntent(kind: IntentKind.showRemaining, raw: raw);
     }
-    if (_hasAny(raw, ['المبيعات هذا الشهر', 'مبيعات هذا الشهر', 'المبيعات الشهرية'])) {
+    if (_hasAny(raw, [
+      'المبيعات هذا الشهر',
+      'مبيعات هذا الشهر',
+      'المبيعات الشهرية',
+    ])) {
       return ParsedIntent(kind: IntentKind.showSales, raw: raw);
     }
 
@@ -352,7 +384,9 @@ class ArabicInvoiceParser {
     }
 
     // 5. اعرض فواتير العميل.
-    final clientInvoices = RegExp(r'فواتير\s+(?:العميل\s+)?(.+)').firstMatch(raw);
+    final clientInvoices = RegExp(
+      r'فواتير\s+(?:العميل\s+)?(.+)',
+    ).firstMatch(raw);
     if (clientInvoices != null && _hasAny(raw, ['اعرض', 'أعرض', 'شو'])) {
       return ParsedIntent(
         kind: IntentKind.showClientInvoices,
@@ -375,7 +409,14 @@ class ArabicInvoiceParser {
 
     // 7. إنشاء فاتورة/عرض سعر مع أسطر.
     final isQuotation = _hasAny(raw, ['عرض سعر', 'عرض أسعار']);
-    if (_hasAny(raw, ['أنشئ', 'انشئ', 'افتح فاتورة', 'فاتورة', 'فاتورة جديدة', 'عرض سعر']) ||
+    if (_hasAny(raw, [
+          'أنشئ',
+          'انشئ',
+          'افتح فاتورة',
+          'فاتورة',
+          'فاتورة جديدة',
+          'عرض سعر',
+        ]) ||
         _looksLikeItems(raw)) {
       final client = _extractClient(raw);
       final lines = parseLines(_stripCommandWords(raw));
@@ -426,7 +467,9 @@ class ArabicInvoiceParser {
     return ParsedIntent(
       kind: IntentKind.unknown,
       raw: raw,
-      issues: const ['لم أفهم الأمر — جرّب: أنشئ فاتورة لمحمد، 10 كراتين سكر بسعر 120'],
+      issues: const [
+        'لم أفهم الأمر — جرّب: أنشئ فاتورة لمحمد، 10 كراتين سكر بسعر 120',
+      ],
     );
   }
 
@@ -450,9 +493,22 @@ class ArabicInvoiceParser {
   static String _stripCommandWords(String text) {
     var t = text;
     for (final w in [
-      'أنشئ فاتورة', 'انشئ فاتورة', 'أنشئ عرض سعر', 'انشئ عرض سعر',
-      'أنشئ', 'انشئ', 'افتح فاتورة', 'فاتورة جديدة', 'فاتورة', 'عرض سعر',
-      'أضف', 'اضف', 'بدون ضريبة', 'بلا ضريبة', 'من فضلك', 'لو سمحت',
+      'أنشئ فاتورة',
+      'انشئ فاتورة',
+      'أنشئ عرض سعر',
+      'انشئ عرض سعر',
+      'أنشئ',
+      'انشئ',
+      'افتح فاتورة',
+      'فاتورة جديدة',
+      'فاتورة',
+      'عرض سعر',
+      'أضف',
+      'اضف',
+      'بدون ضريبة',
+      'بلا ضريبة',
+      'من فضلك',
+      'لو سمحت',
     ]) {
       t = t.replaceAll(w, '،');
     }
@@ -572,7 +628,10 @@ class ArabicInvoiceParser {
       if (qty == null) continue;
       final unit = extractUnit(seg);
       var name = seg
-          .replaceAll(RegExp(r'[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,][0-9]+)?'), ' ')
+          .replaceAll(
+            RegExp(r'[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,][0-9]+)?'),
+            ' ',
+          )
           .trim();
       for (final u in _unitNames) {
         name = name.replaceAll(u, ' ');
@@ -584,34 +643,38 @@ class ArabicInvoiceParser {
       if (name.isEmpty) {
         // «الصنف الثاني» أو «الصنف 2» — إشارة ترتيبية.
         final ord = RegExp(
-                r'(?:الصنف|المنتج)\s*(?:ال)?([^0-9\u0660-\u0669\s،؛,]+|[0-9\u0660-\u0669]+)')
-            .firstMatch(seg);
+          r'(?:الصنف|المنتج)\s*(?:ال)?([^0-9\u0660-\u0669\s،؛,]+|[0-9\u0660-\u0669]+)',
+        ).firstMatch(seg);
         if (ord != null) {
           final idx = parseNumber(ord.group(1)!);
           if (idx != null) {
-            out.add(ParsedLine(
-              raw: seg,
-              quantity: qty,
-              unit: unit,
-              itemName: 'الصنف ${idx.toInt()}',
-              price: lastPrice > 0 ? lastPrice : null,
-              priceUnit: lastPriceUnit,
-              confidence: 0.45,
-            ));
+            out.add(
+              ParsedLine(
+                raw: seg,
+                quantity: qty,
+                unit: unit,
+                itemName: 'الصنف ${idx.toInt()}',
+                price: lastPrice > 0 ? lastPrice : null,
+                priceUnit: lastPriceUnit,
+                confidence: 0.45,
+              ),
+            );
             continue;
           }
         }
         continue;
       }
-      out.add(ParsedLine(
-        raw: seg,
-        quantity: qty,
-        unit: unit,
-        itemName: name,
-        price: lastPrice > 0 ? lastPrice : null,
-        priceUnit: lastPriceUnit,
-        confidence: unit.isEmpty ? 0.6 : 0.85,
-      ));
+      out.add(
+        ParsedLine(
+          raw: seg,
+          quantity: qty,
+          unit: unit,
+          itemName: name,
+          price: lastPrice > 0 ? lastPrice : null,
+          priceUnit: lastPriceUnit,
+          confidence: unit.isEmpty ? 0.6 : 0.85,
+        ),
+      );
     }
     return out;
   }

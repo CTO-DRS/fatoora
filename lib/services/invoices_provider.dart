@@ -400,8 +400,7 @@ class InvoicesProvider extends ChangeNotifier {
             createdAtIso: nowIso(),
             updatedAtIso: nowIso(),
           );
-          final draftId =
-              await _db.guardWrite(() => _db.saveInvoice(draft));
+          final draftId = await _db.guardWrite(() => _db.saveInvoice(draft));
           draft.id = draftId;
           await refreshInvoice(draftId);
           created++;

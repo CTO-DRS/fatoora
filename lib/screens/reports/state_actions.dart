@@ -51,8 +51,9 @@ extension _ReportsStateActions on _ReportsScreenState {
     required String emptyMsg,
   }) async {
     if (errorIf) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(emptyMsg)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(emptyMsg)));
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));

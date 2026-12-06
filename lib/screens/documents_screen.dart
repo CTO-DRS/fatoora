@@ -309,7 +309,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           if (provider.totalCount == 0) {
             return EmptyState(
               title: 'لا توجد مستندات بعد',
-              message: 'ابدأ بإنشاء أول فاتورة أو جدول جرد، وكل البيانات تُحفظ محلياً على جهازك دون إنترنت.',
+              message:
+                  'ابدأ بإنشاء أول فاتورة أو جدول جرد، وكل البيانات تُحفظ محلياً على جهازك دون إنترنت.',
               icon: Icons.receipt_long_outlined,
               actionLabel: 'إنشاء مستند',
               onAction: () => showNewDocSheet(context),

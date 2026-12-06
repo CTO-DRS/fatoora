@@ -95,7 +95,11 @@ class ZatcaPhase2PdfService {
           if (org.phone.trim().isNotEmpty)
             pw.Text(
               'هاتف: ${org.phone.trim()}',
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
         ],
       );
@@ -121,7 +125,11 @@ class ZatcaPhase2PdfService {
             pw.SizedBox(width: 8),
             pw.Text(
               'صفحة ${ctx.pageNumber} من ${ctx.pagesCount}',
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
           ],
         ),
@@ -143,7 +151,11 @@ class ZatcaPhase2PdfService {
             pdfSignature(font: regular, fontSize: 7.5, color: _greyText),
             pw.Text(
               DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
-              style: pw.TextStyle(font: regular, fontSize: 7.5, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 7.5,
+                color: _greyText,
+              ),
             ),
           ],
         ),
@@ -301,7 +313,15 @@ class ZatcaPhase2PdfService {
   ) {
     final rows = <pw.TableRow>[
       _tableRow(
-        ['الرقم', 'المستند', 'العميل', 'التاريخ', 'الإجمالي', 'الضريبة', 'الحالة'],
+        [
+          'الرقم',
+          'المستند',
+          'العميل',
+          'التاريخ',
+          'الإجمالي',
+          'الضريبة',
+          'الحالة',
+        ],
         regular,
         _greyText,
         isHeader: true,
@@ -309,20 +329,24 @@ class ZatcaPhase2PdfService {
     ];
     for (var i = 0; i < report.rows.length; i++) {
       final row = report.rows[i];
-      final dateStr = row.dateIso.length >= 10 ? row.dateIso.substring(0, 10) : row.dateIso;
-      rows.add(_tableRow(
-        [
-          '${i + 1}',
-          row.docNumber,
-          row.clientName,
-          dateStr,
-          fmtMoney(row.totalWithVat),
-          fmtMoney(row.vatAmount),
-          row.status.label,
-        ],
-        regular,
-        _dark,
-      ));
+      final dateStr = row.dateIso.length >= 10
+          ? row.dateIso.substring(0, 10)
+          : row.dateIso;
+      rows.add(
+        _tableRow(
+          [
+            '${i + 1}',
+            row.docNumber,
+            row.clientName,
+            dateStr,
+            fmtMoney(row.totalWithVat),
+            fmtMoney(row.vatAmount),
+            row.status.label,
+          ],
+          regular,
+          _dark,
+        ),
+      );
     }
     return pw.Table(
       border: pw.TableBorder.all(color: _border, width: 0.4),
@@ -348,7 +372,9 @@ class ZatcaPhase2PdfService {
                 font: font,
                 fontSize: isHeader ? 7 : 7.5,
                 color: color,
-                fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+                fontWeight: isHeader
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
               ),
               textDirection: pw.TextDirection.rtl,
               textAlign: pw.TextAlign.center,

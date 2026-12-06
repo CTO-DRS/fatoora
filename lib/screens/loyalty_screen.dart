@@ -62,9 +62,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
             icon: const Icon(Icons.tune_rounded),
             tooltip: 'إعدادات الولاء',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const LoyaltySettingsScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const LoyaltySettingsScreen()),
             ),
           ),
         ],
@@ -117,9 +115,16 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.stars_outlined, size: 48, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.stars_outlined,
+                size: 48,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(height: 12),
-              const Text('لا توجد حسابات ولاء بعد', style: TextStyle(fontSize: 14)),
+              const Text(
+                'لا توجد حسابات ولاء بعد',
+                style: TextStyle(fontSize: 14),
+              ),
               const SizedBox(height: 6),
               const Text(
                 'أضف نقاطاً لعميل ليُنشأ حسابه تلقائياً.',
@@ -150,7 +155,10 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
               foregroundColor: const Color(0xFF0F766E),
               child: const Icon(Icons.person_rounded),
             ),
-            title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              name,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             subtitle: Text(
               '$points نقطة · قيمة الاسترداد ${fmtMoney(value)}'
               '${canRedeem ? ' · قابل للاسترداد' : ' · دون الحد الأدنى'}',
@@ -201,7 +209,9 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
           );
         } else {
           messenger.showSnackBar(
-            SnackBar(content: Text('تم الاسترداد بقيمة خصم ${fmtMoney(value)}')),
+            SnackBar(
+              content: Text('تم الاسترداد بقيمة خصم ${fmtMoney(value)}'),
+            ),
           );
         }
       } catch (e) {
@@ -221,7 +231,11 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.local_offer_outlined, size: 48, color: scheme.onSurfaceVariant),
+              Icon(
+                Icons.local_offer_outlined,
+                size: 48,
+                color: scheme.onSurfaceVariant,
+              ),
               const SizedBox(height: 12),
               const Text('لا توجد كوبونات بعد', style: TextStyle(fontSize: 14)),
               const SizedBox(height: 6),
@@ -249,7 +263,10 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
               valid ? Icons.local_offer_rounded : Icons.local_offer_outlined,
               color: valid ? const Color(0xFF12B886) : scheme.onSurfaceVariant,
             ),
-            title: Text(c.code, style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              c.code,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             subtitle: Text(
               'خصم $discount · استخدام ${c.usedCount}'
               '${c.maxUses > 0 ? '/${c.maxUses}' : ''}'
@@ -269,11 +286,17 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
   Future<void> _addCoupon() async {
     final code = await _prompt('كوبون جديد', 'الكود (مثل SUMMER25)');
     if (code == null || code.trim().isEmpty) return;
-    final pctStr = await _prompt('نسبة الخصم %', 'اتركها فارغة لاستخدام مبلغ ثابت');
+    final pctStr = await _prompt(
+      'نسبة الخصم %',
+      'اتركها فارغة لاستخدام مبلغ ثابت',
+    );
     final amtStr = await _prompt('مبلغ الخصم الثابت', 'اتركه فارغاً لنسبة');
     final pct = double.tryParse(pctStr ?? '') ?? 0;
     final amt = double.tryParse(amtStr ?? '') ?? 0;
-    final until = await _prompt('تاريخ الانتهاء (ISO)', 'مثل 2026-12-31T23:59:00.000');
+    final until = await _prompt(
+      'تاريخ الانتهاء (ISO)',
+      'مثل 2026-12-31T23:59:00.000',
+    );
     final coupon = Coupon(
       code: code.trim().toUpperCase(),
       discountPercent: pct,
@@ -281,7 +304,9 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
       validUntilIso: until ?? '',
       active: true,
     );
-    await DbHelper.instance.saveCouponRow(coupon.toMap(nowIso: DateTime.now().toIso8601String()));
+    await DbHelper.instance.saveCouponRow(
+      coupon.toMap(nowIso: DateTime.now().toIso8601String()),
+    );
     await _reload();
   }
 
@@ -300,11 +325,17 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
         title: Text(title),
         content: TextField(
           controller: controller,
-          decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder()),
+          decoration: InputDecoration(
+            hintText: hint,
+            border: const OutlineInputBorder(),
+          ),
           autofocus: true,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
             child: const Text('موافق'),
@@ -341,9 +372,9 @@ class _InstallmentsTabState extends State<_InstallmentsTab> {
     }
     if (found == null || found.id == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لم أجد فاتورة بهذا الرقم')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('لم أجد فاتورة بهذا الرقم')));
       return;
     }
     final invId = found.id!;
@@ -396,7 +427,11 @@ class _InstallmentsTabState extends State<_InstallmentsTab> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.schedule_send_rounded, size: 40, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.schedule_send_rounded,
+                    size: 40,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(height: 10),
                   const Text('لا يوجد جدول تقسيط لهذه الفاتورة بعد'),
                 ],
@@ -415,18 +450,28 @@ class _InstallmentsTabState extends State<_InstallmentsTab> {
                     leading: CircleAvatar(
                       backgroundColor: inst.paid
                           ? const Color(0xFF12B886).withValues(alpha: 0.16)
-                          : (inst.isOverdue() ? Colors.red.withValues(alpha: 0.14) : scheme.surfaceContainerHighest),
+                          : (inst.isOverdue()
+                                ? Colors.red.withValues(alpha: 0.14)
+                                : scheme.surfaceContainerHighest),
                       child: Icon(
-                        inst.paid ? Icons.check_rounded : Icons.schedule_rounded,
-                        color: inst.paid ? const Color(0xFF0F766E) : (inst.isOverdue() ? Colors.red : scheme.onSurfaceVariant),
+                        inst.paid
+                            ? Icons.check_rounded
+                            : Icons.schedule_rounded,
+                        color: inst.paid
+                            ? const Color(0xFF0F766E)
+                            : (inst.isOverdue()
+                                  ? Colors.red
+                                  : scheme.onSurfaceVariant),
                       ),
                     ),
-                    title: Text('الدفعة ${inst.sequence} — ${fmtMoney(inst.amount)}'),
+                    title: Text(
+                      'الدفعة ${inst.sequence} — ${fmtMoney(inst.amount)}',
+                    ),
                     subtitle: Text(
                       inst.dueDateIso == null
                           ? 'بلا تاريخ استحقاق'
                           : 'الاستحقاق: ${fmtDate(inst.dueDateIso!)}'
-                      '${inst.paid ? " · مدفوعة ${fmtDate(inst.paidDateIso)}" : ""}',
+                                '${inst.paid ? " · مدفوعة ${fmtDate(inst.paidDateIso)}" : ""}',
                       style: const TextStyle(fontSize: 12),
                     ),
                     trailing: inst.paid
@@ -441,7 +486,9 @@ class _InstallmentsTabState extends State<_InstallmentsTab> {
             ),
           )
         else
-          const Expanded(child: Center(child: Text('ابحث برقم فاتورة لعرض جدول تقسيطها'))),
+          const Expanded(
+            child: Center(child: Text('ابحث برقم فاتورة لعرض جدول تقسيطها')),
+          ),
       ],
     );
   }
@@ -506,12 +553,12 @@ class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
       final pv = double.tryParse(_pointValue.text) ?? 0.10;
       final mr = double.tryParse(_minRedeem.text) ?? 100;
       await context.read<SettingsProvider>().updateLoyaltySettings(
-            enabled: _enabled,
-            pointsPerCurrency: ppc > 0 ? ppc : 1.0,
-            pointValue: pv >= 0 ? pv : 0.0,
-            minRedeem: mr >= 0 ? mr : 0,
-            earnOnPaidOnly: _earnOnPaidOnly,
-          );
+        enabled: _enabled,
+        pointsPerCurrency: ppc > 0 ? ppc : 1.0,
+        pointValue: pv >= 0 ? pv : 0.0,
+        minRedeem: mr >= 0 ? mr : 0,
+        earnOnPaidOnly: _earnOnPaidOnly,
+      );
       messenger.showSnackBar(
         const SnackBar(content: Text('تم حفظ إعدادات الولاء')),
       );
@@ -552,7 +599,9 @@ class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
             const SizedBox(height: 4),
             TextField(
               controller: _pointsPerCurrency,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 hintText: 'مثال: 1.0 (نقطة لكل ريال)',
                 border: OutlineInputBorder(),
@@ -570,7 +619,9 @@ class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
             const SizedBox(height: 4),
             TextField(
               controller: _pointValue,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 hintText: 'مثال: 0.10 (10 هللات لكل نقطة)',
                 border: OutlineInputBorder(),
@@ -588,7 +639,9 @@ class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
             const SizedBox(height: 4),
             TextField(
               controller: _minRedeem,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 hintText: 'مثال: 100 (لا يُستردد أقل من 100 نقطة)',
                 border: OutlineInputBorder(),
@@ -598,7 +651,9 @@ class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
             const SizedBox(height: 14),
             SwitchListTile(
               title: const Text('كسب النقاط عند السداد الكامل فقط'),
-              subtitle: const Text('لا تُكتسب النقاط من الفواتير الآجلة حتى تسدد'),
+              subtitle: const Text(
+                'لا تُكتسب النقاط من الفواتير الآجلة حتى تسدد',
+              ),
               value: _earnOnPaidOnly,
               onChanged: (v) => setState(() => _earnOnPaidOnly = v),
               activeColor: const Color(0xFF12B886),

@@ -4,66 +4,82 @@ import 'package:fatoora/voice/enhanced_voice_parser.dart';
 void main() {
   group('EnhancedVoiceParser — detectAction', () {
     test('بيع', () {
-      expect(EnhancedVoiceParser.detectAction('أنشئ فاتورة لمحمد'),
-          BusinessAction.sell);
+      expect(
+        EnhancedVoiceParser.detectAction('أنشئ فاتورة لمحمد'),
+        BusinessAction.sell,
+      );
     });
     test('خلص', () {
-      expect(EnhancedVoiceParser.detectAction('خلص الفاتورة'),
-          BusinessAction.clearance);
+      expect(
+        EnhancedVoiceParser.detectAction('خلص الفاتورة'),
+        BusinessAction.clearance,
+      );
     });
     test('تحصيل', () {
-      expect(EnhancedVoiceParser.detectAction('حصّل 500 من أحمد'),
-          BusinessAction.collect);
+      expect(
+        EnhancedVoiceParser.detectAction('حصّل 500 من أحمد'),
+        BusinessAction.collect,
+      );
     });
     test('تقرير', () {
-      expect(EnhancedVoiceParser.detectAction('اعرض التقرير'),
-          BusinessAction.report);
+      expect(
+        EnhancedVoiceParser.detectAction('اعرض التقرير'),
+        BusinessAction.report,
+      );
     });
     test('شراء', () {
-      expect(EnhancedVoiceParser.detectAction('اشتري 10 كراتين'),
-          BusinessAction.buy);
+      expect(
+        EnhancedVoiceParser.detectAction('اشتري 10 كراتين'),
+        BusinessAction.buy,
+      );
     });
     test('غير محدد', () {
-      expect(EnhancedVoiceParser.detectAction('مرحبا'),
-          BusinessAction.unknown);
+      expect(EnhancedVoiceParser.detectAction('مرحبا'), BusinessAction.unknown);
     });
   });
 
   group('EnhancedVoiceParser — extractWordNumbers', () {
     test('أرقام بسيطة', () {
-      expect(EnhancedVoiceParser.extractWordNumbers('خمسة كراتين'),
-          [5.0]);
+      expect(EnhancedVoiceParser.extractWordNumbers('خمسة كراتين'), [5.0]);
     });
     test('رقم + رقم', () {
-      expect(EnhancedVoiceParser.extractWordNumbers('عشرة وثلاثة'),
-          [10.0, 3.0]);
+      expect(EnhancedVoiceParser.extractWordNumbers('عشرة وثلاثة'), [
+        10.0,
+        3.0,
+      ]);
     });
     test('مئة وألف', () {
-      expect(EnhancedVoiceParser.extractWordNumbers('مئة وألف'),
-          [100.0, 1000.0]);
+      expect(EnhancedVoiceParser.extractWordNumbers('مئة وألف'), [
+        100.0,
+        1000.0,
+      ]);
     });
     test('لا أرقام', () {
-      expect(EnhancedVoiceParser.extractWordNumbers('فاتورة لمحمد'),
-          isEmpty);
+      expect(EnhancedVoiceParser.extractWordNumbers('فاتورة لمحمد'), isEmpty);
     });
     test('تطبيع الهمزات (اثنان)', () {
-      expect(EnhancedVoiceParser.extractWordNumbers('اثنان'),
-          [2.0]);
+      expect(EnhancedVoiceParser.extractWordNumbers('اثنان'), [2.0]);
     });
   });
 
   group('EnhancedVoiceParser — detectCurrency', () {
     test('ريال سعودي', () {
-      expect(EnhancedVoiceParser.detectCurrency('بسعر 50 ريال'),
-          DetectedCurrency.sar);
+      expect(
+        EnhancedVoiceParser.detectCurrency('بسعر 50 ريال'),
+        DetectedCurrency.sar,
+      );
     });
     test('دولار', () {
-      expect(EnhancedVoiceParser.detectCurrency('50 دولار'),
-          DetectedCurrency.usd);
+      expect(
+        EnhancedVoiceParser.detectCurrency('50 دولار'),
+        DetectedCurrency.usd,
+      );
     });
     test('درهم', () {
-      expect(EnhancedVoiceParser.detectCurrency('50 درهم'),
-          DetectedCurrency.aed);
+      expect(
+        EnhancedVoiceParser.detectCurrency('50 درهم'),
+        DetectedCurrency.aed,
+      );
     });
     test('لا عملة', () {
       expect(EnhancedVoiceParser.detectCurrency('فاتورة'), isNull);
@@ -83,7 +99,10 @@ void main() {
     });
     test('الشهر الماضي', () {
       final now = DateTime(2026, 12, 4);
-      final d = EnhancedVoiceParser.detectRelativeDate('الشهر الماضي', now: now);
+      final d = EnhancedVoiceParser.detectRelativeDate(
+        'الشهر الماضي',
+        now: now,
+      );
       expect(d, DateTime(2026, 11, 4));
     });
     test('لا تاريخ', () {
@@ -93,22 +112,27 @@ void main() {
 
   group('EnhancedVoiceParser — isCompoundCommand', () {
     test('أمر مركب (إنشاء + خلص)', () {
-      expect(EnhancedVoiceParser.isCompoundCommand('أنشئ فاتورة لمحمد وخلصها'),
-          isTrue);
+      expect(
+        EnhancedVoiceParser.isCompoundCommand('أنشئ فاتورة لمحمد وخلصها'),
+        isTrue,
+      );
     });
     test('أمر بسيط', () {
-      expect(EnhancedVoiceParser.isCompoundCommand('فاتورة لمحمد'),
-          isFalse);
+      expect(EnhancedVoiceParser.isCompoundCommand('فاتورة لمحمد'), isFalse);
     });
     test('أمر مركب (إنشاء + تحصيل)', () {
-      expect(EnhancedVoiceParser.isCompoundCommand('فاتورة لمحمد وحصّل 500'),
-          isTrue);
+      expect(
+        EnhancedVoiceParser.isCompoundCommand('فاتورة لمحمد وحصّل 500'),
+        isTrue,
+      );
     });
   });
 
   group('EnhancedVoiceParser — extractSubActions', () {
     test('إنشاء + خلص', () {
-      final actions = EnhancedVoiceParser.extractSubActions('أنشئ فاتورة وخلصها');
+      final actions = EnhancedVoiceParser.extractSubActions(
+        'أنشئ فاتورة وخلصها',
+      );
       expect(actions, contains(BusinessAction.sell));
       expect(actions, contains(BusinessAction.clearance));
     });
@@ -133,7 +157,9 @@ void main() {
 
   group('EnhancedVoiceParser — parse (شامل)', () {
     test('أمر كامل', () {
-      final cmd = EnhancedVoiceParser.parse('أنشئ فاتورة لـمحمد بخمسة كراتين بسعر 50 ريال');
+      final cmd = EnhancedVoiceParser.parse(
+        'أنشئ فاتورة لـمحمد بخمسة كراتين بسعر 50 ريال',
+      );
       expect(cmd.action, BusinessAction.sell);
       expect(cmd.extractedNumbers, contains(5.0));
       expect(cmd.detectedCurrency, DetectedCurrency.sar);

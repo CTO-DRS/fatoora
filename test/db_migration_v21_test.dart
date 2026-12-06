@@ -288,7 +288,10 @@ void main() {
           'EXPLAIN QUERY PLAN '
           'SELECT * FROM invoices ORDER BY updated_at DESC, id DESC',
         );
-        final planText = plan.map((r) => '${r['detail']}').join('\n').toUpperCase();
+        final planText = plan
+            .map((r) => '${r['detail']}')
+            .join('\n')
+            .toUpperCase();
         // يجب أن يستخدم فهرساً (SEARCH/SCAN ... USING INDEX أو USING COVERING INDEX).
         // ملاحظة: SCAN ... USING INDEX يعني مسح الفهرس بترتيبه (ممتاز لـ ORDER BY)،
         // لا مسح الجدول كاملاً (SCAN TABLE بلا USING INDEX).
@@ -328,7 +331,10 @@ void main() {
           'EXPLAIN QUERY PLAN '
           "SELECT * FROM invoices WHERE doc_type = 'invoice'",
         );
-        final planText = plan.map((r) => '${r['detail']}').join('\n').toUpperCase();
+        final planText = plan
+            .map((r) => '${r['detail']}')
+            .join('\n')
+            .toUpperCase();
         expect(
           planText.contains('USING INDEX') ||
               planText.contains('USING COVERING INDEX'),
@@ -360,12 +366,16 @@ void main() {
           "SELECT SUM(qty) FROM stock_movements "
           "WHERE item_key = 'D-001' AND qty > 0 AND kind = 'purchase'",
         );
-        final planText = plan.map((r) => '${r['detail']}').join('\n').toUpperCase();
+        final planText = plan
+            .map((r) => '${r['detail']}')
+            .join('\n')
+            .toUpperCase();
         expect(
           planText.contains('USING INDEX') ||
               planText.contains('USING COVERING INDEX'),
           isTrue,
-          reason: 'SUM(qty) بفلترة item_key+kind يجب أن يستخدم فهرساً. '
+          reason:
+              'SUM(qty) بفلترة item_key+kind يجب أن يستخدم فهرساً. '
               'PLAN: $planText',
         );
       } finally {
@@ -409,12 +419,16 @@ void main() {
           'SELECT * FROM invoice_items WHERE invoice_id = 1 '
           'ORDER BY invoice_id, order_index',
         );
-        final planText = plan.map((r) => '${r['detail']}').join('\n').toUpperCase();
+        final planText = plan
+            .map((r) => '${r['detail']}')
+            .join('\n')
+            .toUpperCase();
         expect(
           planText.contains('USING INDEX') ||
               planText.contains('USING COVERING INDEX'),
           isTrue,
-          reason: 'JOIN invoice_items بـ ORDER BY invoice_id, order_index '
+          reason:
+              'JOIN invoice_items بـ ORDER BY invoice_id, order_index '
               'يجب أن يستخدم فهرساً. PLAN: $planText',
         );
       } finally {

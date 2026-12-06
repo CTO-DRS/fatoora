@@ -8,37 +8,36 @@ JournalEntry _e({
   double credit = 0,
   String currency = 'SAR',
   String date = '2026-11-20T10:00:00.000',
-}) =>
-    JournalEntry(
-      dateIso: date,
-      account: account,
-      debit: debit,
-      credit: credit,
-      currency: currency,
-    );
+}) => JournalEntry(
+  dateIso: date,
+  account: account,
+  debit: debit,
+  credit: credit,
+  currency: currency,
+);
 
 void main() {
   group('قائمة الدخل', () {
-    test('مبيعات 1000 ومصروفات 300 → صافي الربح 700 (الضريبة ليست إيراداً)', () {
-      // بيع كامل بالضريبة: ذمم مدينة 1150 — مبيعات 1000 وضريبة 150.
-      final st = buildIncomeStatement([
-        _e(account: 'receivable', debit: 1150),
-        _e(account: 'sales', credit: 1000),
-        _e(account: 'vat_payable', credit: 150),
-        // مصروف: مصروفات مدينة 300 — صندوق دائن 300.
-        _e(account: 'expenses', debit: 300),
-        _e(account: 'cash', credit: 300),
-      ], currency: 'SAR');
-      // الإيراد 1000 (الضريبة التزام لا إيراد) والمصروف 300 → صافي 700.
-      expect(st.totalRevenue, closeTo(1000, 0.001));
-      expect(st.totalExpenses, closeTo(300, 0.001));
-      expect(st.netProfit, closeTo(700, 0.001));
-      // الضريبة ليست إيراداً ولا مصروفاً — لا تظهر في القائمة.
-      expect(
-        st.revenueLines.any((l) => l.account == 'vat_payable'),
-        isFalse,
-      );
-    });
+    test(
+      'مبيعات 1000 ومصروفات 300 → صافي الربح 700 (الضريبة ليست إيراداً)',
+      () {
+        // بيع كامل بالضريبة: ذمم مدينة 1150 — مبيعات 1000 وضريبة 150.
+        final st = buildIncomeStatement([
+          _e(account: 'receivable', debit: 1150),
+          _e(account: 'sales', credit: 1000),
+          _e(account: 'vat_payable', credit: 150),
+          // مصروف: مصروفات مدينة 300 — صندوق دائن 300.
+          _e(account: 'expenses', debit: 300),
+          _e(account: 'cash', credit: 300),
+        ], currency: 'SAR');
+        // الإيراد 1000 (الضريبة التزام لا إيراد) والمصروف 300 → صافي 700.
+        expect(st.totalRevenue, closeTo(1000, 0.001));
+        expect(st.totalExpenses, closeTo(300, 0.001));
+        expect(st.netProfit, closeTo(700, 0.001));
+        // الضريبة ليست إيراداً ولا مصروفاً — لا تظهر في القائمة.
+        expect(st.revenueLines.any((l) => l.account == 'vat_payable'), isFalse);
+      },
+    );
 
     test('عوائد المبيعات تنقص الإيرادات (حساب مقابل يطرح)', () {
       final st = buildIncomeStatement([

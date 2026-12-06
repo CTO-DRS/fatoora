@@ -99,7 +99,9 @@ DocStatus parseDocStatus(String value) {
 /// تاريخ استحقاق محسوب: تاريخ الإصدار + أيام السماح (افتراضي 30).
 String computeDueDateIso(String issuedIso, int creditDays) {
   final d = DateTime.tryParse(issuedIso) ?? DateTime.now();
-  return d.add(Duration(days: creditDays < 0 ? 0 : creditDays)).toIso8601String();
+  return d
+      .add(Duration(days: creditDays < 0 ? 0 : creditDays))
+      .toIso8601String();
 }
 
 extension PaymentStatusX on PaymentStatus {
@@ -255,7 +257,8 @@ class InvoiceDoc {
       zatcaQr.trim().isNotEmpty && zatcaUuid.trim().isNotEmpty;
 
   /// هل أُبلغت البوابة بهذا المستند ونجحت العملية؟
-  bool get isZatcaReported => zatcaReportStatus.trim().toUpperCase() == 'REPORTED';
+  bool get isZatcaReported =>
+      zatcaReportStatus.trim().toUpperCase() == 'REPORTED';
 
   /// إشعار دائن أو مدين.
   bool get isNote =>

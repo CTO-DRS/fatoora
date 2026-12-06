@@ -18,10 +18,22 @@ void main() {
 
     test('القيم المتوقعة موجودة', () {
       expect(GeneralShortcutIntent.values.length, greaterThanOrEqualTo(15));
-      expect(GeneralShortcutIntent.values, contains(GeneralShortcutIntent.save));
-      expect(GeneralShortcutIntent.values, contains(GeneralShortcutIntent.print));
-      expect(GeneralShortcutIntent.values, contains(GeneralShortcutIntent.search));
-      expect(GeneralShortcutIntent.values, contains(GeneralShortcutIntent.back));
+      expect(
+        GeneralShortcutIntent.values,
+        contains(GeneralShortcutIntent.save),
+      );
+      expect(
+        GeneralShortcutIntent.values,
+        contains(GeneralShortcutIntent.print),
+      );
+      expect(
+        GeneralShortcutIntent.values,
+        contains(GeneralShortcutIntent.search),
+      );
+      expect(
+        GeneralShortcutIntent.values,
+        contains(GeneralShortcutIntent.back),
+      );
     });
   });
 
@@ -46,9 +58,13 @@ void main() {
     });
 
     test('لا تكرار في القصد', () {
-      final intents = GeneralShortcutsEngine.bindings.map((b) => b.intent).toList();
+      final intents = GeneralShortcutsEngine.bindings
+          .map((b) => b.intent)
+          .toList();
       // كل قصد (ما عدا back الذي ليس في bindings) له ربط واحد.
-      final nonBack = intents.where((i) => i != GeneralShortcutIntent.back).toList();
+      final nonBack = intents
+          .where((i) => i != GeneralShortcutIntent.back)
+          .toList();
       expect(nonBack.toSet().length, nonBack.length, reason: 'قصد مكرر');
     });
 
@@ -189,7 +205,11 @@ void main() {
 
     test('Escape معروف', () {
       expect(
-        GeneralShortcutsEngine.isShortcut(LogicalKeyboardKey.escape, false, false),
+        GeneralShortcutsEngine.isShortcut(
+          LogicalKeyboardKey.escape,
+          false,
+          false,
+        ),
         isTrue,
       );
     });
@@ -245,27 +265,35 @@ void main() {
 
   group('GeneralShortcutsEngine — labelForIntent', () {
     test('save → «Ctrl+S — حفظ»', () {
-      final label = GeneralShortcutsEngine.labelForIntent(GeneralShortcutIntent.save);
+      final label = GeneralShortcutsEngine.labelForIntent(
+        GeneralShortcutIntent.save,
+      );
       expect(label, contains('Ctrl'));
       expect(label, contains('S'));
       expect(label, contains('حفظ'));
     });
 
     test('back → «Esc — رجوع»', () {
-      final label = GeneralShortcutsEngine.labelForIntent(GeneralShortcutIntent.back);
+      final label = GeneralShortcutsEngine.labelForIntent(
+        GeneralShortcutIntent.back,
+      );
       expect(label, contains('Esc'));
       expect(label, contains('رجوع'));
     });
 
     test('addItem → «Ctrl+Shift+A — إضافة صنف»', () {
-      final label = GeneralShortcutsEngine.labelForIntent(GeneralShortcutIntent.addItem);
+      final label = GeneralShortcutsEngine.labelForIntent(
+        GeneralShortcutIntent.addItem,
+      );
       expect(label, contains('Shift'));
       expect(label, contains('A'));
       expect(label, contains('إضافة صنف'));
     });
 
     test('tab1 → «Ctrl+1 — التبويب 1»', () {
-      final label = GeneralShortcutsEngine.labelForIntent(GeneralShortcutIntent.tab1);
+      final label = GeneralShortcutsEngine.labelForIntent(
+        GeneralShortcutIntent.tab1,
+      );
       expect(label, contains('Ctrl'));
       expect(label, contains('1'));
       expect(label, contains('التبويب 1'));

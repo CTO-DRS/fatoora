@@ -36,16 +36,10 @@ void main() {
     });
 
     test('الأسماء العربية لكل قيمة', () {
-      expect(
-        AutoBackupFrequency.disabled.arabicName,
-        contains('معطل'),
-      );
+      expect(AutoBackupFrequency.disabled.arabicName, contains('معطل'));
       expect(AutoBackupFrequency.daily.arabicName, 'يومي');
       expect(AutoBackupFrequency.weekly.arabicName, 'أسبوعي');
-      expect(
-        AutoBackupFrequency.monthly.arabicName,
-        contains('30'),
-      );
+      expect(AutoBackupFrequency.monthly.arabicName, contains('30'));
     });
   });
 
@@ -206,23 +200,17 @@ void main() {
 
   group('selectForDeletion — سياسة الاحتفاظ', () {
     List<String> names(int count, {int startDay = 1}) => List.generate(
-          count,
-          (i) =>
-              'fatoora_auto_202612${(startDay + i).toString().padLeft(2, '0')}_090000.json',
-        );
+      count,
+      (i) =>
+          'fatoora_auto_202612${(startDay + i).toString().padLeft(2, '0')}_090000.json',
+    );
 
     test('أقل من الحد: لا حذف', () {
-      expect(
-        BackupScheduleEngine.selectForDeletion(names(5)),
-        isEmpty,
-      );
+      expect(BackupScheduleEngine.selectForDeletion(names(5)), isEmpty);
     });
 
     test('يساوي الحد: لا حذف', () {
-      expect(
-        BackupScheduleEngine.selectForDeletion(names(7)),
-        isEmpty,
-      );
+      expect(BackupScheduleEngine.selectForDeletion(names(7)), isEmpty);
     });
 
     test('فوق الحد: يُحذف الأقدم فقط ويبقى الأحدث', () {
@@ -265,17 +253,11 @@ void main() {
       final deleted = BackupScheduleEngine.selectForDeletion(files);
       expect(deleted.length, 2);
       expect(deleted, isNot(contains('fatoora_backup_20261130_120000.json')));
-      expect(
-        deleted,
-        isNot(contains('fatoora_backup_20261129_120000.ftrenc')),
-      );
+      expect(deleted, isNot(contains('fatoora_backup_20261129_120000.ftrenc')));
     });
 
     test('قائمة فارغة: لا حذف ولا استثناء', () {
-      expect(
-        BackupScheduleEngine.selectForDeletion(const <String>[]),
-        isEmpty,
-      );
+      expect(BackupScheduleEngine.selectForDeletion(const <String>[]), isEmpty);
     });
   });
 

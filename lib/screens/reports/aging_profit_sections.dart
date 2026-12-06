@@ -109,25 +109,51 @@ extension _ReportsAgingProfit on _ReportsScreenState {
               children: [
                 const Icon(Icons.trending_up_rounded, color: teal, size: 20),
                 const SizedBox(width: 8),
-                const Text('الربح الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'الربح الإجمالي',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     'هامش ${(dashboard.totalMargin * 100).toStringAsFixed(1)}%',
-                    style: const TextStyle(color: teal, fontWeight: FontWeight.bold, fontSize: 12.5),
+                    style: const TextStyle(
+                      color: teal,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            _vatRowLine('الإيراد', dashboard.totalRevenue, '', scheme.onSurface),
-            _vatRowLine('التكلفة', dashboard.totalCost, '', scheme.onSurfaceVariant),
-            _vatRowLine('صافي الربح', dashboard.totalProfit, '', dashboard.totalProfit >= 0 ? accent : scheme.error, bold: true),
+            _vatRowLine(
+              'الإيراد',
+              dashboard.totalRevenue,
+              '',
+              scheme.onSurface,
+            ),
+            _vatRowLine(
+              'التكلفة',
+              dashboard.totalCost,
+              '',
+              scheme.onSurfaceVariant,
+            ),
+            _vatRowLine(
+              'صافي الربح',
+              dashboard.totalProfit,
+              '',
+              dashboard.totalProfit >= 0 ? accent : scheme.error,
+              bold: true,
+            ),
             if (dashboard.unknownCostRevenue > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -137,17 +163,34 @@ extension _ReportsAgingProfit on _ReportsScreenState {
                 ),
               ),
             const SizedBox(height: 12),
-            Text('الأصناف الأعلى ربحاً', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.onSurface)),
+            Text(
+              'الأصناف الأعلى ربحاً',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: scheme.onSurface,
+              ),
+            ),
             const SizedBox(height: 6),
-            for (final r in dashboard.rows.take(5))
-              _profitRowLine(r, accent),
+            for (final r in dashboard.rows.take(5)) _profitRowLine(r, accent),
             if (dashboard.losses.isNotEmpty) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Icon(Icons.trending_down_rounded, size: 16, color: scheme.error),
+                  Icon(
+                    Icons.trending_down_rounded,
+                    size: 16,
+                    color: scheme.error,
+                  ),
                   const SizedBox(width: 6),
-                  Text('أصناف خاسرة (${dashboard.losses.length})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: scheme.error)),
+                  Text(
+                    'أصناف خاسرة (${dashboard.losses.length})',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: scheme.error,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -173,7 +216,11 @@ extension _ReportsAgingProfit on _ReportsScreenState {
             flex: 2,
             child: Text(
               'ربح ${fmtMoney(r.profit)}',
-              style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
               textAlign: TextAlign.end,
             ),
           ),

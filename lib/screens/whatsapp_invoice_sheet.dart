@@ -117,15 +117,15 @@ class _WhatsAppInvoiceSheetState extends State<_WhatsAppInvoiceSheet> {
         folder: 'Fatoora_WhatsApp',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حُفظ النص: $path')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('حُفظ النص: $path')));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر الحفظ.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('تعذر الحفظ.')));
       }
     }
   }
@@ -151,7 +151,10 @@ class _WhatsAppInvoiceSheetState extends State<_WhatsAppInvoiceSheet> {
                   const Expanded(
                     child: Text(
                       'مشاركة فاتورة واتساب',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                   IconButton(

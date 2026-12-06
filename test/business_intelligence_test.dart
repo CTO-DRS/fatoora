@@ -19,7 +19,15 @@ InvoiceDoc _inv({
     paidAmount: total,
     items: items.isNotEmpty
         ? items
-        : [InvoiceItem(id: 'i', code: 'D', type: 'صنف', quantity: 1, unitPrice: total)],
+        : [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'صنف',
+              quantity: 1,
+              unitPrice: total,
+            ),
+          ],
     createdAtIso: date,
     updatedAtIso: date,
   );
@@ -97,30 +105,106 @@ void main() {
   group('BusinessIntelligenceEngine — detectPriceAnomalies', () {
     test('لا شذوذ عند أسعار متساوية', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
       ];
-      final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(docs: docs);
+      final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(
+        docs: docs,
+      );
       expect(anomalies, isEmpty);
     });
 
     test('شذوذ عند سعر أعلى من المتوسط', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)]),
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 100)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 100,
+            ),
+          ],
+        ),
       ];
-      final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(docs: docs);
+      final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(
+        docs: docs,
+      );
       expect(anomalies, isNotEmpty);
       expect(anomalies.any((a) => a.isHighAnomaly), isTrue);
     });
 
     test('أقل من 3 أسعار → لا كشف', () {
       final docs = [
-        _inv(items: [InvoiceItem(id: 'i', code: 'D', type: 'سكر', quantity: 1, unitPrice: 50)]),
+        _inv(
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 'سكر',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
+        ),
       ];
-      final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(docs: docs);
+      final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(
+        docs: docs,
+      );
       expect(anomalies, isEmpty);
     });
   });
@@ -131,7 +215,8 @@ void main() {
         for (var i = 0; i < 15; i++)
           _inv(
             client: 'VIP',
-            date: '2026-${(i ~/ 2 + 1).toString().padLeft(2, '0')}-15T10:00:00.000',
+            date:
+                '2026-${(i ~/ 2 + 1).toString().padLeft(2, '0')}-15T10:00:00.000',
             total: 1000,
           ),
       ];
@@ -174,7 +259,9 @@ void main() {
     });
 
     test('فارغة → خريطة فارغة', () {
-      final patterns = BusinessIntelligenceEngine.detectSeasonalPatterns(const []);
+      final patterns = BusinessIntelligenceEngine.detectSeasonalPatterns(
+        const [],
+      );
       expect(patterns, isEmpty);
     });
   });

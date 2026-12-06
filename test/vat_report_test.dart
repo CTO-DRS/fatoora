@@ -50,11 +50,14 @@ void main() {
     test('مبيعات ومشتريات بنفس العملة: المستحق = المخرجات - المدخلات', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-1', date: '2026-12-01T09:00:00.000', client: 'ع', net: 1000),
+          _inv(
+            number: 'FTR-1',
+            date: '2026-12-01T09:00:00.000',
+            client: 'ع',
+            net: 1000,
+          ),
         ],
-        purchases: [
-          _purchase(date: '2026-12-02T09:00:00.000', subtotal: 600),
-        ],
+        purchases: [_purchase(date: '2026-12-02T09:00:00.000', subtotal: 600)],
         range: PeriodRange.thisMonth,
         now: now,
       );
@@ -71,8 +74,19 @@ void main() {
     test('الإشعار الدائن يقلل ضريبة المخرجات', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-2', date: '2026-12-03T09:00:00.000', client: 'ع', net: 1000),
-          _inv(number: 'CRN-1', date: '2026-12-04T09:00:00.000', client: 'ع', net: 200, type: DocType.creditNote),
+          _inv(
+            number: 'FTR-2',
+            date: '2026-12-03T09:00:00.000',
+            client: 'ع',
+            net: 1000,
+          ),
+          _inv(
+            number: 'CRN-1',
+            date: '2026-12-04T09:00:00.000',
+            client: 'ع',
+            net: 200,
+            type: DocType.creditNote,
+          ),
         ],
         purchases: [],
         range: PeriodRange.thisMonth,
@@ -87,8 +101,19 @@ void main() {
     test('الإشعار المدين يزيد ضريبة المخرجات', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-3', date: '2026-12-03T09:00:00.000', client: 'ع', net: 500),
-          _inv(number: 'DBN-1', date: '2026-12-05T09:00:00.000', client: 'ع', net: 100, type: DocType.debitNote),
+          _inv(
+            number: 'FTR-3',
+            date: '2026-12-03T09:00:00.000',
+            client: 'ع',
+            net: 500,
+          ),
+          _inv(
+            number: 'DBN-1',
+            date: '2026-12-05T09:00:00.000',
+            client: 'ع',
+            net: 100,
+            type: DocType.debitNote,
+          ),
         ],
         purchases: [],
         range: PeriodRange.thisMonth,
@@ -100,7 +125,12 @@ void main() {
     test('المستندات خارج الفترة تُستبعد', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-4', date: '2026-11-01T09:00:00.000', client: 'ع', net: 1000),
+          _inv(
+            number: 'FTR-4',
+            date: '2026-11-01T09:00:00.000',
+            client: 'ع',
+            net: 1000,
+          ),
         ],
         purchases: [],
         range: PeriodRange.thisMonth,
@@ -111,7 +141,12 @@ void main() {
     });
 
     test('الفاتورة الملغاة تُستبعد', () {
-      final inv = _inv(number: 'FTR-5', date: '2026-12-01T09:00:00.000', client: 'ع', net: 1000);
+      final inv = _inv(
+        number: 'FTR-5',
+        date: '2026-12-01T09:00:00.000',
+        client: 'ع',
+        net: 1000,
+      );
       inv.docStatus = DocStatus.cancelled;
       final report = VatReportEngine.build(
         invoices: [inv],
@@ -123,7 +158,12 @@ void main() {
     });
 
     test('المسودة تُستبعد', () {
-      final inv = _inv(number: 'FTR-6', date: '2026-12-01T09:00:00.000', client: 'ع', net: 1000);
+      final inv = _inv(
+        number: 'FTR-6',
+        date: '2026-12-01T09:00:00.000',
+        client: 'ع',
+        net: 1000,
+      );
       inv.isDraft = true;
       final report = VatReportEngine.build(
         invoices: [inv],
@@ -137,8 +177,20 @@ void main() {
     test('عملات متعددة تُقسَّم لصفوف منفصلة', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-7', date: '2026-12-01T09:00:00.000', client: 'ع', net: 1000, currency: 'SAR'),
-          _inv(number: 'FTR-8', date: '2026-12-02T09:00:00.000', client: 'ع', net: 500, currency: 'USD'),
+          _inv(
+            number: 'FTR-7',
+            date: '2026-12-01T09:00:00.000',
+            client: 'ع',
+            net: 1000,
+            currency: 'SAR',
+          ),
+          _inv(
+            number: 'FTR-8',
+            date: '2026-12-02T09:00:00.000',
+            client: 'ع',
+            net: 500,
+            currency: 'USD',
+          ),
         ],
         purchases: [],
         range: PeriodRange.thisMonth,
@@ -151,7 +203,13 @@ void main() {
     test('ضريبة صفر (بدون ضريبة) تُحتسب صفراً', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-9', date: '2026-12-01T09:00:00.000', client: 'ع', net: 1000, vat: 0),
+          _inv(
+            number: 'FTR-9',
+            date: '2026-12-01T09:00:00.000',
+            client: 'ع',
+            net: 1000,
+            vat: 0,
+          ),
         ],
         purchases: [],
         range: PeriodRange.thisMonth,
@@ -166,17 +224,25 @@ void main() {
     test('يحتوي ترويسة وسطور العملة والمجاميع', () {
       final report = VatReportEngine.build(
         invoices: [
-          _inv(number: 'FTR-10', date: '2026-12-01T09:00:00.000', client: 'ع', net: 1000),
+          _inv(
+            number: 'FTR-10',
+            date: '2026-12-01T09:00:00.000',
+            client: 'ع',
+            net: 1000,
+          ),
         ],
-        purchases: [
-          _purchase(date: '2026-12-02T09:00:00.000', subtotal: 600),
-        ],
+        purchases: [_purchase(date: '2026-12-02T09:00:00.000', subtotal: 600)],
         range: PeriodRange.thisMonth,
         now: now,
       );
       final csv = buildVatReportCsv(report);
       expect(csv, contains('تقرير ضريبة القيمة المضافة'));
-      expect(csv, contains('العملة,صافي المبيعات,ضريبة المخرجات,صافي المشتريات,ضريبة المدخلات,الصافي المستحق'));
+      expect(
+        csv,
+        contains(
+          'العملة,صافي المبيعات,ضريبة المخرجات,صافي المشتريات,ضريبة المدخلات,الصافي المستحق',
+        ),
+      );
       expect(csv, contains('SAR,1000,150,600,90,60'));
       expect(csv, contains('الإجمالي ضريبة المخرجات,150'));
       expect(csv, contains('الإجمالي ضريبة المدخلات,90'));

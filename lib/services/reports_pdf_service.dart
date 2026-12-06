@@ -159,7 +159,11 @@ class ReportsPdfService {
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pdfSignature(font: regular, fontSize: 8 * options.fontScale, color: _greyText),
+            pdfSignature(
+              font: regular,
+              fontSize: 8 * options.fontScale,
+              color: _greyText,
+            ),
             pw.Text(
               DateFormat('yyyy/MM/dd - HH:mm').format(DateTime.now()),
               style: pw.TextStyle(

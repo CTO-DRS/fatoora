@@ -52,11 +52,7 @@ const List<CommercialUnit> kDefaultUnits = <CommercialUnit>[
 /// سلسلة تحويل صريحة يبنيها المستخدم لكل صنف:
 /// «كرتون = 12 باكت» و«باكت = 6 حبات».
 class UnitChain {
-  const UnitChain({
-    required this.unit,
-    required this.perUnit,
-    this.next,
-  });
+  const UnitChain({required this.unit, required this.perUnit, this.next});
 
   /// اسم الوحدة (كرتون).
   final String unit;
@@ -178,8 +174,9 @@ class UnitsEngine {
       );
     }
     final baseQty = q * packContent;
-    final effectiveUnitPrice =
-        packContent > 0 ? pricePerUnit / packContent : pricePerUnit;
+    final effectiveUnitPrice = packContent > 0
+        ? pricePerUnit / packContent
+        : pricePerUnit;
     return CommercialResult(
       baseQuantity: baseQty,
       commercialQuantity: q,

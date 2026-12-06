@@ -125,7 +125,9 @@ class ExportCenterService {
       const JsonEncoder.withIndent('  ').convert({
         'schema': 'fatoora_catalog_export_v1',
         'count': items.length,
-        'items': [for (final it in items) it.toMap(nowIso: it.updatedAtIso ?? '')],
+        'items': [
+          for (final it in items) it.toMap(nowIso: it.updatedAtIso ?? ''),
+        ],
       });
 
   /// بناء JSON عملاء.
@@ -133,7 +135,9 @@ class ExportCenterService {
       const JsonEncoder.withIndent('  ').convert({
         'schema': 'fatoora_customers_export_v1',
         'count': customers.length,
-        'customers': [for (final c in customers) c.toMap(nowIso: c.updatedAtIso ?? '')],
+        'customers': [
+          for (final c in customers) c.toMap(nowIso: c.updatedAtIso ?? ''),
+        ],
       });
 
   /// بناء JSON مستندات كامل (رأس + أصناف + دفعات).

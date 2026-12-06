@@ -25,7 +25,10 @@ void main() {
     });
 
     test('iconStyle = outlined افتراضياً', () {
-      expect(ExtendedAccessibilitySettings.defaults.iconStyle, IconStyle.outlined);
+      expect(
+        ExtendedAccessibilitySettings.defaults.iconStyle,
+        IconStyle.outlined,
+      );
     });
 
     test('useFilledIcons = false للافتراضي', () {

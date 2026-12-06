@@ -92,3 +92,11 @@ test('parseSuggestion accepts a ready object', () => {
   const s = parseSuggestion({ tagline: 'x', highlights: ['a'], features: ['b'] });
   assert.equal(s.tagline, 'x');
 });
+
+import { parseDescribe } from './worker.js';
+test('parseDescribe parses object and text, rejects empty name', () => {
+  assert.equal(parseDescribe('x {"name":"حذاء رياضي","category":"أحذية","description":"د"} y').category, 'أحذية');
+  assert.equal(parseDescribe({ name: ' قدر ', category: 'c', description: 'd' }).name, 'قدر');
+  assert.equal(parseDescribe('{"name":""}'), null);
+  assert.equal(parseDescribe('no json'), null);
+});

@@ -45,13 +45,15 @@ void main() {
       final keys = BackupAttachmentsCollector.requiredKeys(
         _tables(imagePaths: ['prod_1.jpg'], signature: 'sig_1.png'),
       );
-      expect(keys, containsAll(['product_images/prod_1.jpg',
-        'customer_signatures/sig_1.png']));
-      // الصفوف بلا مرفقات لا تنتج مفاتيح.
       expect(
-        BackupAttachmentsCollector.requiredKeys(_tables()),
-        isEmpty,
+        keys,
+        containsAll([
+          'product_images/prod_1.jpg',
+          'customer_signatures/sig_1.png',
+        ]),
       );
+      // الصفوف بلا مرفقات لا تنتج مفاتيح.
+      expect(BackupAttachmentsCollector.requiredKeys(_tables()), isEmpty);
       // مسار مجلد كامل يُختزل للاسم الأساسي.
       final keys2 = BackupAttachmentsCollector.requiredKeys(
         _tables(imagePaths: ['product_images/prod_2.jpg']),
@@ -72,10 +74,11 @@ void main() {
         'customer_signatures/sig_1.png',
         'product_images/prod_1.jpg',
       ]);
-      expect(bundle.files['product_images/prod_1.jpg'],
-          base64Encode(utf8.encode('JPEG-BYTES-1')));
-      expect(bundle.totalBytes,
-          'JPEG-BYTES-1'.length + 'PNG-BYTES'.length);
+      expect(
+        bundle.files['product_images/prod_1.jpg'],
+        base64Encode(utf8.encode('JPEG-BYTES-1')),
+      );
+      expect(bundle.totalBytes, 'JPEG-BYTES-1'.length + 'PNG-BYTES'.length);
       expect(bundle.skipped, isEmpty);
     });
 
@@ -139,9 +142,7 @@ void main() {
         reason: 'الاسم الآمن لاتيني/أرقام فقط كما تكتبه الخدمتان',
       );
       expect(
-        BackupAttachmentsCollector.isValidKey(
-          'product_images/prod_1.jpg',
-        ),
+        BackupAttachmentsCollector.isValidKey('product_images/prod_1.jpg'),
         isTrue,
       );
     });
@@ -150,30 +151,23 @@ void main() {
   group('BackupAttachmentsRestorer — الاستعادة', () {
     test('كتابة المرفقات الصالحة عبر الكاتب المحقون', () async {
       final written = <String, List<int>>{};
-      final count = await BackupAttachmentsRestorer.restore(
-        {
-          'product_images/prod_1.jpg': base64Encode([1, 2, 3]),
-          'customer_signatures/sig_1.png': base64Encode([4, 5]),
-        },
-        writer: (key, bytes) async => written[key] = bytes,
-      );
+      final count = await BackupAttachmentsRestorer.restore({
+        'product_images/prod_1.jpg': base64Encode([1, 2, 3]),
+        'customer_signatures/sig_1.png': base64Encode([4, 5]),
+      }, writer: (key, bytes) async => written[key] = bytes);
       expect(count, 2);
       expect(written['product_images/prod_1.jpg'], [1, 2, 3]);
       expect(written['customer_signatures/sig_1.png'], [4, 5]);
     });
 
-    test('مفاتيح غير آمنة وترميز تالف تُتخطى ولا تُفشل الاستعادة',
-        () async {
+    test('مفاتيح غير آمنة وترميز تالف تُتخطى ولا تُفشل الاستعادة', () async {
       final written = <String, List<int>>{};
-      final count = await BackupAttachmentsRestorer.restore(
-        {
-          'product_images/../evil': base64Encode([1]),
-          'evil_folder/x': base64Encode([1]),
-          'product_images/broken.png': 'ليس base64!!',
-          'product_images/good.png': base64Encode([9]),
-        },
-        writer: (key, bytes) async => written[key] = bytes,
-      );
+      final count = await BackupAttachmentsRestorer.restore({
+        'product_images/../evil': base64Encode([1]),
+        'evil_folder/x': base64Encode([1]),
+        'product_images/broken.png': 'ليس base64!!',
+        'product_images/good.png': base64Encode([9]),
+      }, writer: (key, bytes) async => written[key] = bytes);
       expect(count, 1);
       expect(written.keys, ['product_images/good.png']);
     });
@@ -194,10 +188,7 @@ void main() {
         defaultCurrency: 'ر.س',
         attachments: {'product_images/prod_1.jpg': 'QUJD'},
       );
-      expect(
-        json['attachments'],
-        {'product_images/prod_1.jpg': 'QUJD'},
-      );
+      expect(json['attachments'], {'product_images/prod_1.jpg': 'QUJD'});
       // بلا مرفقات لا يظهر المفتاح أصلاً (توافق تام مع القديم).
       final plain = BackupService.buildFullBackupJson(
         _fullTables(),
@@ -206,25 +197,18 @@ void main() {
       expect(plain.containsKey('attachments'), isFalse);
     });
 
-    test('parseBackup يقرأ المرفقات من نسخة كاملة ويتسامح مع غيابها',
-        () {
+    test('parseBackup يقرأ المرفقات من نسخة كاملة ويتسامح مع غيابها', () {
       final withAtt = const JsonEncoder().convert(
         BackupService.buildFullBackupJson(
           _fullTables(imagePaths: ['prod_1.jpg']),
           defaultCurrency: 'ر.س',
-          attachments: {
-            'product_images/prod_1.jpg': 'QUJD',
-            'bad/key': 'QUJD',
-          },
+          attachments: {'product_images/prod_1.jpg': 'QUJD', 'bad/key': 'QUJD'},
         ),
       );
       final data = BackupService.parseBackup(withAtt);
       expect(data.hasFullSnapshot, isTrue);
       // المفتاح غير الآمن يُرفض عند التحليل فلا يدخل الخريطة.
-      expect(
-        data.attachments,
-        {'product_images/prod_1.jpg': 'QUJD'},
-      );
+      expect(data.attachments, {'product_images/prod_1.jpg': 'QUJD'});
 
       final withoutAtt = const JsonEncoder().convert(
         BackupService.buildFullBackupJson(

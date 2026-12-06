@@ -52,9 +52,7 @@ bool isTrainingStoreActive() =>
 /// يعيد true إن أُنشئ الآن وfalse إن كان موجوداً.
 Future<bool> ensureTrainingStoreProfile() async {
   final profiles = await StoreProfileService.loadProfiles();
-  final exists = profiles.any(
-    (p) => p.id == DemoDataBuilder.trainingStoreId,
-  );
+  final exists = profiles.any((p) => p.id == DemoDataBuilder.trainingStoreId);
   if (exists) return false;
   profiles.add(
     StoreProfile(
@@ -139,9 +137,7 @@ Future<String?> exitTrainingMode() async {
   final profiles = await StoreProfileService.loadProfiles();
   final realStores = profiles
       .where(
-        (p) =>
-            p.id != DemoDataBuilder.trainingStoreId &&
-            p.id != 'sync_none',
+        (p) => p.id != DemoDataBuilder.trainingStoreId && p.id != 'sync_none',
       )
       .toList();
   if (realStores.isEmpty) return null;

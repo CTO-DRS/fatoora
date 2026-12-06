@@ -28,9 +28,7 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('اختصارات لوحة المفاتيح'),
-      ),
+      appBar: AppBar(title: const Text('اختصارات لوحة المفاتيح')),
       body: Column(
         children: [
           // حقل البحث.
@@ -56,8 +54,7 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
               runSpacing: 6,
               children: [
                 _filterChip('الكل', null),
-                for (final s in ShortcutScreen.values)
-                  _filterChip(s.label, s),
+                for (final s in ShortcutScreen.values) _filterChip(s.label, s),
               ],
             ),
           ),
@@ -87,21 +84,21 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
       final filtered = _filterGeneral(bindings);
       if (filtered.isEmpty) continue;
       if (_selectedScreen == null) {
-        sections.add(_subHeader('${screen.label} (${filtered.length})', scheme));
+        sections.add(
+          _subHeader('${screen.label} (${filtered.length})', scheme),
+        );
       }
       for (final b in filtered) {
-        sections.add(_shortcutTile(
-          b.label,
-          b.intent.label,
-          b.intent.description,
-          scheme,
-        ));
+        sections.add(
+          _shortcutTile(b.label, b.intent.label, b.intent.description, scheme),
+        );
       }
     }
     // Escape — يظهر في كل الشاشات.
-    if (_matches('Esc', 'رجوع', 'إغلاق') &&
-        (_selectedScreen == null || true)) {
-      sections.add(_shortcutTile('Esc', 'رجوع', 'إغلاق الحوار أو الرجوع', scheme));
+    if (_matches('Esc', 'رجوع', 'إغلاق') && (_selectedScreen == null || true)) {
+      sections.add(
+        _shortcutTile('Esc', 'رجوع', 'إغلاق الحوار أو الرجوع', scheme),
+      );
     }
 
     // قسم الكاشير (PosShortcuts) — يُفلتر حسب الشاشة المختارة.
@@ -110,7 +107,9 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
       if (posFiltered.isNotEmpty) {
         sections.add(_sectionHeader('كاشير سريع', scheme));
         for (final d in posFiltered) {
-          sections.add(_shortcutTile(d.keyLabel, d.label, d.description, scheme));
+          sections.add(
+            _shortcutTile(d.keyLabel, d.label, d.description, scheme),
+          );
         }
       }
     }
@@ -118,7 +117,9 @@ class _ShortcutsHelpScreenState extends State<ShortcutsHelpScreen> {
     return sections;
   }
 
-  List<GeneralShortcutBinding> _filterGeneral(List<GeneralShortcutBinding> bindings) {
+  List<GeneralShortcutBinding> _filterGeneral(
+    List<GeneralShortcutBinding> bindings,
+  ) {
     if (_query.isEmpty) return bindings;
     return bindings.where((b) {
       return _matches(b.label, b.intent.label, b.intent.description);

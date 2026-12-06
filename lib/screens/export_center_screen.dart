@@ -100,9 +100,7 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
         folder: 'Fatoora_Exports',
       );
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text('حُفظ الملف في: $path')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('حُفظ الملف في: $path')));
       await Share.shareXFiles([
         XFile(path, mimeType: mimeType),
       ], subject: 'تصدير ${kind.label} — فاتورة');
@@ -292,19 +290,14 @@ class _ExportCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               subtitle,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: kExportTeal,
-                    ),
+                    style: FilledButton.styleFrom(backgroundColor: kExportTeal),
                     onPressed: busy || !hasData || onXlsx == null
                         ? null
                         : onXlsx,
@@ -315,9 +308,7 @@ class _ExportCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: busy || !hasData || onCsv == null
-                        ? null
-                        : onCsv,
+                    onPressed: busy || !hasData || onCsv == null ? null : onCsv,
                     icon: const Icon(Icons.table_view_rounded, size: 18),
                     label: const Text('CSV'),
                   ),

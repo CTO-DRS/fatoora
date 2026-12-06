@@ -102,40 +102,40 @@ class StoreProfile {
   StoreActivity get activity => StoreActivity.byId(activityId);
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'name': name,
-        'phone': phone,
-        'address': address,
-        'vat_number': vatNumber,
-        'email': email,
-        'website': website,
-        'logo_path': logoPath,
-        'accent_color': accentColorValue,
-        'dark_color': darkColorValue,
-        'currency': currency,
-        'activity_id': activityId,
-        'locale': locale,
-        'pdf_template': pdfTemplateIndex,
-        'created_at': createdAtIso,
-      };
+    'id': id,
+    'name': name,
+    'phone': phone,
+    'address': address,
+    'vat_number': vatNumber,
+    'email': email,
+    'website': website,
+    'logo_path': logoPath,
+    'accent_color': accentColorValue,
+    'dark_color': darkColorValue,
+    'currency': currency,
+    'activity_id': activityId,
+    'locale': locale,
+    'pdf_template': pdfTemplateIndex,
+    'created_at': createdAtIso,
+  };
 
   factory StoreProfile.fromMap(Map<String, Object?> map) => StoreProfile(
-        id: '${map['id'] ?? 'default'}',
-        name: '${map['name'] ?? ''}',
-        phone: '${map['phone'] ?? ''}',
-        address: '${map['address'] ?? ''}',
-        vatNumber: '${map['vat_number'] ?? ''}',
-        email: '${map['email'] ?? ''}',
-        website: '${map['website'] ?? ''}',
-        logoPath: '${map['logo_path'] ?? ''}',
-        accentColorValue: _toInt(map['accent_color']) ?? 0xFF12B886,
-        darkColorValue: _toInt(map['dark_color']) ?? 0xFF0F766E,
-        currency: '${map['currency'] ?? 'SAR'}',
-        activityId: '${map['activity_id'] ?? 'general'}',
-        locale: '${map['locale'] ?? 'ar'}',
-        pdfTemplateIndex: _toInt(map['pdf_template']) ?? 0,
-        createdAtIso: '${map['created_at'] ?? ''}',
-      );
+    id: '${map['id'] ?? 'default'}',
+    name: '${map['name'] ?? ''}',
+    phone: '${map['phone'] ?? ''}',
+    address: '${map['address'] ?? ''}',
+    vatNumber: '${map['vat_number'] ?? ''}',
+    email: '${map['email'] ?? ''}',
+    website: '${map['website'] ?? ''}',
+    logoPath: '${map['logo_path'] ?? ''}',
+    accentColorValue: _toInt(map['accent_color']) ?? 0xFF12B886,
+    darkColorValue: _toInt(map['dark_color']) ?? 0xFF0F766E,
+    currency: '${map['currency'] ?? 'SAR'}',
+    activityId: '${map['activity_id'] ?? 'general'}',
+    locale: '${map['locale'] ?? 'ar'}',
+    pdfTemplateIndex: _toInt(map['pdf_template']) ?? 0,
+    createdAtIso: '${map['created_at'] ?? ''}',
+  );
 
   StoreProfile copyWith({
     String? name,
@@ -151,30 +151,32 @@ class StoreProfile {
     String? activityId,
     String? locale,
     int? pdfTemplateIndex,
-  }) =>
-      StoreProfile(
-        id: id,
-        name: name ?? this.name,
-        phone: phone ?? this.phone,
-        address: address ?? this.address,
-        vatNumber: vatNumber ?? this.vatNumber,
-        email: email ?? this.email,
-        website: website ?? this.website,
-        logoPath: logoPath ?? this.logoPath,
-        accentColorValue: accentColorValue ?? this.accentColorValue,
-        darkColorValue: darkColorValue ?? this.darkColorValue,
-        currency: currency ?? this.currency,
-        activityId: activityId ?? this.activityId,
-        locale: locale ?? this.locale,
-        pdfTemplateIndex: pdfTemplateIndex ?? this.pdfTemplateIndex,
-        createdAtIso: createdAtIso,
-      );
+  }) => StoreProfile(
+    id: id,
+    name: name ?? this.name,
+    phone: phone ?? this.phone,
+    address: address ?? this.address,
+    vatNumber: vatNumber ?? this.vatNumber,
+    email: email ?? this.email,
+    website: website ?? this.website,
+    logoPath: logoPath ?? this.logoPath,
+    accentColorValue: accentColorValue ?? this.accentColorValue,
+    darkColorValue: darkColorValue ?? this.darkColorValue,
+    currency: currency ?? this.currency,
+    activityId: activityId ?? this.activityId,
+    locale: locale ?? this.locale,
+    pdfTemplateIndex: pdfTemplateIndex ?? this.pdfTemplateIndex,
+    createdAtIso: createdAtIso,
+  );
 
   /// يولّد معرّفاً فريداً لمتجر جديد (طابع زمني بالميكروثانية + 8 أحرف عشوائية).
   static String generateId() {
     final r = Random();
     final ts = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
-    final suffix = List.generate(8, (_) => r.nextInt(16).toRadixString(16)).join();
+    final suffix = List.generate(
+      8,
+      (_) => r.nextInt(16).toRadixString(16),
+    ).join();
     return '${ts.substring(ts.length > 10 ? ts.length - 10 : 0)}$suffix';
   }
 

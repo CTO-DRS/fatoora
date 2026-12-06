@@ -220,12 +220,12 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
 
     // المحلل العربي: هل هي أمر إنشاء فاتورة أو تكرار فاتورة سابقة؟
     final intent = ArabicInvoiceParser.parse(q);
-    final isRepeat = intent.kind == IntentKind.repeatLast ||
+    final isRepeat =
+        intent.kind == IntentKind.repeatLast ||
         intent.kind == IntentKind.repeatLastForClient;
     final isCommand =
         isRepeat ||
-        (intent.kind == IntentKind.createInvoice &&
-            intent.lines.isNotEmpty);
+        (intent.kind == IntentKind.createInvoice && intent.lines.isNotEmpty);
     setState(() {
       _intent = isCommand ? intent : null;
       _showCommandHint = isCommand;
@@ -526,7 +526,10 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
             // توجيه البوابة: يظهر عند رفض أمر أو انتظار الأمر بعد العبارة.
             if (_wakeHint.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 2,
+                ),
                 child: Row(
                   children: [
                     Icon(
@@ -538,10 +541,7 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
                     Expanded(
                       child: Text(
                         _wakeHint,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: scheme.primary,
-                        ),
+                        style: TextStyle(fontSize: 11.5, color: scheme.primary),
                       ),
                     ),
                   ],
@@ -584,7 +584,8 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
                             ),
                             const SizedBox(height: 8),
                             if (_intent!.kind == IntentKind.repeatLast ||
-                                _intent!.kind == IntentKind.repeatLastForClient) ...[
+                                _intent!.kind ==
+                                    IntentKind.repeatLastForClient) ...[
                               if (_intent!.clientName.isNotEmpty)
                                 Text('العميل: ${_intent!.clientName}'),
                               const Text(

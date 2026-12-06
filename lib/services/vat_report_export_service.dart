@@ -14,11 +14,22 @@ String buildVatReportCsv(VatReport report) {
   final sb = StringBuffer();
   sb.writeln(CsvGuard.row(['تقرير ضريبة القيمة المضافة']));
   sb.writeln(CsvGuard.row(['الفترة', report.range.label]));
-  sb.writeln(CsvGuard.row(['تاريخ الإصدار', fmtDate(report.generatedAt.toIso8601String())]));
+  sb.writeln(
+    CsvGuard.row([
+      'تاريخ الإصدار',
+      fmtDate(report.generatedAt.toIso8601String()),
+    ]),
+  );
   sb.writeln();
   sb.writeln(
-    ['العملة', 'صافي المبيعات', 'ضريبة المخرجات', 'صافي المشتريات', 'ضريبة المدخلات', 'الصافي المستحق']
-        .map(_header).join(','),
+    [
+      'العملة',
+      'صافي المبيعات',
+      'ضريبة المخرجات',
+      'صافي المشتريات',
+      'ضريبة المدخلات',
+      'الصافي المستحق',
+    ].map(_header).join(','),
   );
   for (final r in report.rows) {
     sb.writeln(
@@ -33,8 +44,12 @@ String buildVatReportCsv(VatReport report) {
     );
   }
   sb.writeln();
-  sb.writeln(CsvGuard.row(['الإجمالي ضريبة المخرجات', plainNum(report.totalOutputVat)]));
-  sb.writeln(CsvGuard.row(['الإجمالي ضريبة المدخلات', plainNum(report.totalInputVat)]));
+  sb.writeln(
+    CsvGuard.row(['الإجمالي ضريبة المخرجات', plainNum(report.totalOutputVat)]),
+  );
+  sb.writeln(
+    CsvGuard.row(['الإجمالي ضريبة المدخلات', plainNum(report.totalInputVat)]),
+  );
   sb.writeln(CsvGuard.row(['الصافي المستحق', plainNum(report.totalPayable)]));
   return sb.toString();
 }

@@ -79,8 +79,7 @@ class ExchangeEngine {
   static ExchangeResult build(ExchangeRequest req) {
     final source = req.sourceInvoice;
     final items = source.items;
-    if (req.returnedItemIndex < 0 ||
-        req.returnedItemIndex >= items.length) {
+    if (req.returnedItemIndex < 0 || req.returnedItemIndex >= items.length) {
       throw ArgumentError('فهرس الصنف المُعاد خارج النطاق');
     }
     final returnedItem = items[req.returnedItemIndex];
@@ -105,14 +104,16 @@ class ExchangeEngine {
       sourceDocId: source.id,
       notes: req.reason,
     );
-    creditNote.items.add(InvoiceItem(
-      id: InvoiceItem.newId(),
-      type: returnedItem.type,
-      quantity: returnedQty,
-      unitPrice: returnedPrice,
-      unit: returnedItem.unit,
-      code: returnedItem.code,
-    ));
+    creditNote.items.add(
+      InvoiceItem(
+        id: InvoiceItem.newId(),
+        type: returnedItem.type,
+        quantity: returnedQty,
+        unitPrice: returnedPrice,
+        unit: returnedItem.unit,
+        code: returnedItem.code,
+      ),
+    );
 
     // 2) فاتورة جديدة للصنف البديل.
     final newInvoice = InvoiceDoc(
@@ -124,12 +125,14 @@ class ExchangeEngine {
       vatRate: source.vatRate,
       notes: req.reason,
     );
-    newInvoice.items.add(InvoiceItem(
-      id: InvoiceItem.newId(),
-      type: req.replacementName,
-      quantity: req.replacementQuantity,
-      unitPrice: req.replacementPrice,
-    ));
+    newInvoice.items.add(
+      InvoiceItem(
+        id: InvoiceItem.newId(),
+        type: req.replacementName,
+        quantity: req.replacementQuantity,
+        unitPrice: req.replacementPrice,
+      ),
+    );
 
     // 3) إن كان البديل أغلى، نضيف دفعة نقدية على الفاتورة الجديدة بقيمة
     //    الفرق (ضمناً مع الضريبة). إن كان أرخص، يُسجّل الإشعار الدائن

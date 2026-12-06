@@ -87,9 +87,7 @@ class _SalesPeakScreenState extends State<SalesPeakScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final report = _report;
     if (report == null || report.isEmpty) {
@@ -279,10 +277,7 @@ class _SummaryCard extends StatelessWidget {
               Text(
                 'الفترة: ${_shortDate(report.dateRangeStart)} — '
                 '${_shortDate(report.dateRangeEnd)}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
           ],
@@ -325,10 +320,7 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 10.5,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 2),
           Text(
@@ -343,10 +335,7 @@ class _StatTile extends StatelessWidget {
             const SizedBox(height: 1),
             Text(
               subtitle!,
-              style: TextStyle(
-                fontSize: 9.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 9.5, color: scheme.onSurfaceVariant),
             ),
           ],
         ],
@@ -403,8 +392,11 @@ class _HourlyChart extends StatelessWidget {
             if (quietHour != null && peakHour != quietHour) ...[
               Row(
                 children: [
-                  Icon(Icons.arrow_downward_rounded,
-                      color: scheme.onSurfaceVariant, size: 18),
+                  Icon(
+                    Icons.arrow_downward_rounded,
+                    color: scheme.onSurfaceVariant,
+                    size: 18,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -437,7 +429,8 @@ class _HourlyChart extends StatelessWidget {
                             total: report.hourly[h].total,
                             maxTotal: maxTotal,
                             isPeak: peakHour?.hour == h,
-                            isQuiet: quietHour?.hour == h && peakHour != quietHour,
+                            isQuiet:
+                                quietHour?.hour == h && peakHour != quietHour,
                             barWidth: barWidth,
                           ),
                         ),
@@ -494,8 +487,8 @@ class _HourBar extends StatelessWidget {
     final color = isPeak
         ? _kMint
         : isQuiet
-            ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
-            : _kTeal.withValues(alpha: 0.6);
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+        : _kTeal.withValues(alpha: 0.6);
     return Tooltip(
       message: '$hour:00 — ${total > 0 ? total.toStringAsFixed(0) : '0'}',
       child: Column(
@@ -577,7 +570,9 @@ class _DailyChart extends StatelessWidget {
                           day: b,
                           maxTotal: maxTotal,
                           isPeak: peakDay?.weekday == b.weekday,
-                          isQuiet: quietDay?.weekday == b.weekday && peakDay != quietDay,
+                          isQuiet:
+                              quietDay?.weekday == b.weekday &&
+                              peakDay != quietDay,
                           barWidth: barWidth * 0.7,
                         ),
                     ],
@@ -626,14 +621,17 @@ class _DayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final heightPct = maxTotal > 0 ? (day.total / maxTotal).clamp(0.0, 1.0) : 0.0;
+    final heightPct = maxTotal > 0
+        ? (day.total / maxTotal).clamp(0.0, 1.0)
+        : 0.0;
     final color = isPeak
         ? _kMint
         : isQuiet
-            ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
-            : _kTeal.withValues(alpha: 0.6);
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.3)
+        : _kTeal.withValues(alpha: 0.6);
     return Tooltip(
-      message: '${day.label} — ${day.total > 0 ? day.total.toStringAsFixed(0) : '0'}',
+      message:
+          '${day.label} — ${day.total > 0 ? day.total.toStringAsFixed(0) : '0'}',
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [

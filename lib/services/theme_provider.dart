@@ -69,19 +69,18 @@ class ThemeProvider extends ChangeNotifier {
   bool get useFilledIcons => _iconStyle == IconStyle.filled;
 
   /// هل يجب تعطيل التدرجات اللونية؟
-  bool get disableGradients =>
-      ExtendedAccessibilityEngine.disableGradients(
-        colorMotion: _colorMotion,
-        reduceMotion: _reduceMotion,
-      );
+  bool get disableGradients => ExtendedAccessibilityEngine.disableGradients(
+    colorMotion: _colorMotion,
+    reduceMotion: _reduceMotion,
+  );
 
   /// إعدادات الوصول الكاملة.
   AccessibilitySettings get accessibilitySettings => AccessibilitySettings(
-        fontSizeLevel: _fontSizeLevel,
-        highContrast: _highContrast,
-        reduceMotion: _reduceMotion,
-        screenReaderLabels: _screenReaderLabels,
-      );
+    fontSizeLevel: _fontSizeLevel,
+    highContrast: _highContrast,
+    reduceMotion: _reduceMotion,
+    screenReaderLabels: _screenReaderLabels,
+  );
 
   /// إعدادات الوصول الموسّعة. (بند 14 — دفعة 47)
   ExtendedAccessibilitySettings get extendedAccessibilitySettings =>
@@ -109,19 +108,19 @@ class ThemeProvider extends ChangeNotifier {
       _dark = prefs.getBool(_key) ?? false;
       // مستوى التباين المحفوظ (افتراضي medium).
       final idx = prefs.getInt(_contrastKey) ?? 1;
-      _darkContrast = DarkContrastLevel.values[
-          idx.clamp(0, DarkContrastLevel.values.length - 1)];
+      _darkContrast = DarkContrastLevel
+          .values[idx.clamp(0, DarkContrastLevel.values.length - 1)];
       // إعدادات الوصول المحفوظة.
       final fsIdx = prefs.getInt(_fontSizeKey) ?? 2; // normal = index 2.
-      _fontSizeLevel = FontSizeLevel.values[
-          fsIdx.clamp(0, FontSizeLevel.values.length - 1)];
+      _fontSizeLevel =
+          FontSizeLevel.values[fsIdx.clamp(0, FontSizeLevel.values.length - 1)];
       _highContrast = prefs.getBool(_highContrastKey) ?? false;
       _reduceMotion = prefs.getBool(_reduceMotionKey) ?? false;
       _screenReaderLabels = prefs.getBool(_screenReaderKey) ?? true;
       _colorMotion = prefs.getBool(_colorMotionKey) ?? true;
       final iconIdx = prefs.getInt(_iconStyleKey) ?? 0;
-      _iconStyle = IconStyle.values[
-          iconIdx.clamp(0, IconStyle.values.length - 1)];
+      _iconStyle =
+          IconStyle.values[iconIdx.clamp(0, IconStyle.values.length - 1)];
       notifyListeners();
     } catch (_) {
       // بيئة لا تدعم التفضيلات (اختبارات) — نكتفي بالوضع الفاتح.

@@ -127,10 +127,9 @@ class _CrashReportsScreenState extends State<CrashReportsScreen> {
             onPressed: () {
               Clipboard.setData(
                 ClipboardData(
-                  text: CrashLogEngine.buildReportText(
-                    [entry],
-                    appVersion: AppMeta.version,
-                  ),
+                  text: CrashLogEngine.buildReportText([
+                    entry,
+                  ], appVersion: AppMeta.version),
                 ),
               );
               Navigator.of(dialogCtx).pop();
@@ -167,7 +166,10 @@ class _CrashReportsScreenState extends State<CrashReportsScreen> {
             ),
           ),
           Expanded(
-            child: SelectableText(value, style: const TextStyle(fontSize: 12.5)),
+            child: SelectableText(
+              value,
+              style: const TextStyle(fontSize: 12.5),
+            ),
           ),
         ],
       ),
@@ -205,11 +207,7 @@ class _CrashReportsScreenState extends State<CrashReportsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.verified_rounded,
-                    size: 64,
-                    color: mint,
-                  ),
+                  Icon(Icons.verified_rounded, size: 64, color: mint),
                   const SizedBox(height: 12),
                   const Text(
                     'لا توجد أعطال مسجلة',

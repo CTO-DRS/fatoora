@@ -31,12 +31,14 @@ void main() {
   group('saveSupplier + deleteSupplier', () {
     test('حفظ مورد جديد ثم قراءته', () async {
       final db = await _openDb();
-      await db.saveSupplier(SupplierRecord(
-        name: 'مورد النور',
-        phone: '0501234567',
-        address: 'الرياض',
-        note: 'موزع رئيسي',
-      ));
+      await db.saveSupplier(
+        SupplierRecord(
+          name: 'مورد النور',
+          phone: '0501234567',
+          address: 'الرياض',
+          note: 'موزع رئيسي',
+        ),
+      );
       final suppliers = await db.getSuppliers();
       expect(suppliers.any((s) => s.name == 'مورد النور'), isTrue);
       final s = suppliers.firstWhere((s) => s.name == 'مورد النور');
@@ -50,13 +52,15 @@ void main() {
       await db.saveSupplier(SupplierRecord(name: 'مورد'));
       final suppliers = await db.getSuppliers();
       final s = suppliers.firstWhere((su) => su.name == 'مورد');
-      await db.saveSupplier(SupplierRecord(
-        id: s.id,
-        name: 'مورد محدّث',
-        phone: '0555',
-        address: 'جدة',
-        note: 'محدّث',
-      ));
+      await db.saveSupplier(
+        SupplierRecord(
+          id: s.id,
+          name: 'مورد محدّث',
+          phone: '0555',
+          address: 'جدة',
+          note: 'محدّث',
+        ),
+      );
       final after = await db.getSuppliers();
       expect(after.any((su) => su.name == 'مورد محدّث'), isTrue);
       expect(after.any((su) => su.name == 'مورد'), isFalse);
@@ -68,7 +72,9 @@ void main() {
     test('حذف مورد غير مستخدم ينجح', () async {
       final db = await _openDb();
       await db.saveSupplier(SupplierRecord(name: 'مورد للحذف'));
-      final s = (await db.getSuppliers()).firstWhere((su) => su.name == 'مورد للحذف');
+      final s = (await db.getSuppliers()).firstWhere(
+        (su) => su.name == 'مورد للحذف',
+      );
       final ok = await db.deleteSupplier(s.id!);
       expect(ok, isTrue);
       final after = await db.getSuppliers();
@@ -78,14 +84,18 @@ void main() {
     test('حذف مورد مستخدم في مشتريات يُرفض (يعيد false)', () async {
       final db = await _openDb();
       await db.saveSupplier(SupplierRecord(name: 'مورد مشتريات'));
-      final s = (await db.getSuppliers()).firstWhere((su) => su.name == 'مورد مشتريات');
+      final s = (await db.getSuppliers()).firstWhere(
+        (su) => su.name == 'مورد مشتريات',
+      );
       // إضافة مشتريات مرتبطة بالاسم.
-      await db.savePurchase(PurchaseDoc(
-        supplierName: 'مورد مشتريات',
-        dateIso: '2026-12-01T09:00:00.000',
-        currency: 'SAR',
-        lines: [PurchaseLine(itemName: 'صنف', quantity: 1, unitCost: 10)],
-      ));
+      await db.savePurchase(
+        PurchaseDoc(
+          supplierName: 'مورد مشتريات',
+          dateIso: '2026-12-01T09:00:00.000',
+          currency: 'SAR',
+          lines: [PurchaseLine(itemName: 'صنف', quantity: 1, unitCost: 10)],
+        ),
+      );
       final ok = await db.deleteSupplier(s.id!);
       expect(ok, isFalse);
       // المورد ما زال موجوداً.
@@ -113,7 +123,10 @@ void main() {
       expect(m['name'], 'مورد');
       expect(m['phone'], '0500');
       expect(m['updated_at'], now);
-      expect(m.containsKey('created_at'), isFalse); // id != null → no created_at
+      expect(
+        m.containsKey('created_at'),
+        isFalse,
+      ); // id != null → no created_at
     });
 
     test('SupplierRecord.toMap لمورد جديد يضمّ created_at', () {

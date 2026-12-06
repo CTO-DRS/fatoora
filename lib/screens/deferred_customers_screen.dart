@@ -44,10 +44,9 @@ class _DeferredCustomersScreenState extends State<DeferredCustomersScreen> {
     final scheme = Theme.of(context).colorScheme;
     final provider = context.watch<InvoicesProvider>();
     final org = context.read<SettingsProvider>().org;
-    final all = provider.customerSummaries
-        .where((s) => s.outstanding > 0)
-        .toList()
-      ..sort((a, b) => b.outstanding.compareTo(a.outstanding));
+    final all =
+        provider.customerSummaries.where((s) => s.outstanding > 0).toList()
+          ..sort((a, b) => b.outstanding.compareTo(a.outstanding));
 
     final currencies = <String>{};
     for (final s in all) {
@@ -62,14 +61,12 @@ class _DeferredCustomersScreenState extends State<DeferredCustomersScreen> {
 
     final filtered = _currencyFilter == null || _currencyFilter!.isEmpty
         ? all
-        : all
-            .where(
-              (s) => s.currencies.contains(_currencyFilter),
-            )
-            .toList();
+        : all.where((s) => s.currencies.contains(_currencyFilter)).toList();
 
-    final totalOutstanding =
-        filtered.fold<double>(0, (s, c) => s + c.outstanding);
+    final totalOutstanding = filtered.fold<double>(
+      0,
+      (s, c) => s + c.outstanding,
+    );
     final accent = const Color(0xFF12B886);
     final teal = const Color(0xFF0F766E);
 
@@ -94,10 +91,7 @@ class _DeferredCustomersScreenState extends State<DeferredCustomersScreen> {
                     color: accent.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.schedule_send_rounded,
-                    color: teal,
-                  ),
+                  child: Icon(Icons.schedule_send_rounded, color: teal),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -282,10 +276,7 @@ class _DeferredCustomerCard extends StatelessWidget {
                 ),
                 child: Text(
                   fmtMoney(outstanding),
-                  style: TextStyle(
-                    color: teal,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(color: teal, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -294,7 +285,11 @@ class _DeferredCustomerCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(Icons.phone_rounded, size: 14, color: scheme.onSurfaceVariant),
+                Icon(
+                  Icons.phone_rounded,
+                  size: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   record.phone.trim(),
@@ -313,9 +308,8 @@ class _DeferredCustomerCard extends StatelessWidget {
                 child: FilledButton.tonalIcon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => ReportsPdfScreen.statement(
-                        customerName: name,
-                      ),
+                      builder: (_) =>
+                          ReportsPdfScreen.statement(customerName: name),
                     ),
                   ),
                   icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
@@ -366,7 +360,10 @@ class _DeferredCustomerCard extends StatelessWidget {
         docs: docs.cast(),
         currency: currency,
       );
-      final path = await StatementExportService.exportStatementCsv(st, org: org);
+      final path = await StatementExportService.exportStatementCsv(
+        st,
+        org: org,
+      );
       messenger.showSnackBar(
         SnackBar(
           content: Text('تم حفظ كشف الحساب CSV في: $path'),
@@ -388,7 +385,9 @@ class _DeferredCustomerCard extends StatelessWidget {
     );
     final message = statementShareMessage(st, orgName: org.name);
     try {
-      await SharePlus.instance.share(ShareParams(text: message, title: 'كشف حساب $name'));
+      await SharePlus.instance.share(
+        ShareParams(text: message, title: 'كشف حساب $name'),
+      );
     } catch (_) {
       // تجاهل بأمان — بعض المنصات لا تدعم المشاركة النصية.
     }

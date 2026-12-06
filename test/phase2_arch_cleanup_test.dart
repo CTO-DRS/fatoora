@@ -122,11 +122,35 @@ void main() {
       final now = DateTime(2026, 12, 1);
       final docs = [
         // فاطمة بـ SAR: 3 فواتير بمبلغ 115 لكل واحدة.
-        _doc(number: 's1', client: 'فاطمة', currency: 'SAR', qty: 1, price: 100),
-        _doc(number: 's2', client: 'فاطمة', currency: 'SAR', qty: 1, price: 100),
-        _doc(number: 's3', client: 'فاطمة', currency: 'SAR', qty: 1, price: 100),
+        _doc(
+          number: 's1',
+          client: 'فاطمة',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+        ),
+        _doc(
+          number: 's2',
+          client: 'فاطمة',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+        ),
+        _doc(
+          number: 's3',
+          client: 'فاطمة',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+        ),
         // فاطمة بـ USD: فاتورة واحدة بمبلغ 575.
-        _doc(number: 'u1', client: 'فاطمة', currency: 'USD', qty: 1, price: 500),
+        _doc(
+          number: 'u1',
+          client: 'فاطمة',
+          currency: 'USD',
+          qty: 1,
+          price: 500,
+        ),
       ];
       final rows = RFMAnalysisEngine.analyze(docs: docs, now: now);
 
@@ -170,8 +194,20 @@ void main() {
           ),
         // سالم بـ USD: فاتورتان × 9000 → إجمالي 20,700 لكن عدد الفواتير
         // 2 فقط → ليس VIP داخل USD. لو خُلطت العملتان لصار VIP خطأً.
-        _doc(number: 'usd_1', client: 'سالم', currency: 'USD', qty: 1, price: 9000),
-        _doc(number: 'usd_2', client: 'سالم', currency: 'USD', qty: 1, price: 9000),
+        _doc(
+          number: 'usd_1',
+          client: 'سالم',
+          currency: 'USD',
+          qty: 1,
+          price: 9000,
+        ),
+        _doc(
+          number: 'usd_2',
+          client: 'سالم',
+          currency: 'USD',
+          qty: 1,
+          price: 9000,
+        ),
       ];
       final recs = BusinessIntelligenceEngine.recommendCustomers(
         docs: docs,
@@ -192,11 +228,39 @@ void main() {
     test('أسعار عملات مختلفة لا تُقارن أبداً فلا شذوذ زائف', () {
       final docs = [
         // 'قهوة' بـ SAR ثلاث مرات بسعر واحد.
-        _doc(number: '1', client: 'أ', currency: 'SAR', qty: 1, price: 100, item: 'قهوة'),
-        _doc(number: '2', client: 'أ', currency: 'SAR', qty: 1, price: 100, item: 'قهوة'),
-        _doc(number: '3', client: 'أ', currency: 'SAR', qty: 1, price: 100, item: 'قهوة'),
+        _doc(
+          number: '1',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+          item: 'قهوة',
+        ),
+        _doc(
+          number: '2',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+          item: 'قهوة',
+        ),
+        _doc(
+          number: '3',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+          item: 'قهوة',
+        ),
         // 'قهوة' بـ USD مرة واحدة بسعر مختلف كلياً — عملة أخرى.
-        _doc(number: '4', client: 'أ', currency: 'USD', qty: 1, price: 900, item: 'قهوة'),
+        _doc(
+          number: '4',
+          client: 'أ',
+          currency: 'USD',
+          qty: 1,
+          price: 900,
+          item: 'قهوة',
+        ),
       ];
       final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(
         docs: docs,
@@ -208,9 +272,30 @@ void main() {
 
     test('الشذوذ الحقيقي داخل عملة واحدة يحمل عملته', () {
       final docs = [
-        _doc(number: '1', client: 'أ', currency: 'SAR', qty: 1, price: 100, item: 'قهوة'),
-        _doc(number: '2', client: 'أ', currency: 'SAR', qty: 1, price: 100, item: 'قهوة'),
-        _doc(number: '3', client: 'أ', currency: 'SAR', qty: 1, price: 200, item: 'قهوة'),
+        _doc(
+          number: '1',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+          item: 'قهوة',
+        ),
+        _doc(
+          number: '2',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+          item: 'قهوة',
+        ),
+        _doc(
+          number: '3',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 200,
+          item: 'قهوة',
+        ),
       ];
       final anomalies = BusinessIntelligenceEngine.detectPriceAnomalies(
         docs: docs,
@@ -226,12 +311,34 @@ void main() {
   group('الأنماط الموسمية — لكل عملة', () {
     test('خريطة لكل عملة والواجهة التراثية تعيد العملة المسيطرة', () {
       final docs = [
-        _doc(number: '1', client: 'أ', currency: 'SAR', qty: 1, price: 1000, dateIso: '2026-01-15'),
-        _doc(number: '2', client: 'أ', currency: 'USD', qty: 1, price: 500, dateIso: '2026-02-15'),
-        _doc(number: '3', client: 'أ', currency: 'USD', qty: 1, price: 700, dateIso: '2026-02-20'),
+        _doc(
+          number: '1',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 1000,
+          dateIso: '2026-01-15',
+        ),
+        _doc(
+          number: '2',
+          client: 'أ',
+          currency: 'USD',
+          qty: 1,
+          price: 500,
+          dateIso: '2026-02-15',
+        ),
+        _doc(
+          number: '3',
+          client: 'أ',
+          currency: 'USD',
+          qty: 1,
+          price: 700,
+          dateIso: '2026-02-20',
+        ),
       ];
-      final byCur =
-          BusinessIntelligenceEngine.detectSeasonalPatternsByCurrency(docs);
+      final byCur = BusinessIntelligenceEngine.detectSeasonalPatternsByCurrency(
+        docs,
+      );
       expect(byCur.keys.toSet(), {'SAR', 'USD'});
       // داخل SAR: يناير وحده بمتوسط 1150.
       expect(byCur['SAR']![1], closeTo(1150.0, 0.01));
@@ -321,8 +428,22 @@ void main() {
             item: 'تمر',
           ),
         // 'تمر' مبيع مرتين بـ USD بسعر 40.
-        _doc(number: 'u1', client: 'أ', currency: 'USD', qty: 1, price: 40, item: 'تمر'),
-        _doc(number: 'u2', client: 'أ', currency: 'USD', qty: 1, price: 44, item: 'تمر'),
+        _doc(
+          number: 'u1',
+          client: 'أ',
+          currency: 'USD',
+          qty: 1,
+          price: 40,
+          item: 'تمر',
+        ),
+        _doc(
+          number: 'u2',
+          client: 'أ',
+          currency: 'USD',
+          qty: 1,
+          price: 44,
+          item: 'تمر',
+        ),
       ];
       final recs = DynamicPricingEngine.recommend(docs: docs);
 
@@ -339,8 +460,7 @@ void main() {
       expect(usdRecs.first.currentPrice, closeTo(42.0, 0.001));
     });
 
-    test('الخريطة الموسمية الممررة تُطبق على كل مجموعة عملة (توافق تراثي)',
-        () {
+    test('الخريطة الموسمية الممررة تُطبق على كل مجموعة عملة (توافق تراثي)', () {
       final docs = [
         for (var i = 0; i < 20; i++)
           _doc(
@@ -350,7 +470,8 @@ void main() {
             qty: 1,
             price: 10,
             item: 'تمر',
-            dateIso: '2026-06-${(i % 28) + 1 < 10 ? '0' : ''}'
+            dateIso:
+                '2026-06-${(i % 28) + 1 < 10 ? '0' : ''}'
                 '${(i % 28) + 1}',
           ),
         for (var i = 0; i < 20; i++)
@@ -361,7 +482,8 @@ void main() {
             qty: 1,
             price: 40,
             item: 'تمر',
-            dateIso: '2026-06-${(i % 28) + 1 < 10 ? '0' : ''}'
+            dateIso:
+                '2026-06-${(i % 28) + 1 < 10 ? '0' : ''}'
                 '${(i % 28) + 1}',
           ),
       ];
@@ -382,15 +504,33 @@ void main() {
     test('الموسمية الداخلية تُستنتج من مستندات العملة نفسها فقط', () {
       final docs = [
         // SAR: مايو 100 فاتورة بمبلغ 115، يونيو فاتورة بمبلغ 2300.
-        _doc(number: 'm1', client: 'أ', currency: 'SAR', qty: 1, price: 100, dateIso: '2026-05-10'),
-        _doc(number: 'j1', client: 'أ', currency: 'SAR', qty: 1, price: 2000, dateIso: '2026-06-10'),
+        _doc(
+          number: 'm1',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 100,
+          dateIso: '2026-05-10',
+        ),
+        _doc(
+          number: 'j1',
+          client: 'أ',
+          currency: 'SAR',
+          qty: 1,
+          price: 2000,
+          dateIso: '2026-06-10',
+        ),
         // USD: مستند واحد فقط — لا موسمية قابلة للقياس → معامل 1.0.
-        _doc(number: 'u1', client: 'أ', currency: 'USD', qty: 1, price: 50, dateIso: '2026-06-10'),
+        _doc(
+          number: 'u1',
+          client: 'أ',
+          currency: 'USD',
+          qty: 1,
+          price: 50,
+          dateIso: '2026-06-10',
+        ),
       ];
-      final recs = DynamicPricingEngine.recommend(
-        docs: docs,
-        currentMonth: 6,
-      );
+      final recs = DynamicPricingEngine.recommend(docs: docs, currentMonth: 6);
       final usd = recs.where((r) => r.currency == 'USD').toList();
       for (final r in usd) {
         expect(r.seasonalFactor, 1.0);
@@ -445,7 +585,11 @@ void main() {
         entryGroup: 'grp_fk_2',
         description: 'قيد اختبار',
         lines: [
-          const JournalLine(account: 'expenses', debit: 100, costCenterId: 9999),
+          const JournalLine(
+            account: 'expenses',
+            debit: 100,
+            costCenterId: 9999,
+          ),
           const JournalLine(account: 'cash', credit: 100),
         ],
       );
@@ -478,11 +622,7 @@ void main() {
         entryGroup: 'grp_fk_3',
         description: 'قيد سليم',
         lines: [
-          JournalLine(
-            account: 'expenses',
-            debit: 100,
-            costCenterId: ccId,
-          ),
+          JournalLine(account: 'expenses', debit: 100, costCenterId: ccId),
           const JournalLine(account: 'cash', credit: 100),
         ],
       );
@@ -493,24 +633,26 @@ void main() {
   });
 
   group('أخطاء الحفظ في سجل الأعطال — خطاف writeFailureLogger', () {
-    test('فشل الكتابة يستدعي الخطاف بالخطأ والمكدس ثم يعيد رمي الخطأ',
-        () async {
-      final db = DbHelper.forStub();
-      final captured = <Object>[];
-      final stacks = <StackTrace?>[];
-      DbHelper.writeFailureLogger = (error, stack) async {
-        captured.add(error);
-        stacks.add(stack);
-      };
+    test(
+      'فشل الكتابة يستدعي الخطاف بالخطأ والمكدس ثم يعيد رمي الخطأ',
+      () async {
+        final db = DbHelper.forStub();
+        final captured = <Object>[];
+        final stacks = <StackTrace?>[];
+        DbHelper.writeFailureLogger = (error, stack) async {
+          captured.add(error);
+          stacks.add(stack);
+        };
 
-      await expectLater(
-        db.guardWrite(() async => throw StateError('فشل حفظ تجريبي')),
-        throwsStateError,
-      );
-      expect(captured.length, 1);
-      expect(captured.single, isA<StateError>());
-      expect(stacks.single, isNotNull);
-    });
+        await expectLater(
+          db.guardWrite(() async => throw StateError('فشل حفظ تجريبي')),
+          throwsStateError,
+        );
+        expect(captured.length, 1);
+        expect(captured.single, isA<StateError>());
+        expect(stacks.single, isNotNull);
+      },
+    );
 
     test('فشل التسجيل نفسه لا يغطي الخطأ الأصلي', () async {
       final db = DbHelper.forStub();
@@ -520,11 +662,7 @@ void main() {
       await expectLater(
         db.guardWrite(() async => throw StateError('الخطأ الأصلي')),
         throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            'الخطأ الأصلي',
-          ),
+          isA<StateError>().having((e) => e.message, 'message', 'الخطأ الأصلي'),
         ),
       );
     });

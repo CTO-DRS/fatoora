@@ -57,7 +57,8 @@ extension AutoLockTimeoutX on AutoLockTimeout {
 
   /// وصف عربي مختصر.
   String get description => switch (this) {
-    AutoLockTimeout.immediate => 'يقفل فور مغادرة التطبيق — للبيانات شديدة الحساسية.',
+    AutoLockTimeout.immediate =>
+      'يقفل فور مغادرة التطبيق — للبيانات شديدة الحساسية.',
     AutoLockTimeout.oneMinute => 'يقفل بعد دقيقة من الخمول.',
     AutoLockTimeout.fiveMinutes => 'موازنة بين الأمان والراحة — الافتراضي.',
     AutoLockTimeout.fifteenMinutes => 'للاستخدام المتقطع على جهاز شخصي.',

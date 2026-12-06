@@ -408,18 +408,17 @@ class ChartOfAccountsCatalog {
   }
 
   /// الحسابات النشطة القابلة للاختيار كوجهة قيد (الأوراق فقط).
-  static List<AccountNode> selectableLeaves({String? type}) =>
-      defaults
-          .where(
-            (a) =>
-                a.isActive &&
-                a.parentKey != null &&
-                (type == null ||
-                    a.type.name == type ||
-                    a.key == type ||
-                    a.code == type),
-          )
-          .toList();
+  static List<AccountNode> selectableLeaves({String? type}) => defaults
+      .where(
+        (a) =>
+            a.isActive &&
+            a.parentKey != null &&
+            (type == null ||
+                a.type.name == type ||
+                a.key == type ||
+                a.code == type),
+      )
+      .toList();
 
   /// التحقق من بيانات حساب مخصص جديد — أخطاء عربية صريحة.
   static List<String> validateCustom({

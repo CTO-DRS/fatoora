@@ -68,12 +68,12 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
           ? plainNum(widget.initialPiecePrice!)
           : '',
     );
-    final suggestedDozen = (widget.initialDozenPrice != null &&
-            widget.initialDozenPrice! > 0)
+    final suggestedDozen =
+        (widget.initialDozenPrice != null && widget.initialDozenPrice! > 0)
         ? widget.initialDozenPrice!
         : (widget.initialPiecePrice != null && widget.initialPiecePrice! > 0
-            ? DozenPricingEngine.suggestDozenPrice(widget.initialPiecePrice!)
-            : null);
+              ? DozenPricingEngine.suggestDozenPrice(widget.initialPiecePrice!)
+              : null);
     _dozenPriceCtrl = TextEditingController(
       text: suggestedDozen != null ? plainNum(suggestedDozen) : '',
     );
@@ -117,14 +117,16 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
     }
     // تطبيق: الكمية = عدد الدرازن، السعر = سعر الدرزن، الوحدة = درزن.
     context.read<EditorProvider>().updateItem(
-          widget.itemId,
-          quantity: dozens.toDouble(),
-          unitPrice: dozenPrice,
-        );
+      widget.itemId,
+      quantity: dozens.toDouble(),
+      unitPrice: dozenPrice,
+    );
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('طُبّق سعر الدرزن: $dozens درزن × ${fmtMoney(dozenPrice)}'),
+        content: Text(
+          'طُبّق سعر الدرزن: $dozens درزن × ${fmtMoney(dozenPrice)}',
+        ),
       ),
     );
   }
@@ -139,10 +141,10 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
       return;
     }
     context.read<EditorProvider>().updateItem(
-          widget.itemId,
-          quantity: totalPieces.toDouble(),
-          unitPrice: piecePrice,
-        );
+      widget.itemId,
+      quantity: totalPieces.toDouble(),
+      unitPrice: piecePrice,
+    );
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -172,14 +174,18 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.inventory_rounded,
-                          color: Color(0xFF0F766E)),
+                      const Icon(
+                        Icons.inventory_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
                           'تسعير الدرزن',
                           style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -197,7 +203,8 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
                         child: TextField(
                           controller: _piecePriceCtrl,
                           keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
+                            decimal: true,
+                          ),
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
                             labelText: 'سعر الحبة',
@@ -211,7 +218,8 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
                         child: TextField(
                           controller: _dozenPriceCtrl,
                           keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
+                            decimal: true,
+                          ),
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
                             labelText: 'سعر الدرزن (12)',
@@ -228,10 +236,7 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         _savingsHint(),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: _savingsColor(),
-                        ),
+                        style: TextStyle(fontSize: 11, color: _savingsColor()),
                       ),
                     ),
                   const SizedBox(height: 14),
@@ -306,28 +311,29 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
                               Text(
                                 fmtMoney(result.dozenSubtotal),
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),
                           if (result.extraPieces > 0) ...[
-                              const SizedBox(height: 4),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '${result.extraPieces} حبة × ${fmtMoney(parseFlexible(_piecePriceCtrl.text) ?? 0)}',
-                                    style: const TextStyle(fontSize: 12),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${result.extraPieces} حبة × ${fmtMoney(parseFlexible(_piecePriceCtrl.text) ?? 0)}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                Text(
+                                  fmtMoney(result.pieceSubtotal),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  Text(
-                                    fmtMoney(result.pieceSubtotal),
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                ),
+                              ],
+                            ),
+                          ],
                           const Divider(),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -335,7 +341,9 @@ class _DozenPricingSheetState extends State<_DozenPricingSheet> {
                               const Text(
                                 'الإجمالي',
                                 style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 15),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
                               ),
                               Text(
                                 fmtMoney(result.lineTotal),

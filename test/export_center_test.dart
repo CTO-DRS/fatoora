@@ -141,8 +141,7 @@ void main() {
       final json = ExportCenterService.documentsJson([_doc()]);
       final decoded = jsonDecode(json) as Map<String, dynamic>;
       expect(decoded['schema'], 'fatoora_documents_export_v1');
-      final doc = (decoded['documents'] as List).first
-          as Map<String, dynamic>;
+      final doc = (decoded['documents'] as List).first as Map<String, dynamic>;
       expect(doc['doc_number'], 'FTR-0001');
       expect((doc['items'] as List).length, 1);
       expect((doc['items'] as List).first['type'], 'أرز بسمتي');
@@ -214,7 +213,9 @@ void main() {
 
   group('ExportCenterService — XLSX', () {
     test('catalogXlsx يبني ملفاً صالحاً بالأعمدة والبيانات', () {
-      final bytes = ExportCenterService.catalogXlsx([_item('أرز بسمتي', 'D-001')]);
+      final bytes = ExportCenterService.catalogXlsx([
+        _item('أرز بسمتي', 'D-001'),
+      ]);
       expect(bytes, isNotEmpty);
       // تحليل ذاتي للتأكد من البيانات.
       final grid = XlsxExportService.parseForTest(bytes);
@@ -265,10 +266,11 @@ void main() {
       final bytes = ExportCenterService.catalogXlsx([item]);
       final content = utf8.decode(
         arc.ZipDecoder()
-            .decodeBytes(bytes)
-            .files
-            .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
-            .content as List<int>,
+                .decodeBytes(bytes)
+                .files
+                .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
+                .content
+            as List<int>,
       );
       // J2 (حد النقص) غائبة.
       expect(content, isNot(contains('r="J2"')));
@@ -299,10 +301,11 @@ void main() {
       final bytes = ExportCenterService.customersXlsx([c]);
       final content = utf8.decode(
         arc.ZipDecoder()
-            .decodeBytes(bytes)
-            .files
-            .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
-            .content as List<int>,
+                .decodeBytes(bytes)
+                .files
+                .firstWhere((f) => f.name == 'xl/worksheets/sheet1.xml')
+                .content
+            as List<int>,
       );
       // الأعمدة F (creditDays) و G (defaultVat) في الصف 2 غائبتان.
       expect(content, isNot(contains('r="F2"')));
@@ -320,7 +323,10 @@ void main() {
   group('ExportKind.formats', () {
     test('الأصناف والعملاء يدعمان CSV وJSON وXLSX', () {
       expect(ExportKind.catalog.formats, containsAll(['csv', 'json', 'xlsx']));
-      expect(ExportKind.customers.formats, containsAll(['csv', 'json', 'xlsx']));
+      expect(
+        ExportKind.customers.formats,
+        containsAll(['csv', 'json', 'xlsx']),
+      );
     });
 
     test('المستندات تدعم JSON فقط', () {

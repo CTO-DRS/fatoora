@@ -191,8 +191,11 @@ void main() {
 
       final db2 = await DbHelper.instance.database;
       expect(db2.isOpen, isTrue);
-      expect(identical(db1, db2), isFalse,
-          reason: 'كائن قاعدة بيانات مختلف بعد التبديل');
+      expect(
+        identical(db1, db2),
+        isFalse,
+        reason: 'كائن قاعدة بيانات مختلف بعد التبديل',
+      );
 
       // العودة للافتراضي.
       await DbHelper.instance.switchStore('default');
@@ -250,8 +253,11 @@ void main() {
       db = await DbHelper.instance.database;
       final defaultItems = await db.query('catalog_items');
       expect(defaultItems.any((r) => '${r['name']}' == 'منتج افتراضي'), isTrue);
-      expect(defaultItems.any((r) => '${r['name']}' == 'منتج الآخر'), isFalse,
-          reason: 'المتجر الآخر معزول');
+      expect(
+        defaultItems.any((r) => '${r['name']}' == 'منتج الآخر'),
+        isFalse,
+        reason: 'المتجر الآخر معزول',
+      );
       await db.delete('catalog_items');
 
       // نبدّل للآخر ونستعلم وننظّف.
@@ -259,8 +265,11 @@ void main() {
       db = await DbHelper.instance.database;
       final otherItems = await db.query('catalog_items');
       expect(otherItems.any((r) => '${r['name']}' == 'منتج الآخر'), isTrue);
-      expect(otherItems.any((r) => '${r['name']}' == 'منتج افتراضي'), isFalse,
-          reason: 'المتجر الافتراضي معزول');
+      expect(
+        otherItems.any((r) => '${r['name']}' == 'منتج افتراضي'),
+        isFalse,
+        reason: 'المتجر الافتراضي معزول',
+      );
       await db.delete('catalog_items');
 
       await DbHelper.instance.switchStore('default');

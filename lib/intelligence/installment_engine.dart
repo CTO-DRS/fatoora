@@ -87,9 +87,8 @@ class InstallmentSchedule {
   bool get isFullyPaid => totalRemaining <= 0.005;
 
   /// الدفعة المستحقة التالية (أقدم غير مدفوعة) أو null.
-  Installment? get nextDue => installments
-      .where((i) => !i.paid)
-      .fold<Installment?>(null, (a, b) {
+  Installment? get nextDue =>
+      installments.where((i) => !i.paid).fold<Installment?>(null, (a, b) {
         if (a == null) return b;
         final ad = DateTime.tryParse(a.dueDateIso ?? '');
         final bd = DateTime.tryParse(b.dueDateIso ?? '');
@@ -120,7 +119,9 @@ class InstallmentEngine {
     final installments = <Installment>[];
     var allocated = 0.0;
     for (var i = 1; i <= count; i++) {
-      final due = start.add(Duration(days: firstDueAfterDays + (i - 1) * intervalDays));
+      final due = start.add(
+        Duration(days: firstDueAfterDays + (i - 1) * intervalDays),
+      );
       double amount;
       if (i == count) {
         amount = total - allocated; // الدفعة الأخيرة تحمل الفارق.
@@ -128,12 +129,14 @@ class InstallmentEngine {
         amount = baseRounded;
         allocated += amount;
       }
-      installments.add(Installment(
-        invoiceId: doc.id,
-        sequence: i,
-        amount: amount,
-        dueDateIso: due.toIso8601String(),
-      ));
+      installments.add(
+        Installment(
+          invoiceId: doc.id,
+          sequence: i,
+          amount: amount,
+          dueDateIso: due.toIso8601String(),
+        ),
+      );
     }
     return InstallmentSchedule(
       invoiceId: doc.id!,

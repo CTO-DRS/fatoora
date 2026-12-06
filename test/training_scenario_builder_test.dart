@@ -41,7 +41,9 @@ void main() {
     });
 
     test('comprehensive: 30 فاتورة، 10 عملاء، 12 صنف', () {
-      final spec = TrainingScenarioBuilder.specFor(TrainingScenario.comprehensive);
+      final spec = TrainingScenarioBuilder.specFor(
+        TrainingScenario.comprehensive,
+      );
       expect(spec.docCount, 30);
       expect(spec.clientCount, 10);
       expect(spec.itemCount, 12);
@@ -57,13 +59,17 @@ void main() {
 
   group('TrainingScenarioBuilder — clientsFor', () {
     test('seasonal: 8 عملاء', () {
-      final clients = TrainingScenarioBuilder.clientsFor(TrainingScenario.seasonal);
+      final clients = TrainingScenarioBuilder.clientsFor(
+        TrainingScenario.seasonal,
+      );
       expect(clients.length, 8);
       expect(clients.first, contains('موسمي'));
     });
 
     test('vipClients: 5 عملاء VIP', () {
-      final clients = TrainingScenarioBuilder.clientsFor(TrainingScenario.vipClients);
+      final clients = TrainingScenarioBuilder.clientsFor(
+        TrainingScenario.vipClients,
+      );
       expect(clients.length, 5);
       for (final c in clients) {
         expect(c, contains('VIP'));
@@ -71,7 +77,9 @@ void main() {
     });
 
     test('comprehensive يحوي VIP + multiCurrency', () {
-      final clients = TrainingScenarioBuilder.clientsFor(TrainingScenario.comprehensive);
+      final clients = TrainingScenarioBuilder.clientsFor(
+        TrainingScenario.comprehensive,
+      );
       expect(clients.length, 10);
       expect(clients.any((c) => c.contains('VIP')), isTrue);
     });
@@ -79,19 +87,25 @@ void main() {
 
   group('TrainingScenarioBuilder — currenciesFor', () {
     test('multiCurrency: 6 عملات', () {
-      final cur = TrainingScenarioBuilder.currenciesFor(TrainingScenario.multiCurrency);
+      final cur = TrainingScenarioBuilder.currenciesFor(
+        TrainingScenario.multiCurrency,
+      );
       expect(cur.length, 6);
       expect(cur, contains('ر.س'));
     });
 
     test('seasonal: عملة واحدة (ر.س)', () {
-      final cur = TrainingScenarioBuilder.currenciesFor(TrainingScenario.seasonal);
+      final cur = TrainingScenarioBuilder.currenciesFor(
+        TrainingScenario.seasonal,
+      );
       expect(cur.length, 1);
       expect(cur.first, 'ر.س');
     });
 
     test('comprehensive: 3 عملات', () {
-      final cur = TrainingScenarioBuilder.currenciesFor(TrainingScenario.comprehensive);
+      final cur = TrainingScenarioBuilder.currenciesFor(
+        TrainingScenario.comprehensive,
+      );
       expect(cur.length, 3);
     });
   });
@@ -130,19 +144,28 @@ void main() {
     });
 
     test('كميات كبيرة لـ seasonal', () {
-      final doc = TrainingScenarioBuilder.buildDoc(TrainingScenario.seasonal, 0);
+      final doc = TrainingScenarioBuilder.buildDoc(
+        TrainingScenario.seasonal,
+        0,
+      );
       expect(doc.items.first.quantity, greaterThanOrEqualTo(10));
     });
 
     test('كميات صغيرة لـ vipClients', () {
-      final doc = TrainingScenarioBuilder.buildDoc(TrainingScenario.vipClients, 0);
+      final doc = TrainingScenarioBuilder.buildDoc(
+        TrainingScenario.vipClients,
+        0,
+      );
       expect(doc.items.first.quantity, lessThan(10));
     });
 
     test('عملة متعددة لـ multiCurrency', () {
       final currencies = <String>{};
       for (var i = 0; i < 12; i++) {
-        final doc = TrainingScenarioBuilder.buildDoc(TrainingScenario.multiCurrency, i);
+        final doc = TrainingScenarioBuilder.buildDoc(
+          TrainingScenario.multiCurrency,
+          i,
+        );
         currencies.add(doc.currency);
       }
       expect(currencies.length, greaterThan(1));
@@ -151,7 +174,10 @@ void main() {
     test('مدفوع جزئي لبعض الفواتير', () {
       var partialCount = 0;
       for (var i = 0; i < 10; i++) {
-        final doc = TrainingScenarioBuilder.buildDoc(TrainingScenario.seasonal, i);
+        final doc = TrainingScenarioBuilder.buildDoc(
+          TrainingScenario.seasonal,
+          i,
+        );
         if (doc.paidAmount < doc.grandTotal) {
           partialCount++;
         }
@@ -179,7 +205,9 @@ void main() {
     });
 
     test('كل الفواتير صالحة', () {
-      final docs = TrainingScenarioBuilder.buildDocs(TrainingScenario.comprehensive);
+      final docs = TrainingScenarioBuilder.buildDocs(
+        TrainingScenario.comprehensive,
+      );
       for (final doc in docs) {
         expect(doc.docNumber, isNotEmpty);
         expect(doc.clientName, isNotEmpty);
@@ -206,7 +234,9 @@ void main() {
     });
 
     test('comprehensive ينتج 30 فاتورة بعملات متعددة', () {
-      final docs = TrainingScenarioBuilder.buildDocs(TrainingScenario.comprehensive);
+      final docs = TrainingScenarioBuilder.buildDocs(
+        TrainingScenario.comprehensive,
+      );
       expect(docs.length, 30);
       final currencies = docs.map((d) => d.currency).toSet();
       expect(currencies.length, greaterThan(1));

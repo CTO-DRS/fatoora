@@ -98,7 +98,8 @@ class AccessibilitySettings {
   double get scale => fontSizeLevel.scale;
 
   /// هل حجم الخط أكبر من العادي؟
-  bool get isLargeText => fontSizeLevel == FontSizeLevel.large ||
+  bool get isLargeText =>
+      fontSizeLevel == FontSizeLevel.large ||
       fontSizeLevel == FontSizeLevel.extraLarge;
 
   /// نسخة معدّلة.

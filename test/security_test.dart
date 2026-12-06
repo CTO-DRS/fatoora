@@ -11,7 +11,9 @@ import 'package:fatoora/services/file_service.dart';
 /// قبل الترحيل إلى PBKDF2 (للتحقق من التوافق الخلفي).
 Future<String> _legacySha256(String saltHex, String pin) async {
   final digest = await Sha256().hash(utf8.encode('$saltHex:$pin'));
-  final hex = digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  final hex = digest.bytes
+      .map((b) => b.toRadixString(16).padLeft(2, '0'))
+      .join();
   return '$saltHex:$hex';
 }
 
@@ -19,19 +21,28 @@ void main() {
   group('خدمة التشفير AES-256-GCM', () {
     test('دورة تشفير وفك كاملة تحفظ البيانات', () async {
       const secret = '{"app":"fatoora","docs":[1,2,3],"arabic":"بيانات عربية"}';
-      final encrypted = await CryptoService.encryptText(secret, 'كلمة-سر-قوية1');
+      final encrypted = await CryptoService.encryptText(
+        secret,
+        'كلمة-سر-قوية1',
+      );
       // الملف المغلف ليس نصاً مقروءاً.
       final asText = String.fromCharCodes(encrypted);
       expect(asText.contains('docs'), false);
       // البصمة موجودة.
       expect(String.fromCharCodes(encrypted.sublist(0, 7)), 'FTRENC1');
       // الفك يعيد الأصل.
-      final decrypted = await CryptoService.decryptText(encrypted, 'كلمة-سر-قوية1');
+      final decrypted = await CryptoService.decryptText(
+        encrypted,
+        'كلمة-سر-قوية1',
+      );
       expect(decrypted, secret);
     });
 
     test('كلمة مرور خاطئة تفشل بأمان', () async {
-      final encrypted = await CryptoService.encryptText('بيانات حساسة', 'password123');
+      final encrypted = await CryptoService.encryptText(
+        'بيانات حساسة',
+        'password123',
+      );
       expect(
         () => CryptoService.decryptText(encrypted, 'wrong-password'),
         throwsFormatException,
@@ -40,15 +51,22 @@ void main() {
 
     test('ملف تالف أو قصير يرفض', () async {
       expect(
-        () => CryptoService.decryptBytes(Uint8List.fromList([1, 2, 3]), 'password123'),
+        () => CryptoService.decryptBytes(
+          Uint8List.fromList([1, 2, 3]),
+          'password123',
+        ),
         throwsFormatException,
       );
       final ok = await CryptoService.encryptText('hello', 'password123');
       final corrupted = [...ok];
       // إتلاف بايت داخل النص المشفر.
-      corrupted[corrupted.length - 20] = corrupted[corrupted.length - 20] ^ 0xFF;
+      corrupted[corrupted.length - 20] =
+          corrupted[corrupted.length - 20] ^ 0xFF;
       expect(
-        () => CryptoService.decryptBytes(Uint8List.fromList(corrupted), 'password123'),
+        () => CryptoService.decryptBytes(
+          Uint8List.fromList(corrupted),
+          'password123',
+        ),
         throwsFormatException,
       );
     });
@@ -71,8 +89,11 @@ void main() {
   group('قفل التطبيق', () {
     test('تجزئة PIN بـ PBKDF2 والتحقق (تكرارات منخفضة للاختبار)', () async {
       final hash = await AppLockService.hashPin('1234', iterations: 1000);
-      expect(hash.startsWith('pbkdf2\$1000\$'), true,
-          reason: 'صيغة PBKDF2 الحديثة مع التكرارات المرمّزة');
+      expect(
+        hash.startsWith('pbkdf2\$1000\$'),
+        true,
+        reason: 'صيغة PBKDF2 الحديثة مع التكرارات المرمّزة',
+      );
       expect(hash.split('\$').length, 4);
       expect(await AppLockService.verifyPin('1234', hash), true);
       expect(await AppLockService.verifyPin('4321', hash), false);
@@ -136,8 +157,7 @@ void main() {
       const corruptedSalt = 'pbkdf2\$1000\$ZZnotHex\$aabbccdd';
       expect(await AppLockService.verifyPin('1234', corruptedSalt), isFalse);
       // تجزئة PBKDF2 بمحارف غير صالحة في الـhash.
-      const corruptedHash =
-          'pbkdf2\$1000\$0011223344556677\$notHexAtAll';
+      const corruptedHash = 'pbkdf2\$1000\$0011223344556677\$notHexAtAll';
       expect(await AppLockService.verifyPin('1234', corruptedHash), isFalse);
       // بنية مكسورة (أجزاء غير كافية).
       const broken = 'pbkdf2\$1000\$onlyone';
@@ -186,9 +206,21 @@ void main() {
       final t0 = DateTime(2026, 1, 1, 10, 0, 0);
       service.markPaused(at: t0);
       // بعد 30 ثانية مع مهلة دقيقة: لا قفل.
-      expect(service.shouldLock(autoLock: const Duration(seconds: 60), now: t0.add(const Duration(seconds: 30))), false);
+      expect(
+        service.shouldLock(
+          autoLock: const Duration(seconds: 60),
+          now: t0.add(const Duration(seconds: 30)),
+        ),
+        false,
+      );
       // بعد دقيقتين: قفل.
-      expect(service.shouldLock(autoLock: const Duration(seconds: 60), now: t0.add(const Duration(minutes: 2))), true);
+      expect(
+        service.shouldLock(
+          autoLock: const Duration(seconds: 60),
+          now: t0.add(const Duration(minutes: 2)),
+        ),
+        true,
+      );
       service.markActive();
     });
   });

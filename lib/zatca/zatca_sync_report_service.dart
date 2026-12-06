@@ -34,8 +34,8 @@ class ZatcaSyncReportResult {
   /// إجمالي النجاح (مبلّغة + مبلّغة فقط).
   int get totalReported => reportingResult.successCount;
   int get totalCleared => clearanceResult?.successCount ?? 0;
-  int get totalFailed => reportingResult.failureCount +
-      (clearanceResult?.failureCount ?? 0);
+  int get totalFailed =>
+      reportingResult.failureCount + (clearanceResult?.failureCount ?? 0);
 }
 
 /// خدمة الإبلاغ والخلص المتزامن.
@@ -44,10 +44,10 @@ class ZatcaSyncReportService {
     ZatcaReportingClient? client,
     ZatcaBatchReportingService? reportingService,
     ZatcaClearanceService? clearanceService,
-  })  : _reportingService =
-            reportingService ?? ZatcaBatchReportingService(client: client),
-        _clearanceService =
-            clearanceService ?? ZatcaClearanceService(client: client);
+  }) : _reportingService =
+           reportingService ?? ZatcaBatchReportingService(client: client),
+       _clearanceService =
+           clearanceService ?? ZatcaClearanceService(client: client);
 
   final ZatcaBatchReportingService _reportingService;
   final ZatcaClearanceService _clearanceService;
@@ -83,12 +83,14 @@ class ZatcaSyncReportService {
 
       final clearanceInputs = invoices
           .where((inv) => reportedDocNumbers.contains(inv.docNumber))
-          .map((inv) => ZatcaClearanceInput(
-                docNumber: inv.docNumber,
-                uuid: inv.uuid,
-                xml: inv.xml,
-                invoiceHashB64: inv.invoiceHashB64,
-              ))
+          .map(
+            (inv) => ZatcaClearanceInput(
+              docNumber: inv.docNumber,
+              uuid: inv.uuid,
+              xml: inv.xml,
+              invoiceHashB64: inv.invoiceHashB64,
+            ),
+          )
           .toList();
 
       if (clearanceInputs.isNotEmpty) {
@@ -122,7 +124,9 @@ class ZatcaSyncReportService {
     parts.add('إبلاغ: ${reportResult.successCount}/${reportResult.totalCount}');
 
     if (clearanceResult != null) {
-      parts.add('خلص: ${clearanceResult.successCount}/${clearanceResult.totalCount}');
+      parts.add(
+        'خلص: ${clearanceResult.successCount}/${clearanceResult.totalCount}',
+      );
     }
 
     if (clearanceResult != null && clearanceResult.successCount > 0) {

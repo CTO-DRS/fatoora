@@ -68,9 +68,7 @@ class CatalogCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: const Color(0x1A12B886),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0x3312B886),
-                          ),
+                          border: Border.all(color: const Color(0x3312B886)),
                         ),
                         child: Text(
                           category,
@@ -370,9 +368,7 @@ class _CategoryChipsBar extends StatelessWidget {
         ),
         backgroundColor: const Color(0x140F766E),
         side: const BorderSide(color: Color(0x3312B886)),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 6),
       ),

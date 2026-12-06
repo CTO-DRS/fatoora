@@ -108,12 +108,14 @@ class DedupEngine {
           score = score < 0.95 ? 0.95 : score;
         }
         if (reasons.isNotEmpty) {
-          out.add(DuplicatePair(
-            primary: a,
-            secondary: b,
-            score: score,
-            reasons: reasons,
-          ));
+          out.add(
+            DuplicatePair(
+              primary: a,
+              secondary: b,
+              score: score,
+              reasons: reasons,
+            ),
+          );
           used.add(j);
           break;
         }
@@ -147,17 +149,20 @@ class DedupEngine {
           reasons.add('تطابق الكود');
           score = score < 0.95 ? 0.95 : score;
         }
-        if (a.barcode.trim().isNotEmpty && a.barcode.trim() == b.barcode.trim()) {
+        if (a.barcode.trim().isNotEmpty &&
+            a.barcode.trim() == b.barcode.trim()) {
           reasons.add('تطابق الباركود');
           score = 1;
         }
         if (reasons.isNotEmpty) {
-          out.add(DuplicatePair(
-            primary: a,
-            secondary: b,
-            score: score,
-            reasons: reasons,
-          ));
+          out.add(
+            DuplicatePair(
+              primary: a,
+              secondary: b,
+              score: score,
+              reasons: reasons,
+            ),
+          );
           used.add(j);
           break;
         }

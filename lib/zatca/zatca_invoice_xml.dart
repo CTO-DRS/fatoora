@@ -93,9 +93,7 @@ class ZatcaInvoiceXml {
     DocType.invoice => 388,
     DocType.creditNote => 381,
     DocType.debitNote => 383,
-    _ => throw ArgumentError(
-      'نوع المستند "${type.name}" لا يصدر له XML ZATCA',
-    ),
+    _ => throw ArgumentError('نوع المستند "${type.name}" لا يصدر له XML ZATCA'),
   };
 
   /// خريطة رمز العملة إلى كود ISO 4217 (ريال سعودي بأنماطه الشائعة).
@@ -253,9 +251,7 @@ class ZatcaInvoiceXml {
     }
     b
       ..writeln('        <cac:Country>')
-      ..writeln(
-        '          <cbc:IdentificationCode>SA</cbc:IdentificationCode>',
-      )
+      ..writeln('          <cbc:IdentificationCode>SA</cbc:IdentificationCode>')
       ..writeln('        </cac:Country>')
       ..writeln('      </cac:PostalAddress>')
       ..writeln('      <cac:PartyTaxScheme>')

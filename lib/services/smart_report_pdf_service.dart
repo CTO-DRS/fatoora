@@ -191,11 +191,7 @@ class SmartReportPdfService {
     );
   }
 
-  static pw.Widget _pageFooter(
-    pw.Context ctx,
-    pw.Font regular,
-    DateTime at,
-  ) {
+  static pw.Widget _pageFooter(pw.Context ctx, pw.Font regular, DateTime at) {
     return pw.Container(
       padding: const pw.EdgeInsets.only(top: 6),
       decoration: const pw.BoxDecoration(
@@ -255,8 +251,8 @@ class SmartReportPdfService {
                     report.noData
                         ? 'لا بيانات أعمال بعد'
                         : 'أسوأ خطورة: ${worst.label} — '
-                            'أقسام حرجة: ${report.criticalCount} — '
-                            'تحذيرات: ${report.warningCount}',
+                              'أقسام حرجة: ${report.criticalCount} — '
+                              'تحذيرات: ${report.warningCount}',
                     style: pw.TextStyle(
                       font: regular,
                       fontSize: 10,
@@ -326,8 +322,8 @@ class SmartReportPdfService {
   ) {
     // نص الحارس نفسه من المحرك الأم كما يعرضه مركز التقارير —
     // لا صياغة بديلة هنا حتى لا تظهر إيجابية زائفة.
-    final line = report.sections.isNotEmpty &&
-            report.sections.first.lines.isNotEmpty
+    final line =
+        report.sections.isNotEmpty && report.sections.first.lines.isNotEmpty
         ? report.sections.first.lines.first
         : 'لا توجد بيانات';
     return pw.Container(
@@ -349,7 +345,11 @@ class SmartReportPdfService {
             pw.SizedBox(height: 6),
             pw.Text(
               line,
-              style: pw.TextStyle(font: regular, fontSize: 11, color: _greyText),
+              style: pw.TextStyle(
+                font: regular,
+                fontSize: 11,
+                color: _greyText,
+              ),
               textAlign: pw.TextAlign.center,
             ),
           ],
@@ -385,7 +385,11 @@ class SmartReportPdfService {
                 pw.Expanded(
                   child: pw.Text(
                     s.title,
-                    style: pw.TextStyle(font: bold, fontSize: 12.5, color: _dark),
+                    style: pw.TextStyle(
+                      font: bold,
+                      fontSize: 12.5,
+                      color: _dark,
+                    ),
                   ),
                 ),
                 pw.Container(
@@ -417,7 +421,11 @@ class SmartReportPdfService {
                   children: [
                     pw.Text(
                       '• ',
-                      style: pw.TextStyle(font: regular, fontSize: 10.5, color: color),
+                      style: pw.TextStyle(
+                        font: regular,
+                        fontSize: 10.5,
+                        color: color,
+                      ),
                     ),
                     pw.Expanded(
                       child: pw.Paragraph(

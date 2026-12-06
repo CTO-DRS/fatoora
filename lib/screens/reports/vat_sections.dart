@@ -37,26 +37,59 @@ extension _ReportsVat on _ReportsScreenState {
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: teal.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     'الصافي المستحق: ${fmtMoney(report.totalPayable)}',
-                    style: const TextStyle(color: teal, fontWeight: FontWeight.bold, fontSize: 12.5),
+                    style: const TextStyle(
+                      color: teal,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             for (final r in report.rows) ...[
-              _vatRowLine('صافي المبيعات', r.salesNet, r.currency, scheme.onSurface),
-              _vatRowLine('ضريبة المخرجات (+)', r.outputVat, r.currency, accent),
-              _vatRowLine('صافي المشتريات', r.purchasesNet, r.currency, scheme.onSurface),
-              _vatRowLine('ضريبة المدخلات (−)', r.inputVat, r.currency, scheme.onSurfaceVariant),
+              _vatRowLine(
+                'صافي المبيعات',
+                r.salesNet,
+                r.currency,
+                scheme.onSurface,
+              ),
+              _vatRowLine(
+                'ضريبة المخرجات (+)',
+                r.outputVat,
+                r.currency,
+                accent,
+              ),
+              _vatRowLine(
+                'صافي المشتريات',
+                r.purchasesNet,
+                r.currency,
+                scheme.onSurface,
+              ),
+              _vatRowLine(
+                'ضريبة المدخلات (−)',
+                r.inputVat,
+                r.currency,
+                scheme.onSurfaceVariant,
+              ),
               const Divider(height: 14),
-              _vatRowLine('المستحق ${r.currency}', r.payable, r.currency, teal, bold: true),
+              _vatRowLine(
+                'المستحق ${r.currency}',
+                r.payable,
+                r.currency,
+                teal,
+                bold: true,
+              ),
               const SizedBox(height: 10),
             ],
           ],
@@ -65,7 +98,13 @@ extension _ReportsVat on _ReportsScreenState {
     );
   }
 
-  Widget _vatRowLine(String label, double amount, String currency, Color color, {bool bold = false}) {
+  Widget _vatRowLine(
+    String label,
+    double amount,
+    String currency,
+    Color color, {
+    bool bold = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -73,7 +112,10 @@ extension _ReportsVat on _ReportsScreenState {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.bold : FontWeight.normal),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              ),
             ),
           ),
           Text(

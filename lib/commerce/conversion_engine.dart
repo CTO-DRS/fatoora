@@ -40,17 +40,17 @@ class ConversionPlan {
   final List<ConversionLineResult> lineResults;
 
   bool get allOk => lineResults.every((r) => r.ok);
-  bool get partial => lineResults.any((r) => r.ok) && lineResults.any((r) => !r.ok);
+  bool get partial =>
+      lineResults.any((r) => r.ok) && lineResults.any((r) => !r.ok);
 
   /// مجموع القيمة المحوّلة (بالاعتماد على الإجماليات المحسوبة).
-  double get convertedAmount =>
-      lineResults.fold(0.0, (s, r) {
-        final item = target.items.firstWhere(
-          (e) => e.id == r.sourceItemId,
-          orElse: () => InvoiceItem(id: ''),
-        );
-        return s + item.lineTotal;
-      });
+  double get convertedAmount => lineResults.fold(0.0, (s, r) {
+    final item = target.items.firstWhere(
+      (e) => e.id == r.sourceItemId,
+      orElse: () => InvoiceItem(id: ''),
+    );
+    return s + item.lineTotal;
+  });
 }
 
 /// محرك التحويل.
@@ -79,35 +79,42 @@ class ConversionEngine {
       if (want <= 0) continue;
       final available = item.remainingToConvert;
       if (available <= 0) {
-        results.add(ConversionLineResult(
-          sourceItemId: item.id,
-          requestedQty: want,
-          availableQty: available,
-          convertedQty: 0,
-          ok: false,
-          reason: 'تم تحويل هذه الكمية سابقاً بالكامل',
-        ));
+        results.add(
+          ConversionLineResult(
+            sourceItemId: item.id,
+            requestedQty: want,
+            availableQty: available,
+            convertedQty: 0,
+            ok: false,
+            reason: 'تم تحويل هذه الكمية سابقاً بالكامل',
+          ),
+        );
         continue;
       }
       final qty = want > available ? available : want;
       final ok = want <= available + 0.0001;
       if (!ok) {
-        results.add(ConversionLineResult(
-          sourceItemId: item.id,
-          requestedQty: want,
-          availableQty: available,
-          convertedQty: qty,
-          ok: false,
-          reason: 'المطلوب يتجاوز المتبقي (${_fmt(available)}) — حُوِّل المتبقي فقط',
-        ));
+        results.add(
+          ConversionLineResult(
+            sourceItemId: item.id,
+            requestedQty: want,
+            availableQty: available,
+            convertedQty: qty,
+            ok: false,
+            reason:
+                'المطلوب يتجاوز المتبقي (${_fmt(available)}) — حُوِّل المتبقي فقط',
+          ),
+        );
       } else {
-        results.add(ConversionLineResult(
-          sourceItemId: item.id,
-          requestedQty: want,
-          availableQty: available,
-          convertedQty: qty,
-          ok: true,
-        ));
+        results.add(
+          ConversionLineResult(
+            sourceItemId: item.id,
+            requestedQty: want,
+            availableQty: available,
+            convertedQty: qty,
+            ok: true,
+          ),
+        );
       }
       final clone = item.partialClone(qty);
       clone.code = item.code;
@@ -154,29 +161,11 @@ class DocStatusEngine {
 
   /// الانتقالات المسموحة من كل حالة.
   static const Map<DocStatus, List<DocStatus>> transitions = {
-    DocStatus.none: [
-      DocStatus.approved,
-      DocStatus.sent,
-      DocStatus.cancelled,
-    ],
-    DocStatus.approved: [
-      DocStatus.sent,
-      DocStatus.viewed,
-      DocStatus.cancelled,
-    ],
-    DocStatus.sent: [
-      DocStatus.viewed,
-      DocStatus.approved,
-      DocStatus.cancelled,
-    ],
-    DocStatus.viewed: [
-      DocStatus.approved,
-      DocStatus.cancelled,
-    ],
-    DocStatus.overdue: [
-      DocStatus.approved,
-      DocStatus.cancelled,
-    ],
+    DocStatus.none: [DocStatus.approved, DocStatus.sent, DocStatus.cancelled],
+    DocStatus.approved: [DocStatus.sent, DocStatus.viewed, DocStatus.cancelled],
+    DocStatus.sent: [DocStatus.viewed, DocStatus.approved, DocStatus.cancelled],
+    DocStatus.viewed: [DocStatus.approved, DocStatus.cancelled],
+    DocStatus.overdue: [DocStatus.approved, DocStatus.cancelled],
     DocStatus.cancelled: [
       DocStatus.none, // إلغاء الإلغاء يعيد المستند لحالة جديدة
     ],

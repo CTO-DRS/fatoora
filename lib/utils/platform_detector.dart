@@ -7,7 +7,8 @@
 /// نقي بلا Flutter للعرض، يستخدم `defaultTargetPlatform` من flutter/foundation.
 library;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 
 /// كشف منصة التشغيل.
 class PlatformDetector {

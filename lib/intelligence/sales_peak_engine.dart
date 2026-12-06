@@ -155,10 +155,7 @@ class SalesPeakEngine {
   /// (تجاهل المسودات والملغاة وعروض الأسعار والجرد والإشعارات).
   /// [now] للمرجع الزمني (افتراضياً الآن) — لا يؤثر على التحليل نفسه
   /// بل قد يُستخدم لاحتساب الفترة النشطة في الواجهة.
-  static SalesPeakReport analyze(
-    Iterable<InvoiceDoc> docs, {
-    DateTime? now,
-  }) {
+  static SalesPeakReport analyze(Iterable<InvoiceDoc> docs, {DateTime? now}) {
     final valid = docs.where(_isValid).toList();
     if (valid.isEmpty) {
       return _emptyReport(now);
@@ -212,22 +209,26 @@ class SalesPeakEngine {
 
     final hourly = <HourBin>[];
     for (var h = 0; h < 24; h++) {
-      hourly.add(HourBin(
-        hour: h,
-        count: hourCounts[h],
-        total: hourTotals[h],
-        collected: hourCollected[h],
-      ));
+      hourly.add(
+        HourBin(
+          hour: h,
+          count: hourCounts[h],
+          total: hourTotals[h],
+          collected: hourCollected[h],
+        ),
+      );
     }
 
     final daily = <DayBin>[];
     for (var w = 1; w <= 7; w++) {
-      daily.add(DayBin(
-        weekday: w,
-        count: dayCounts[w],
-        total: dayTotals[w],
-        collected: dayCollected[w],
-      ));
+      daily.add(
+        DayBin(
+          weekday: w,
+          count: dayCounts[w],
+          total: dayTotals[w],
+          collected: dayCollected[w],
+        ),
+      );
     }
 
     // ذروة الساعة: أعلى مبيعاً.
@@ -313,8 +314,14 @@ class SalesPeakEngine {
       totalCollected: 0,
       currency: '',
       mixedCurrencies: false,
-      hourly: [for (var h = 0; h < 24; h++) HourBin(hour: h, count: 0, total: 0, collected: 0)],
-      daily: [for (var w = 1; w <= 7; w++) DayBin(weekday: w, count: 0, total: 0, collected: 0)],
+      hourly: [
+        for (var h = 0; h < 24; h++)
+          HourBin(hour: h, count: 0, total: 0, collected: 0),
+      ],
+      daily: [
+        for (var w = 1; w <= 7; w++)
+          DayBin(weekday: w, count: 0, total: 0, collected: 0),
+      ],
       peakHour: null,
       peakDay: null,
       quietHour: null,

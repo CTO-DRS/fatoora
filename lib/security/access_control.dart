@@ -228,7 +228,12 @@ class UsersRepository {
   /// مستخدم واحد بالمعرف، أو null عند عدم الوجود.
   Future<UserProfile?> byId(int id) async {
     final db = await _open();
-    final rows = await db.query(table, where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows = await db.query(
+      table,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
     return rows.isEmpty ? null : UserProfile.fromMap(rows.first);
   }
 
@@ -333,7 +338,10 @@ class AccessSession extends ChangeNotifier {
     } else {
       // مزامنة الملف الفعّال مع أحدث بياناته بعد أي تعديل.
       final id = _current!.id;
-      _current = _users.firstWhere((u) => u.id == id, orElse: () => _users.first);
+      _current = _users.firstWhere(
+        (u) => u.id == id,
+        orElse: () => _users.first,
+      );
     }
     _loaded = true;
     notifyListeners();
@@ -415,13 +423,20 @@ class AccessSession extends ChangeNotifier {
     if (target.first.role == UserRole.owner) return 'لا يمكن حذف المالك';
     if (_current?.id == id) return 'لا يمكن حذف المستخدم الفعّال حالياً';
     await _repo.delete(id);
-    _users = [for (final u in _users) if (u.id != id) u];
+    _users = [
+      for (final u in _users)
+        if (u.id != id) u,
+    ];
     notifyListeners();
     return '';
   }
 
   /// تعطيل أو تفعيل مستخدم — المالك لا يُعطَّل.
-  Future<String> setActive(int id, bool active, {required UserProfile? actor}) async {
+  Future<String> setActive(
+    int id,
+    bool active, {
+    required UserProfile? actor,
+  }) async {
     if (actor == null || !roleCan(actor.role, AppPermission.manageUsers)) {
       return 'لا تملك صلاحية إدارة المستخدمين';
     }
@@ -433,7 +448,8 @@ class AccessSession extends ChangeNotifier {
     final updated = target.first.copyWith(isActive: active);
     await _repo.update(updated);
     _users = [
-      for (final u in _users) if (u.id == id) updated else u,
+      for (final u in _users)
+        if (u.id == id) updated else u,
     ];
     notifyListeners();
     return '';

@@ -70,14 +70,30 @@ void main() {
           docType: DocType.quotation,
           dateIso: '2026-12-01T10:00:00.000',
           currency: 'ر.س',
-          items: [InvoiceItem(id: 'i', code: 'D', type: 't', quantity: 1, unitPrice: 50)],
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 't',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
         ),
         InvoiceDoc(
           docNumber: 'JRD-001',
           docType: DocType.inventory,
           dateIso: '2026-12-01T10:00:00.000',
           currency: 'ر.س',
-          items: [InvoiceItem(id: 'i', code: 'D', type: 't', quantity: 1, unitPrice: 50)],
+          items: [
+            InvoiceItem(
+              id: 'i',
+              code: 'D',
+              type: 't',
+              quantity: 1,
+              unitPrice: 50,
+            ),
+          ],
         ),
       ];
       final report = SalesPeakEngine.analyze(docs);
@@ -85,12 +101,12 @@ void main() {
     });
 
     test('يستثني المسودات', () {
-      final draft = _invoice(dateIso: '2026-12-01T11:00:00.000', status: DocStatus.none);
+      final draft = _invoice(
+        dateIso: '2026-12-01T11:00:00.000',
+        status: DocStatus.none,
+      );
       draft.isDraft = true;
-      final docs = [
-        _invoice(dateIso: '2026-12-01T10:00:00.000'),
-        draft,
-      ];
+      final docs = [_invoice(dateIso: '2026-12-01T10:00:00.000'), draft];
       final report = SalesPeakEngine.analyze(docs);
       expect(report.totalCount, 1);
     });
@@ -213,8 +229,16 @@ void main() {
   group('SalesPeakEngine — العملات', () {
     test('يحلل العملة الأكثر استخداماً فقط', () {
       final docs = [
-        _invoice(dateIso: '2026-12-01T10:00:00.000', total: 100, currency: 'ر.س'),
-        _invoice(dateIso: '2026-12-01T11:00:00.000', total: 200, currency: 'ر.س'),
+        _invoice(
+          dateIso: '2026-12-01T10:00:00.000',
+          total: 100,
+          currency: 'ر.س',
+        ),
+        _invoice(
+          dateIso: '2026-12-01T11:00:00.000',
+          total: 200,
+          currency: 'ر.س',
+        ),
         _invoice(dateIso: '2026-12-01T12:00:00.000', total: 50, currency: '\$'),
       ];
       final report = SalesPeakEngine.analyze(docs);
@@ -241,7 +265,9 @@ void main() {
         _invoice(dateIso: '2026-12-01T10:00:00.000', total: 100),
       ];
       final report = SalesPeakEngine.analyze(docs);
-      final peakInsight = report.insights.where((s) => s.contains('ساعة الذروة')).first;
+      final peakInsight = report.insights
+          .where((s) => s.contains('ساعة الذروة'))
+          .first;
       // التنسيق 12 ساعة: 14 → «2 مساءً».
       expect(peakInsight, contains('2 مساءً'));
       expect(peakInsight, contains('500'));
@@ -254,7 +280,9 @@ void main() {
         _invoice(dateIso: '2026-12-04T10:00:00.000', total: 100),
       ];
       final report = SalesPeakEngine.analyze(docs);
-      final quietInsight = report.insights.where((s) => s.contains('أهدأ')).first;
+      final quietInsight = report.insights
+          .where((s) => s.contains('أهدأ'))
+          .first;
       expect(quietInsight, contains('الجمعة'));
     });
 
@@ -264,10 +292,7 @@ void main() {
         _invoice(dateIso: '2026-12-01T08:00:00.000', total: 100),
       ];
       final report = SalesPeakEngine.analyze(docs);
-      expect(
-        report.insights.any((s) => s.contains('هادئة جداً')),
-        isTrue,
-      );
+      expect(report.insights.any((s) => s.contains('هادئة جداً')), isTrue);
     });
 
     test('نصيحة متوسط قيمة الفاتورة', () {
@@ -292,10 +317,7 @@ void main() {
         _invoice(dateIso: '2026-12-01T11:00:00.000', currency: '\$'),
       ];
       final report = SalesPeakEngine.analyze(docs);
-      expect(
-        report.insights.any((s) => s.contains('عملات متعددة')),
-        isTrue,
-      );
+      expect(report.insights.any((s) => s.contains('عملات متعددة')), isTrue);
     });
   });
 
@@ -357,37 +379,22 @@ void main() {
 
   group('SalesPeakEngine — تسمية الساعة', () {
     test('ساعة 0 = منتصف الليل', () {
-      final docs = [
-        _invoice(dateIso: '2026-12-01T00:00:00.000', total: 100),
-      ];
+      final docs = [_invoice(dateIso: '2026-12-01T00:00:00.000', total: 100)];
       final report = SalesPeakEngine.analyze(docs);
       expect(report.peakHour?.hour, 0);
-      expect(
-        report.insights.any((s) => s.contains('منتصف الليل')),
-        isTrue,
-      );
+      expect(report.insights.any((s) => s.contains('منتصف الليل')), isTrue);
     });
 
     test('ساعة 12 ظهراً', () {
-      final docs = [
-        _invoice(dateIso: '2026-12-01T12:00:00.000', total: 100),
-      ];
+      final docs = [_invoice(dateIso: '2026-12-01T12:00:00.000', total: 100)];
       final report = SalesPeakEngine.analyze(docs);
-      expect(
-        report.insights.any((s) => s.contains('ظهراً')),
-        isTrue,
-      );
+      expect(report.insights.any((s) => s.contains('ظهراً')), isTrue);
     });
 
     test('ساعة مسائية (15 → 3 مساءً)', () {
-      final docs = [
-        _invoice(dateIso: '2026-12-01T15:00:00.000', total: 100),
-      ];
+      final docs = [_invoice(dateIso: '2026-12-01T15:00:00.000', total: 100)];
       final report = SalesPeakEngine.analyze(docs);
-      expect(
-        report.insights.any((s) => s.contains('3 مساءً')),
-        isTrue,
-      );
+      expect(report.insights.any((s) => s.contains('3 مساءً')), isTrue);
     });
   });
 

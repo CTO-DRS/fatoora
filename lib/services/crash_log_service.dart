@@ -91,10 +91,7 @@ class CrashLogService {
     try {
       final raw = await persistence.read();
       if (raw == null) return const [];
-      return CrashLogEngine.sortAndCap(
-        CrashLogEngine.parse(raw),
-        limit: limit,
-      );
+      return CrashLogEngine.sortAndCap(CrashLogEngine.parse(raw), limit: limit);
     } catch (_) {
       return const [];
     }
@@ -104,10 +101,10 @@ class CrashLogService {
   Future<void> add(CrashEntry entry) async {
     try {
       final existing = await load();
-      final updated = CrashLogEngine.sortAndCap(
-        [...existing, entry],
-        limit: limit,
-      );
+      final updated = CrashLogEngine.sortAndCap([
+        ...existing,
+        entry,
+      ], limit: limit);
       await persistence.write(CrashLogEngine.serialize(updated));
     } catch (_) {
       // أمان تام — لا استثناء من متتبع الأعطال.

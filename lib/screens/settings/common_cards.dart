@@ -18,7 +18,11 @@ class _ShortcutsHelpCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            Icon(Icons.keyboard_rounded, color: const Color(0xFF0F766E), size: 22),
+            Icon(
+              Icons.keyboard_rounded,
+              color: const Color(0xFF0F766E),
+              size: 22,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -43,9 +47,7 @@ class _ShortcutsHelpCard extends StatelessWidget {
                 backgroundColor: const Color(0xFF0F766E),
               ),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ShortcutsHelpScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const ShortcutsHelpScreen()),
               ),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),
               label: const Text('عرض'),

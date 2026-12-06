@@ -54,15 +54,15 @@ class ProfitDashboard {
   /// إيراد أسطر بلا تكلفة معروفة (تحذير — لا يُحتسب ربحها).
   final double unknownCostRevenue;
 
-  double get totalMargin =>
-      (totalRevenue - unknownCostRevenue) <= 0 ? 0 : totalProfit / (totalRevenue - unknownCostRevenue);
+  double get totalMargin => (totalRevenue - unknownCostRevenue) <= 0
+      ? 0
+      : totalProfit / (totalRevenue - unknownCostRevenue);
 
   bool get isEmpty => rows.isEmpty && totalRevenue == 0;
 
   /// أكثر الأصناف ربحاً.
-  ProductProfitRow? get topProfit => rows.isEmpty
-      ? null
-      : rows.reduce((a, b) => a.profit >= b.profit ? a : b);
+  ProductProfitRow? get topProfit =>
+      rows.isEmpty ? null : rows.reduce((a, b) => a.profit >= b.profit ? a : b);
 
   /// الأصناف الخاسرة (بيع بأقل من التكلفة).
   List<ProductProfitRow> get losses => rows.where((r) => r.isLoss).toList();

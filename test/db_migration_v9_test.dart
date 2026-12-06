@@ -146,239 +146,251 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('ترحيل v9: إصلاح المعكوس + استكمال الناقص + بذر الدليل + توازن كامل',
-      () async {
-    final db = await _createV8Db(':memory:');
+  test(
+    'ترحيل v9: إصلاح المعكوس + استكمال الناقص + بذر الدليل + توازن كامل',
+    () async {
+      final db = await _createV8Db(':memory:');
 
-    // ---------- بيانات قديمة كما كانت تُكتب فعلاً ----------
+      // ---------- بيانات قديمة كما كانت تُكتب فعلاً ----------
 
-    // 1) فاتورة بيع قديمة بلا أي قيد (السلوك القديم لم يقيّد المبيعات).
-    final invoiceId = await db.insert('invoices', {
-      'doc_number': 'FTR-0001',
-      'doc_type': 'invoice',
-      'date_iso': '2026-11-01T10:00:00.000',
-      'client_name': 'عميل الرياض',
-      'currency': 'SAR',
-      'paid_amount': 1150.0,
-      'vat_rate': 15.0,
-      'discount': 0.0,
-      'created_at': _now,
-      'updated_at': _now,
-    });
-    await db.insert('invoice_items', {
-      'invoice_id': invoiceId,
-      'name': 'صنف أ',
-      'quantity': 10.0,
-      'unit_price': 100.0,
-      'order_index': 0,
-    });
-    // دفعة التحصيل المسجلة (لم تُقيَّد في الدفتر القديم).
-    await db.insert('payments', {
-      'invoice_id': invoiceId,
-      'amount': 1150.0,
-      'date_iso': '2026-11-02T10:00:00.000',
-      'method': 'cash',
-      'created_at': _now,
-    });
+      // 1) فاتورة بيع قديمة بلا أي قيد (السلوك القديم لم يقيّد المبيعات).
+      final invoiceId = await db.insert('invoices', {
+        'doc_number': 'FTR-0001',
+        'doc_type': 'invoice',
+        'date_iso': '2026-11-01T10:00:00.000',
+        'client_name': 'عميل الرياض',
+        'currency': 'SAR',
+        'paid_amount': 1150.0,
+        'vat_rate': 15.0,
+        'discount': 0.0,
+        'created_at': _now,
+        'updated_at': _now,
+      });
+      await db.insert('invoice_items', {
+        'invoice_id': invoiceId,
+        'name': 'صنف أ',
+        'quantity': 10.0,
+        'unit_price': 100.0,
+        'order_index': 0,
+      });
+      // دفعة التحصيل المسجلة (لم تُقيَّد في الدفتر القديم).
+      await db.insert('payments', {
+        'invoice_id': invoiceId,
+        'amount': 1150.0,
+        'date_iso': '2026-11-02T10:00:00.000',
+        'method': 'cash',
+        'created_at': _now,
+      });
 
-    // 2) مصروف قديم معكوس: المصروف دائن والصندوق مدين (الخلل القديم).
-    await db.insert('journal', {
-      'date_iso': '2026-11-03T10:00:00.000',
-      'account': 'expenses',
-      'debit': 0,
-      'credit': 200.0,
-      'currency': 'SAR',
-      'description': 'مصروف: كهرباء',
-      'source_type': 'expense',
-      'source_id': 1,
-      'created_at': _now,
-    });
-    await db.insert('journal', {
-      'date_iso': '2026-11-03T10:00:00.000',
-      'account': 'cash',
-      'debit': 200.0,
-      'credit': 0,
-      'currency': 'SAR',
-      'description': 'صرف: كهرباء',
-      'source_type': 'expense',
-      'source_id': 1,
-      'created_at': _now,
-    });
+      // 2) مصروف قديم معكوس: المصروف دائن والصندوق مدين (الخلل القديم).
+      await db.insert('journal', {
+        'date_iso': '2026-11-03T10:00:00.000',
+        'account': 'expenses',
+        'debit': 0,
+        'credit': 200.0,
+        'currency': 'SAR',
+        'description': 'مصروف: كهرباء',
+        'source_type': 'expense',
+        'source_id': 1,
+        'created_at': _now,
+      });
+      await db.insert('journal', {
+        'date_iso': '2026-11-03T10:00:00.000',
+        'account': 'cash',
+        'debit': 200.0,
+        'credit': 0,
+        'currency': 'SAR',
+        'description': 'صرف: كهرباء',
+        'source_type': 'expense',
+        'source_id': 1,
+        'created_at': _now,
+      });
 
-    // 3) مشتريات قديمة ناقصة الضريبة (800 + 120 = 920، قيد 800 فقط).
-    final purchaseId = await db.insert('purchases', {
-      'supplier_name': 'مورد جدة',
-      'date_iso': '2026-11-04T10:00:00.000',
-      'doc_number': 'PUR-0001',
-      'currency': 'SAR',
-      'vat_rate': 15.0,
-      'paid_amount': 920.0,
-      'created_at': _now,
-    });
-    await db.insert('purchase_items', {
-      'purchase_id': purchaseId,
-      'item_key': 'item_b',
-      'item_name': 'صنف ب',
-      'quantity': 8.0,
-      'unit_cost': 100.0,
-    });
-    await db.insert('journal', {
-      'date_iso': '2026-11-04T10:00:00.000',
-      'account': 'inventory',
-      'debit': 800.0,
-      'credit': 0,
-      'currency': 'SAR',
-      'description': 'مشتريات من مورد جدة',
-      'source_type': 'purchase',
-      'source_id': purchaseId,
-      'created_at': _now,
-    });
-    await db.insert('journal', {
-      'date_iso': '2026-11-04T10:00:00.000',
-      'account': 'cash',
-      'debit': 0,
-      'credit': 920.0,
-      'currency': 'SAR',
-      'description': 'دفع للمورد',
-      'source_type': 'purchase',
-      'source_id': purchaseId,
-      'created_at': _now,
-    });
+      // 3) مشتريات قديمة ناقصة الضريبة (800 + 120 = 920، قيد 800 فقط).
+      final purchaseId = await db.insert('purchases', {
+        'supplier_name': 'مورد جدة',
+        'date_iso': '2026-11-04T10:00:00.000',
+        'doc_number': 'PUR-0001',
+        'currency': 'SAR',
+        'vat_rate': 15.0,
+        'paid_amount': 920.0,
+        'created_at': _now,
+      });
+      await db.insert('purchase_items', {
+        'purchase_id': purchaseId,
+        'item_key': 'item_b',
+        'item_name': 'صنف ب',
+        'quantity': 8.0,
+        'unit_cost': 100.0,
+      });
+      await db.insert('journal', {
+        'date_iso': '2026-11-04T10:00:00.000',
+        'account': 'inventory',
+        'debit': 800.0,
+        'credit': 0,
+        'currency': 'SAR',
+        'description': 'مشتريات من مورد جدة',
+        'source_type': 'purchase',
+        'source_id': purchaseId,
+        'created_at': _now,
+      });
+      await db.insert('journal', {
+        'date_iso': '2026-11-04T10:00:00.000',
+        'account': 'cash',
+        'debit': 0,
+        'credit': 920.0,
+        'currency': 'SAR',
+        'description': 'دفع للمورد',
+        'source_type': 'purchase',
+        'source_id': purchaseId,
+        'created_at': _now,
+      });
 
-    // عد الصفوف قبل الترحيل — لا فقدان مسموح.
-    final beforeCount =
-        (await db.query('journal')).length; // = 3 (مصروف 2 + مشتريات 2؟)
-
-    // ---------- تنفيذ الترحيل ----------
-    final summary = await db.transaction(
-      (txn) => migrateToV9(txn, nowIso: _now),
-    );
-    expect(summary, isNotEmpty);
-
-    // ---------- 1) الدليل مبذور كاملاً ----------
-    final accounts = await db.query('accounts');
-    final keys = accounts.map((r) => '${r['key']}').toSet();
-    expect(accounts.length, 35, reason: 'الدليل الافتراضي 35 حساباً');
-    expect(keys, containsAll(['cash', 'sales', 'vat_payable', 'capital']));
-
-    // ---------- 2) أعمدة القيود الجديدة ----------
-    final journalCols = (await db.rawQuery('PRAGMA table_info(journal)'))
-        .map((r) => '${r['name']}')
-        .toSet();
-    expect(journalCols, contains('entry_group'));
-    expect(journalCols, contains('cost_center_id'));
-    // الصفوف القديمة صفرية المجموعة — لا بيانات فُقدت.
-    final oldExpenseRows = await db.query(
-      'journal',
-      where: 'source_type = ?',
-      whereArgs: ['expense'],
-    );
-    for (final r in oldExpenseRows) {
-      expect('${r['entry_group'] ?? ''}', '');
-    }
-
-    // ---------- 3) إصلاح اتجاه المصروفات ----------
-    final expenseLeg = oldExpenseRows.firstWhere(
-      (r) => '${r['account']}' == 'expenses',
-    );
-    expect(expenseLeg['debit'] as double, closeTo(200, 0.001),
-        reason: 'المصروف صار مديناً');
-    expect(expenseLeg['credit'] as double, 0);
-    final cashLeg = oldExpenseRows.firstWhere(
-      (r) => '${r['account']}' == 'cash',
-    );
-    expect(cashLeg['credit'] as double, closeTo(200, 0.001),
-        reason: 'الصندوق صار دائناً');
-    expect(cashLeg['debit'] as double, 0);
-
-    // ---------- 4) استكمال قيود المبيعات ----------
-    final saleRows = await db.query(
-      'journal',
-      where: 'source_type = ? AND source_id = ?',
-      whereArgs: ['sale', invoiceId],
-    );
-    expect(saleRows, isNotEmpty, reason: 'الفاتورة القديمة أُقيدت');
-    final saleReceivable = saleRows.firstWhere(
-      (r) => '${r['account']}' == 'receivable',
-    );
-    expect(saleReceivable['debit'] as double, closeTo(1150, 0.001));
-    final saleSales = saleRows.firstWhere(
-      (r) => '${r['account']}' == 'sales',
-    );
-    expect(saleSales['credit'] as double, closeTo(1000, 0.001));
-    final saleVat = saleRows.firstWhere(
-      (r) => '${r['account']}' == 'vat_payable',
-    );
-    expect(saleVat['credit'] as double, closeTo(150, 0.001));
-    // مجموعة القيد مستقرة.
-    for (final r in saleRows) {
-      expect('${r['entry_group']}', 'sale_$invoiceId');
-    }
-
-    // ---------- 5) استكمال قيود التحصيل ----------
-    final paymentRows = await db.query(
-      'journal',
-      where: 'source_type = ? AND source_id = ?',
-      whereArgs: ['payment', invoiceId],
-    );
-    expect(paymentRows, isNotEmpty, reason: 'التحصيل أُقيد');
-    expect(
-      paymentRows.firstWhere((r) => '${r['account']}' == 'cash')['debit'],
-      closeTo(1150, 0.001),
-    );
-    expect(
-      paymentRows.firstWhere(
-        (r) => '${r['account']}' == 'receivable',
-      )['credit'],
-      closeTo(1150, 0.001),
-    );
-
-    // ---------- 6) استكمال ضريبة المدخلات للمشتريات ----------
-    final purchaseVat = await db.query(
-      'journal',
-      where: "source_type = 'purchase' AND source_id = ? AND account = ?",
-      whereArgs: [purchaseId, 'vat_receivable'],
-    );
-    expect(purchaseVat, isNotEmpty, reason: 'سطر الضريبة أُكمل');
-    expect(purchaseVat.first['debit'] as double, closeTo(120, 0.001));
-
-    // ---------- 7) لا فقدان بيانات ----------
-    final afterCount = (await db.query('journal')).length;
-    expect(afterCount, greaterThanOrEqualTo(beforeCount));
-    // كل الصفوف الثلاثة القديمة ما زالت موجودة بمفاتيحها.
-    expect(
-      await db.query(
+      // عد الصفوف قبل الترحيل — لا فقدان مسموح.
+      final beforeCount = (await db.query(
         'journal',
-        where: "source_type = 'purchase' AND account = 'inventory'",
-      ),
-      isNotEmpty,
-    );
+      )).length; // = 3 (مصروف 2 + مشتريات 2؟)
 
-    // ---------- 8) التوازن الكامل بعد الترحيل ----------
-    final rows = await db.query('journal');
-    final entries = rows.map(JournalEntry.fromMap).toList();
-    final tb = buildTrialBalance(entries);
-    expect(tb.isFullyBalanced, isTrue,
-        reason: 'الميزان متوازن لكل العملة بعد الإصلاح والاستكمال');
-    final sar = tb.totalsFor('SAR');
-    expect(sar.isBalanced, isTrue);
+      // ---------- تنفيذ الترحيل ----------
+      final summary = await db.transaction(
+        (txn) => migrateToV9(txn, nowIso: _now),
+      );
+      expect(summary, isNotEmpty);
 
-    // ---------- 9) توثيق الترحيل في سجل التدقيق ----------
-    final audits = await db.query(
-      'audit_log',
-      where: "action = 'migrate_v9'",
-    );
-    expect(audits, isNotEmpty);
+      // ---------- 1) الدليل مبذور كاملاً ----------
+      final accounts = await db.query('accounts');
+      final keys = accounts.map((r) => '${r['key']}').toSet();
+      expect(accounts.length, 35, reason: 'الدليل الافتراضي 35 حساباً');
+      expect(keys, containsAll(['cash', 'sales', 'vat_payable', 'capital']));
 
-    // ---------- 10) الترحيل متكرر آمن (idempotent) ----------
-    final countBefore = (await db.query('journal')).length;
-    await db.transaction((txn) => migrateToV9(txn, nowIso: _now));
-    final countAfter = (await db.query('journal')).length;
-    expect(countAfter, countBefore, reason: 'التكرار لا يضاعف القيود');
-    expect((await db.query('accounts')).length, 35);
+      // ---------- 2) أعمدة القيود الجديدة ----------
+      final journalCols = (await db.rawQuery(
+        'PRAGMA table_info(journal)',
+      )).map((r) => '${r['name']}').toSet();
+      expect(journalCols, contains('entry_group'));
+      expect(journalCols, contains('cost_center_id'));
+      // الصفوف القديمة صفرية المجموعة — لا بيانات فُقدت.
+      final oldExpenseRows = await db.query(
+        'journal',
+        where: 'source_type = ?',
+        whereArgs: ['expense'],
+      );
+      for (final r in oldExpenseRows) {
+        expect('${r['entry_group'] ?? ''}', '');
+      }
 
-    await db.close();
-  });
+      // ---------- 3) إصلاح اتجاه المصروفات ----------
+      final expenseLeg = oldExpenseRows.firstWhere(
+        (r) => '${r['account']}' == 'expenses',
+      );
+      expect(
+        expenseLeg['debit'] as double,
+        closeTo(200, 0.001),
+        reason: 'المصروف صار مديناً',
+      );
+      expect(expenseLeg['credit'] as double, 0);
+      final cashLeg = oldExpenseRows.firstWhere(
+        (r) => '${r['account']}' == 'cash',
+      );
+      expect(
+        cashLeg['credit'] as double,
+        closeTo(200, 0.001),
+        reason: 'الصندوق صار دائناً',
+      );
+      expect(cashLeg['debit'] as double, 0);
+
+      // ---------- 4) استكمال قيود المبيعات ----------
+      final saleRows = await db.query(
+        'journal',
+        where: 'source_type = ? AND source_id = ?',
+        whereArgs: ['sale', invoiceId],
+      );
+      expect(saleRows, isNotEmpty, reason: 'الفاتورة القديمة أُقيدت');
+      final saleReceivable = saleRows.firstWhere(
+        (r) => '${r['account']}' == 'receivable',
+      );
+      expect(saleReceivable['debit'] as double, closeTo(1150, 0.001));
+      final saleSales = saleRows.firstWhere(
+        (r) => '${r['account']}' == 'sales',
+      );
+      expect(saleSales['credit'] as double, closeTo(1000, 0.001));
+      final saleVat = saleRows.firstWhere(
+        (r) => '${r['account']}' == 'vat_payable',
+      );
+      expect(saleVat['credit'] as double, closeTo(150, 0.001));
+      // مجموعة القيد مستقرة.
+      for (final r in saleRows) {
+        expect('${r['entry_group']}', 'sale_$invoiceId');
+      }
+
+      // ---------- 5) استكمال قيود التحصيل ----------
+      final paymentRows = await db.query(
+        'journal',
+        where: 'source_type = ? AND source_id = ?',
+        whereArgs: ['payment', invoiceId],
+      );
+      expect(paymentRows, isNotEmpty, reason: 'التحصيل أُقيد');
+      expect(
+        paymentRows.firstWhere((r) => '${r['account']}' == 'cash')['debit'],
+        closeTo(1150, 0.001),
+      );
+      expect(
+        paymentRows.firstWhere(
+          (r) => '${r['account']}' == 'receivable',
+        )['credit'],
+        closeTo(1150, 0.001),
+      );
+
+      // ---------- 6) استكمال ضريبة المدخلات للمشتريات ----------
+      final purchaseVat = await db.query(
+        'journal',
+        where: "source_type = 'purchase' AND source_id = ? AND account = ?",
+        whereArgs: [purchaseId, 'vat_receivable'],
+      );
+      expect(purchaseVat, isNotEmpty, reason: 'سطر الضريبة أُكمل');
+      expect(purchaseVat.first['debit'] as double, closeTo(120, 0.001));
+
+      // ---------- 7) لا فقدان بيانات ----------
+      final afterCount = (await db.query('journal')).length;
+      expect(afterCount, greaterThanOrEqualTo(beforeCount));
+      // كل الصفوف الثلاثة القديمة ما زالت موجودة بمفاتيحها.
+      expect(
+        await db.query(
+          'journal',
+          where: "source_type = 'purchase' AND account = 'inventory'",
+        ),
+        isNotEmpty,
+      );
+
+      // ---------- 8) التوازن الكامل بعد الترحيل ----------
+      final rows = await db.query('journal');
+      final entries = rows.map(JournalEntry.fromMap).toList();
+      final tb = buildTrialBalance(entries);
+      expect(
+        tb.isFullyBalanced,
+        isTrue,
+        reason: 'الميزان متوازن لكل العملة بعد الإصلاح والاستكمال',
+      );
+      final sar = tb.totalsFor('SAR');
+      expect(sar.isBalanced, isTrue);
+
+      // ---------- 9) توثيق الترحيل في سجل التدقيق ----------
+      final audits = await db.query(
+        'audit_log',
+        where: "action = 'migrate_v9'",
+      );
+      expect(audits, isNotEmpty);
+
+      // ---------- 10) الترحيل متكرر آمن (idempotent) ----------
+      final countBefore = (await db.query('journal')).length;
+      await db.transaction((txn) => migrateToV9(txn, nowIso: _now));
+      final countAfter = (await db.query('journal')).length;
+      expect(countAfter, countBefore, reason: 'التكرار لا يضاعف القيود');
+      expect((await db.query('accounts')).length, 35);
+
+      await db.close();
+    },
+  );
 
   test('ترحيل قاعدة فارغة ينجح بلا أخطاء (تثبيت جديد)', () async {
     final db = await _createV8Db(':memory:');

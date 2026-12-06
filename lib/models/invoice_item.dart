@@ -91,16 +91,14 @@ class InvoiceItem {
 
   /// هل يملك السطر بيانات جملة صالحة؟ (يظهر عمود الجملة في PDF عندئذ).
   bool get hasWholesaleData =>
-      (wholesaleQty ?? 0) > 0 &&
-      (wholesalePrice ?? 0) > 0;
+      (wholesaleQty ?? 0) > 0 && (wholesalePrice ?? 0) > 0;
 
   /// الكمية المتبقية غير المحوّلة من عرض السعر.
   double get remainingToConvert =>
       ((quantity ?? 0) - convertedQty).clamp(0, double.infinity);
 
   /// الإجمالي الفعلي للسطر: الجملة إن وُجدت وإلا الفردي.
-  double get effectiveTotal =>
-      hasWholesaleData ? wholesaleTotal : lineTotal;
+  double get effectiveTotal => hasWholesaleData ? wholesaleTotal : lineTotal;
 
   /// هل السطر فارغ تماماً (يُحذف تلقائياً عند الحفظ).
   bool get isEmpty =>

@@ -135,7 +135,10 @@ class CrashLogEngine {
       title: _truncate(
         message
             .split('\n')
-            .firstWhere((l) => l.trim().isNotEmpty, orElse: () => 'عطل غير موصوف'),
+            .firstWhere(
+              (l) => l.trim().isNotEmpty,
+              orElse: () => 'عطل غير موصوف',
+            ),
         kCrashTitleMaxLength,
       ),
       details: details,

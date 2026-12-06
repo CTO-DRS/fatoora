@@ -34,7 +34,11 @@ void main() {
         seenInside = DbHelper.isWriteInProgress;
       });
       expect(seenInside, isTrue, reason: 'العدّاد مرفوع أثناء الكتابة');
-      expect(DbHelper.isWriteInProgress, isFalse, reason: 'العدّاد منقص بعد الكتابة');
+      expect(
+        DbHelper.isWriteInProgress,
+        isFalse,
+        reason: 'العدّاد منقص بعد الكتابة',
+      );
     });
 
     test('guardWrite ينقص العدّاد حتى عند الفشل', () async {
@@ -45,8 +49,11 @@ void main() {
       } catch (_) {
         // متوقع.
       }
-      expect(DbHelper.isWriteInProgress, isFalse,
-          reason: 'العدّاد منقص حتى بعد الفشل');
+      expect(
+        DbHelper.isWriteInProgress,
+        isFalse,
+        reason: 'العدّاد منقص حتى بعد الفشل',
+      );
     });
 
     test('switchStore يرفض التبديل أثناء كتابة جارية', () async {
@@ -74,21 +81,23 @@ void main() {
       expect(DbHelper.activeStoreId, 'default');
     });
 
-    test('StoreProfileService.switchTo يرمي StoreSwitchBusyException أثناء الكتابة',
-        () async {
-      await DbHelper.instance.database;
-      final writeFuture = DbHelper.instance.guardWrite(() async {
-        await Future.delayed(const Duration(milliseconds: 20));
-      });
-      await Future.delayed(const Duration(milliseconds: 5));
-      try {
-        await StoreProfileService.switchTo('busy_target');
-        fail('كان يجب أن يرمي StoreSwitchBusyException');
-      } on StoreSwitchBusyException {
-        // متوقع.
-      }
-      await writeFuture;
-    });
+    test(
+      'StoreProfileService.switchTo يرمي StoreSwitchBusyException أثناء الكتابة',
+      () async {
+        await DbHelper.instance.database;
+        final writeFuture = DbHelper.instance.guardWrite(() async {
+          await Future.delayed(const Duration(milliseconds: 20));
+        });
+        await Future.delayed(const Duration(milliseconds: 5));
+        try {
+          await StoreProfileService.switchTo('busy_target');
+          fail('كان يجب أن يرمي StoreSwitchBusyException');
+        } on StoreSwitchBusyException {
+          // متوقع.
+        }
+        await writeFuture;
+      },
+    );
   });
 
   group('deleteProfile يحذف ملف قاعدة المتجر', () {
@@ -109,12 +118,13 @@ void main() {
       final done = await StoreProfileService.deleteProfile(id);
       expect(done, isTrue);
       // الملفات يجب أن تُحذف.
-      expect(await File(dbPath).exists(), isFalse,
-          reason: 'ملف قاعدة المتجر حُذف');
-      expect(await File(walPath).exists(), isFalse,
-          reason: 'ملف WAL حُذف');
-      expect(await File(shmPath).exists(), isFalse,
-          reason: 'ملف SHM حُذف');
+      expect(
+        await File(dbPath).exists(),
+        isFalse,
+        reason: 'ملف قاعدة المتجر حُذف',
+      );
+      expect(await File(walPath).exists(), isFalse, reason: 'ملف WAL حُذف');
+      expect(await File(shmPath).exists(), isFalse, reason: 'ملف SHM حُذف');
     });
 
     test('يرفض حذف المتجر الافتراضي', () async {
@@ -136,7 +146,6 @@ void main() {
 
 /// مسار ملف قاعدة بيانات متجر محدد (يحاكي منطق StoreProfileService).
 Future<String> _storeDbPath(String storeId) async {
-  final dbName =
-      storeId == 'default' ? 'fatoora.db' : 'fatoora_$storeId.db';
+  final dbName = storeId == 'default' ? 'fatoora.db' : 'fatoora_$storeId.db';
   return '${await databaseFactory.getDatabasesPath()}/$dbName';
 }

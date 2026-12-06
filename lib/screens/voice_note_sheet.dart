@@ -26,11 +26,8 @@ Future<void> showVoiceNotesSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _VoiceNotesSheet(
-      refType: refType,
-      refKey: refKey,
-      refTitle: refTitle,
-    ),
+    builder: (_) =>
+        _VoiceNotesSheet(refType: refType, refKey: refKey, refTitle: refTitle),
   );
 }
 
@@ -195,7 +192,9 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         constraints: const BoxConstraints(maxHeight: 560),
         decoration: BoxDecoration(
@@ -209,11 +208,7 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.graphic_eq_rounded,
-                  color: mint,
-                  size: 22,
-                ),
+                Icon(Icons.graphic_eq_rounded, color: mint, size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -232,10 +227,7 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
             Text(
               'التعرف الصوتي على الجهاز بمحرك النظام — بلا إنترنت وبلا '
               'خدمة مدفوعة، ولا يُرسل شيء خارج الهاتف',
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -266,7 +258,10 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   _speechError!,
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFFD97706)),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFFD97706),
+                  ),
                 ),
               ),
             if (_listening)
@@ -295,8 +290,7 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
               alignment: AlignmentDirectional.centerEnd,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: teal),
-                onPressed:
-                    _saving || _textController.text.trim().isEmpty
+                onPressed: _saving || _textController.text.trim().isEmpty
                     ? null
                     : _save,
                 icon: _saving
@@ -341,16 +335,11 @@ class _VoiceNotesSheetState extends State<_VoiceNotesSheet> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                Icons.note_rounded,
-                                size: 16,
-                                color: teal,
-                              ),
+                              Icon(Icons.note_rounded, size: 16, color: teal),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       note.createdAtIso,

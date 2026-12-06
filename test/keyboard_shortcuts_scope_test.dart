@@ -30,9 +30,8 @@ void main() {
               body: ElevatedButton(
                 onPressed: () => showDialog<void>(
                   context: ctx,
-                  builder: (_) => const ShortcutsHelpDialog(
-                    screen: ShortcutScreen.reports,
-                  ),
+                  builder: (_) =>
+                      const ShortcutsHelpDialog(screen: ShortcutScreen.reports),
                 ),
                 child: const Text('فتح'),
               ),
@@ -83,10 +82,8 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: Builder(
-              builder: (ctx) => buildShortcutsHelpButton(
-                ctx,
-                ShortcutScreen.editor,
-              ),
+              builder: (ctx) =>
+                  buildShortcutsHelpButton(ctx, ShortcutScreen.editor),
             ),
           ),
         ),

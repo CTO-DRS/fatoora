@@ -32,7 +32,9 @@ class SalesPeakPdfService {
   static const PdfColor _greyText = PdfColor.fromInt(0xFF64748B);
   static const PdfColor _border = PdfColor.fromInt(0xFFCBD5D1);
   static const PdfColor _surface = PdfColor.fromInt(0xFFF3F7F5);
-  static const PdfColor _mintSoft = PdfColor.fromInt(0xFFD1FAE5); // نعناعي بشفافية ~0.12
+  static const PdfColor _mintSoft = PdfColor.fromInt(
+    0xFFD1FAE5,
+  ); // نعناعي بشفافية ~0.12
   static const PdfColor _amberBg = PdfColor.fromInt(0xFFFEF3C7);
   static const PdfColor _amberText = PdfColor.fromInt(0xFFB45309);
 
@@ -69,17 +71,17 @@ class SalesPeakPdfService {
           else ...[
             _summaryCard(report, regular, bold),
             pw.SizedBox(height: 12),
-              _sectionTitle('المبيعات بالساعة', bold),
-              pw.SizedBox(height: 6),
-              _hourlyChart(report, regular, bold),
-              pw.SizedBox(height: 14),
-              _sectionTitle('المبيعات باليوم', bold),
-              pw.SizedBox(height: 6),
-              _dailyChart(report, regular, bold),
-              pw.SizedBox(height: 14),
-              _sectionTitle('نصائح ذكية', bold),
-              pw.SizedBox(height: 6),
-              _insightsCard(report, regular, bold),
+            _sectionTitle('المبيعات بالساعة', bold),
+            pw.SizedBox(height: 6),
+            _hourlyChart(report, regular, bold),
+            pw.SizedBox(height: 14),
+            _sectionTitle('المبيعات باليوم', bold),
+            pw.SizedBox(height: 6),
+            _dailyChart(report, regular, bold),
+            pw.SizedBox(height: 14),
+            _sectionTitle('نصائح ذكية', bold),
+            pw.SizedBox(height: 6),
+            _insightsCard(report, regular, bold),
           ],
         ],
       ),
@@ -127,9 +129,7 @@ class SalesPeakPdfService {
       margin: const pw.EdgeInsets.only(bottom: 8),
       padding: const pw.EdgeInsets.only(bottom: 6),
       decoration: pw.BoxDecoration(
-        border: pw.Border(
-          bottom: pw.BorderSide(color: _teal, width: 1),
-        ),
+        border: pw.Border(bottom: pw.BorderSide(color: _teal, width: 1)),
       ),
       child: _rtl(
         pw.Row(
@@ -162,9 +162,7 @@ class SalesPeakPdfService {
       margin: const pw.EdgeInsets.only(top: 8),
       padding: const pw.EdgeInsets.only(top: 4),
       decoration: pw.BoxDecoration(
-        border: pw.Border(
-          top: pw.BorderSide(color: _border, width: 0.5),
-        ),
+        border: pw.Border(top: pw.BorderSide(color: _border, width: 0.5)),
       ),
       child: _rtl(
         pw.Row(
@@ -198,21 +196,13 @@ class SalesPeakPdfService {
         children: [
           pw.Text(
             'تحليل ذروة المبيعات',
-            style: pw.TextStyle(
-              font: bold,
-              fontSize: 18,
-              color: _dark,
-            ),
+            style: pw.TextStyle(font: bold, fontSize: 18, color: _dark),
           ),
           pw.SizedBox(height: 4),
           pw.Text(
             'توزيع المبيعات عبر ساعات اليوم وأيام الأسبوع — '
             'لجدولة الموظفين والعروض وتوزيع الإجازات.',
-            style: pw.TextStyle(
-              font: regular,
-              fontSize: 9,
-              color: _greyText,
-            ),
+            style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
           ),
         ],
       ),
@@ -232,20 +222,12 @@ class SalesPeakPdfService {
           children: [
             pw.Text(
               'لا توجد فواتير كافية للتحليل بعد',
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 12,
-                color: _dark,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 12, color: _dark),
             ),
             pw.SizedBox(height: 6),
             pw.Text(
               'بعد إضافة بضعة فواتير سيظهر هنا تحليل ساعات وأيام الذروة.',
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 9,
-                color: _greyText,
-              ),
+              style: pw.TextStyle(font: regular, fontSize: 9, color: _greyText),
               textAlign: pw.TextAlign.center,
             ),
           ],
@@ -272,21 +254,12 @@ class SalesPeakPdfService {
           children: [
             pw.Text(
               'ملخص المبيعات',
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 12,
-                color: _dark,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 12, color: _dark),
             ),
             pw.SizedBox(height: 8),
             pw.Row(
               children: [
-                _summaryTile(
-                  'الفواتير',
-                  '${report.totalCount}',
-                  regular,
-                  bold,
-                ),
+                _summaryTile('الفواتير', '${report.totalCount}', regular, bold),
                 _summaryTile(
                   'الإجمالي',
                   _fmtMoney(report.totalSales),
@@ -374,20 +347,12 @@ class SalesPeakPdfService {
           children: [
             pw.Text(
               label,
-              style: pw.TextStyle(
-                font: regular,
-                fontSize: 8,
-                color: _greyText,
-              ),
+              style: pw.TextStyle(font: regular, fontSize: 8, color: _greyText),
             ),
             pw.SizedBox(height: 2),
             pw.Text(
               value,
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 12,
-                color: _dark,
-              ),
+              style: pw.TextStyle(font: bold, fontSize: 12, color: _dark),
             ),
             if (subtitle != null && subtitle.isNotEmpty) ...[
               pw.SizedBox(height: 1),
@@ -410,11 +375,7 @@ class SalesPeakPdfService {
     return _rtl(
       pw.Text(
         title,
-        style: pw.TextStyle(
-          font: bold,
-          fontSize: 13,
-          color: _teal,
-        ),
+        style: pw.TextStyle(font: bold, fontSize: 13, color: _teal),
       ),
     );
   }
@@ -488,11 +449,7 @@ class SalesPeakPdfService {
       children: [
         pw.Text(
           isQuiet ? 'هدوء: ' : 'ذروة: ',
-          style: pw.TextStyle(
-            font: bold,
-            fontSize: 9,
-            color: color,
-          ),
+          style: pw.TextStyle(font: bold, fontSize: 9, color: color),
         ),
         pw.Expanded(
           child: pw.Text(
@@ -524,29 +481,34 @@ class SalesPeakPdfService {
     }
     final rows = <pw.TableRow>[];
     // ترويسة.
-    rows.add(_tableRow(
-      ['الساعة', 'الفواتير', 'الإجمالي', 'المحصّل', 'النسبة'],
-      regular,
-      _greyText,
-      isHeader: true,
-    ));
+    rows.add(
+      _tableRow(
+        ['الساعة', 'الفواتير', 'الإجمالي', 'المحصّل', 'النسبة'],
+        regular,
+        _greyText,
+        isHeader: true,
+      ),
+    );
     for (final b in active) {
       final pct = maxTotal > 0 ? (b.total / maxTotal * 100) : 0.0;
       final isPeak = report.peakHour?.hour == b.hour;
-      final isQuiet = report.quietHour?.hour == b.hour &&
+      final isQuiet =
+          report.quietHour?.hour == b.hour &&
           report.peakHour != report.quietHour;
-      rows.add(_tableRow(
-        [
-          _hourLabel(b.hour),
-          '${b.count}',
-          _fmtMoney(b.total),
-          _fmtMoney(b.collected),
-          '${pct.toStringAsFixed(0)}%',
-        ],
-        regular,
-        isQuiet ? _greyText : (isPeak ? _teal : _dark),
-        isBold: isPeak,
-      ));
+      rows.add(
+        _tableRow(
+          [
+            _hourLabel(b.hour),
+            '${b.count}',
+            _fmtMoney(b.total),
+            _fmtMoney(b.collected),
+            '${pct.toStringAsFixed(0)}%',
+          ],
+          regular,
+          isQuiet ? _greyText : (isPeak ? _teal : _dark),
+          isBold: isPeak,
+        ),
+      );
     }
     return pw.Table(
       border: pw.TableBorder.all(color: _border, width: 0.4),
@@ -610,29 +572,34 @@ class SalesPeakPdfService {
       );
     }
     final rows = <pw.TableRow>[];
-    rows.add(_tableRow(
-      ['اليوم', 'الفواتير', 'الإجمالي', 'المحصّل', 'النسبة'],
-      regular,
-      _greyText,
-      isHeader: true,
-    ));
+    rows.add(
+      _tableRow(
+        ['اليوم', 'الفواتير', 'الإجمالي', 'المحصّل', 'النسبة'],
+        regular,
+        _greyText,
+        isHeader: true,
+      ),
+    );
     for (final b in active) {
       final pct = maxTotal > 0 ? (b.total / maxTotal * 100) : 0.0;
       final isPeak = report.peakDay?.weekday == b.weekday;
-      final isQuiet = report.quietDay?.weekday == b.weekday &&
+      final isQuiet =
+          report.quietDay?.weekday == b.weekday &&
           report.peakDay != report.quietDay;
-      rows.add(_tableRow(
-        [
-          b.label,
-          '${b.count}',
-          _fmtMoney(b.total),
-          _fmtMoney(b.collected),
-          '${pct.toStringAsFixed(0)}%',
-        ],
-        regular,
-        isQuiet ? _greyText : (isPeak ? _teal : _dark),
-        isBold: isPeak,
-      ));
+      rows.add(
+        _tableRow(
+          [
+            b.label,
+            '${b.count}',
+            _fmtMoney(b.total),
+            _fmtMoney(b.collected),
+            '${pct.toStringAsFixed(0)}%',
+          ],
+          regular,
+          isQuiet ? _greyText : (isPeak ? _teal : _dark),
+          isBold: isPeak,
+        ),
+      );
     }
     return pw.Table(
       border: pw.TableBorder.all(color: _border, width: 0.4),
@@ -665,11 +632,7 @@ class SalesPeakPdfService {
                 alignment: pw.Alignment.center,
                 child: pw.Text(
                   '${i + 1}',
-                  style: pw.TextStyle(
-                    font: bold,
-                    fontSize: 8,
-                    color: _teal,
-                  ),
+                  style: pw.TextStyle(font: bold, fontSize: 8, color: _teal),
                 ),
               ),
               pw.Expanded(
@@ -734,9 +697,7 @@ class SalesPeakPdfService {
             child: pw.Text(
               c,
               style: pw.TextStyle(
-                font: isHeader || isBold
-                    ? font
-                    : font,
+                font: isHeader || isBold ? font : font,
                 fontSize: isHeader ? 8 : 8.5,
                 color: color,
                 fontWeight: isHeader || isBold

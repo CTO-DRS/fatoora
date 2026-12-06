@@ -92,10 +92,7 @@ class XlsxExportService {
     String sheetName = 'البيانات',
     required List<String> headers,
     required List<List<XlsxCell>> rows,
-  }) =>
-      buildSheets([
-        XlsxSheet(name: sheetName, headers: headers, rows: rows),
-      ]);
+  }) => buildSheets([XlsxSheet(name: sheetName, headers: headers, rows: rows)]);
 
   /// بناء ملف xlsx من عدة أوراق. كل ورقة بترتيبها في القائمة.
   static Uint8List buildSheets(List<XlsxSheet> inSheets) {
@@ -128,28 +125,36 @@ class XlsxExportService {
     for (var i = 0; i < sheets.length; i++) {
       final sheet = sheets[i];
       final path = 'xl/worksheets/sheet${i + 1}.xml';
-      final (xmlStr, dimRef, rowCount, colCount) =
-          _buildSheetXml(sheet, intern);
+      final (xmlStr, dimRef, rowCount, colCount) = _buildSheetXml(
+        sheet,
+        intern,
+      );
       sheetXmls[path] = xmlStr;
-      sheetMeta.add(_SheetMeta(
-        path: path,
-        name: sanitizeSheetName(sheet.name),
-        dimension: dimRef,
-        rowCount: rowCount,
-        colCount: colCount,
-      ));
+      sheetMeta.add(
+        _SheetMeta(
+          path: path,
+          name: sanitizeSheetName(sheet.name),
+          dimension: dimRef,
+          rowCount: rowCount,
+          colCount: colCount,
+        ),
+      );
     }
 
     // 3) تجميع الأجزاء الثابتة.
     final parts = <String, List<int>>{};
 
-    parts['[Content_Types].xml'] = utf8.encode(_buildContentTypesXml(sheets.length));
+    parts['[Content_Types].xml'] = utf8.encode(
+      _buildContentTypesXml(sheets.length),
+    );
     parts['_rels/.rels'] = utf8.encode(_rootRelsXml);
     parts['xl/workbook.xml'] = utf8.encode(_buildWorkbookXml(sheetMeta));
-    parts['xl/_rels/workbook.xml.rels'] =
-        utf8.encode(_buildWorkbookRelsXml(sheetMeta));
-    parts['xl/sharedStrings.xml'] =
-        utf8.encode(_buildSharedStringsXml(sharedStrings));
+    parts['xl/_rels/workbook.xml.rels'] = utf8.encode(
+      _buildWorkbookRelsXml(sheetMeta),
+    );
+    parts['xl/sharedStrings.xml'] = utf8.encode(
+      _buildSharedStringsXml(sharedStrings),
+    );
     parts['xl/styles.xml'] = utf8.encode(_stylesXml);
 
     for (final entry in sheetXmls.entries) {
@@ -266,9 +271,7 @@ class XlsxExportService {
     b.write(
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
     );
-    b.write(
-      '<Default Extension="xml" ContentType="application/xml"/>',
-    );
+    b.write('<Default Extension="xml" ContentType="application/xml"/>');
     b.write(
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
     );
@@ -325,9 +328,7 @@ class XlsxExportService {
     for (var i = 0; i < sheets.length; i++) {
       final s = sheets[i];
       // Target نسبية من مجلد xl/.
-      final target = s.path.startsWith('xl/')
-          ? s.path.substring(3)
-          : s.path;
+      final target = s.path.startsWith('xl/') ? s.path.substring(3) : s.path;
       b.write(
         '<Relationship Id="rId${i + 1}" '
         'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
@@ -377,13 +378,14 @@ class XlsxExportService {
       '</styleSheet>';
 
   /// تهريب محارف XML في النص العادي: & < >.
-  static String _escapeText(String s) =>
-      s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  static String _escapeText(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
 
   /// تهريب محارف XML في قيم السمات: & < > " '.
-  static String _escapeAttr(String s) => _escapeText(s)
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&apos;');
+  static String _escapeAttr(String s) =>
+      _escapeText(s).replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 
   /// تحليل ملف xlsx عبر مكتبة xml للتأكد من الصحة (للاختبارات).
   ///
@@ -411,8 +413,10 @@ class XlsxExportService {
     // ورقة العمل الأولى.
     arc.ArchiveFile? sheetFile;
     for (final f in archive.files) {
-      if (RegExp(r'^xl/worksheets/sheet1\.xml$', caseSensitive: false)
-          .hasMatch(f.name)) {
+      if (RegExp(
+        r'^xl/worksheets/sheet1\.xml$',
+        caseSensitive: false,
+      ).hasMatch(f.name)) {
         sheetFile = f;
         break;
       }

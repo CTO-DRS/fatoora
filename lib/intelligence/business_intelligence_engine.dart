@@ -141,7 +141,8 @@ class BusinessIntelligenceEngine {
     // المتوسط المرجّح: 70% للأسعار الحديثة (30% الأخيرة)، 30% للباقي.
     final recentCount = (count * 0.3).ceil().clamp(1, count);
     final recentPrices = prices.take(recentCount).toList();
-    final recentAvg = recentPrices.reduce((a, b) => a + b) / recentPrices.length;
+    final recentAvg =
+        recentPrices.reduce((a, b) => a + b) / recentPrices.length;
     final oldPrices = prices.skip(recentCount).toList();
     final oldAvg = oldPrices.isEmpty
         ? recentAvg
@@ -248,7 +249,8 @@ class BusinessIntelligenceEngine {
     for (final doc in docs) {
       if (doc.docType != DocType.invoice || doc.isDraft) continue;
       for (final item in doc.items) {
-        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0) continue;
+        if (item.isEmpty || item.unitPrice == null || item.unitPrice! <= 0)
+          continue;
         final name = normalizeArabic(item.type.trim());
         pricesByItem.putIfAbsent(name, () => []);
         pricesByItem[name]!.add((doc.docNumber, item.unitPrice!));
@@ -266,15 +268,17 @@ class BusinessIntelligenceEngine {
       for (final (docNumber, price) in prices) {
         final deviation = (price - avg).abs() / avg;
         if (deviation > threshold) {
-          sink.add(PriceAnomaly(
-            docNumber: docNumber,
-            itemName: entry.key,
-            actualPrice: price,
-            expectedPrice: (avg * 100).round() / 100,
-            deviation: (deviation * 100).round() / 100,
-            isHighAnomaly: price > avg,
-            currency: currency,
-          ));
+          sink.add(
+            PriceAnomaly(
+              docNumber: docNumber,
+              itemName: entry.key,
+              actualPrice: price,
+              expectedPrice: (avg * 100).round() / 100,
+              deviation: (deviation * 100).round() / 100,
+              isHighAnomaly: price > avg,
+              currency: currency,
+            ),
+          );
         }
       }
     }
@@ -334,7 +338,8 @@ class BusinessIntelligenceEngine {
       if (daysSinceLast > 60) {
         recommendation = 'عميل غائب — تواصل لإعادة التنشيط.';
         score = 0.3;
-      } else if (daysSinceLast > 30 && avgDaysBetween > 0 &&
+      } else if (daysSinceLast > 30 &&
+          avgDaysBetween > 0 &&
           daysSinceLast > avgDaysBetween * 1.5) {
         recommendation = 'تأخر عن المعتاد — تذكير.';
         score = 0.5;
@@ -349,15 +354,17 @@ class BusinessIntelligenceEngine {
         score = 0.4;
       }
 
-      sink.add(CustomerRecommendation(
-        customerName: s.name,
-        totalPurchases: (s.totalPurchases * 100).round() / 100,
-        lastPurchaseDate: s.lastDate.toIso8601String().substring(0, 10),
-        purchaseFrequency: s.purchaseCount,
-        recommendation: recommendation,
-        score: score,
-        currency: currency,
-      ));
+      sink.add(
+        CustomerRecommendation(
+          customerName: s.name,
+          totalPurchases: (s.totalPurchases * 100).round() / 100,
+          lastPurchaseDate: s.lastDate.toIso8601String().substring(0, 10),
+          purchaseFrequency: s.purchaseCount,
+          recommendation: recommendation,
+          score: score,
+          currency: currency,
+        ),
+      );
     }
   }
 

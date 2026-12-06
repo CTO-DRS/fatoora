@@ -79,18 +79,29 @@ class PosterCardComposer {
     c.drawRect(
       Rect.fromLTWH(0, 0, w, h),
       Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(w * 0.5, h * 0.52),
-          w * 0.75,
-          [_mix(pal.dark, Colors.white, 0.10), Colors.transparent],
-        ),
+        ..shader = ui.Gradient.radial(Offset(w * 0.5, h * 0.52), w * 0.75, [
+          _mix(pal.dark, Colors.white, 0.10),
+          Colors.transparent,
+        ]),
     );
 
     // زخرفة إسلامية في الزوايا + بوكيه ذهبي على اليسار.
-    _geoCorner(c, const Offset(0, 0), 330, pal.mid.withValues(alpha: 0.20),
-        flipX: false, flipY: false);
-    _geoCorner(c, Offset(0, h), 330, pal.mid.withValues(alpha: 0.12),
-        flipX: false, flipY: true);
+    _geoCorner(
+      c,
+      const Offset(0, 0),
+      330,
+      pal.mid.withValues(alpha: 0.20),
+      flipX: false,
+      flipY: false,
+    );
+    _geoCorner(
+      c,
+      Offset(0, h),
+      330,
+      pal.mid.withValues(alpha: 0.12),
+      flipX: false,
+      flipY: true,
+    );
     final rnd = math.Random(11);
     for (var i = 0; i < 46; i++) {
       final cx = rnd.nextDouble() * w * 0.26;
@@ -98,14 +109,32 @@ class PosterCardComposer {
       final r = 5 + rnd.nextDouble() * 30;
       _softOval(
         c,
-        Rect.fromCenter(center: Offset(cx, cy), width: r * 2.8, height: r * 2.8),
+        Rect.fromCenter(
+          center: Offset(cx, cy),
+          width: r * 2.8,
+          height: r * 2.8,
+        ),
         i.isEven ? pal.light : pal.mid,
         0.10 + rnd.nextDouble() * 0.28,
       );
     }
     // خطوط ذهبية منحنية في الأعلى والأسفل.
-    _swoosh(c, Offset(w * 0.55, 0), Offset(w, 205), Offset(w * 0.9, 20), 14, pal);
-    _swoosh(c, Offset(w * 0.40, h), Offset(w, h - 150), Offset(w * 0.85, h - 20), 16, pal);
+    _swoosh(
+      c,
+      Offset(w * 0.55, 0),
+      Offset(w, 205),
+      Offset(w * 0.9, 20),
+      14,
+      pal,
+    );
+    _swoosh(
+      c,
+      Offset(w * 0.40, h),
+      Offset(w, h - 150),
+      Offset(w * 0.85, h - 20),
+      16,
+      pal,
+    );
 
     // أشعة الإضاءة من الأعلى نحو المنصة.
     for (final dx in [-170.0, 0.0, 170.0]) {
@@ -118,14 +147,11 @@ class PosterCardComposer {
       c.drawPath(
         p,
         Paint()
-          ..shader = ui.Gradient.linear(
-            const Offset(0, 300),
-            const Offset(0, 880),
-            [
-              Colors.white.withValues(alpha: 0.30),
-              Colors.white.withValues(alpha: 0.0),
-            ],
-          ),
+          ..shader =
+              ui.Gradient.linear(const Offset(0, 300), const Offset(0, 880), [
+                Colors.white.withValues(alpha: 0.30),
+                Colors.white.withValues(alpha: 0.0),
+              ]),
       );
       c.drawOval(
         Rect.fromCenter(
@@ -198,7 +224,12 @@ class PosterCardComposer {
     // شارات السعر والعدد والرقم على اليمين.
     var py = 510.0;
     if (x.options.showPrice) {
-      _pill(c, Rect.fromLTWH(w - 290, py, 262, 86), 'السعر: ${x.priceText}', pal);
+      _pill(
+        c,
+        Rect.fromLTWH(w - 290, py, 262, 86),
+        'السعر: ${x.priceText}',
+        pal,
+      );
       py += 106;
     }
     if (x.options.quantity.isNotEmpty) {
@@ -221,12 +252,7 @@ class PosterCardComposer {
     }
 
     // شريط الاسم.
-    _ribbon(
-      c,
-      Rect.fromLTWH(70, 905, w - 140, 100),
-      x.product.name,
-      pal,
-    );
+    _ribbon(c, Rect.fromLTWH(70, 905, w - 140, 100), x.product.name, pal);
 
     // صف المزايا السفلي.
     _featureRow(c, x, pal, 1040, h - 20, dark: true);
@@ -265,12 +291,7 @@ class PosterCardComposer {
       for (var k = 0; k < 4; k++) {
         px = rnd.nextDouble() * w;
         py = floorTop + (k + 1) * (h - floorTop) / 4;
-        p.quadraticBezierTo(
-          rnd.nextDouble() * w,
-          py - 40,
-          px,
-          py,
-        );
+        p.quadraticBezierTo(rnd.nextDouble() * w, py - 40, px, py);
       }
       c.drawPath(
         p,
@@ -390,12 +411,22 @@ class PosterCardComposer {
     final win = _winRect(photo, 210, 620, 900, 400, 540);
     _softOval(
       c,
-      Rect.fromCenter(center: Offset(w * 0.5 - 30, 905), width: 700, height: 80),
+      Rect.fromCenter(
+        center: Offset(w * 0.5 - 30, 905),
+        width: 700,
+        height: 80,
+      ),
       Colors.black,
       0.28,
     );
-    _geoCorner(c, Offset(w, h), 300, pal.mid.withValues(alpha: 0.16),
-        flipX: true, flipY: true);
+    _geoCorner(
+      c,
+      Offset(w, h),
+      300,
+      pal.mid.withValues(alpha: 0.16),
+      flipX: true,
+      flipY: true,
+    );
     _photoWindow(c, photo, win, 40, x.options.enhanceImage, pal, false);
     _sparkle(c, Offset(win.left - 8, win.top + 20), 20, pal.mid);
     _sparkle(c, Offset(win.right + 6, win.bottom - 40), 16, pal.mid);
@@ -449,7 +480,9 @@ class PosterCardComposer {
       Paint()
         ..shader = ui.Gradient.linear(r.topCenter, r.bottomCenter, [
           dark ? _mix(pal.dark, Colors.white, 0.18) : Colors.white,
-          dark ? _mix(pal.dark, Colors.black, 0.55) : _mix(Colors.white, pal.accent, 0.18),
+          dark
+              ? _mix(pal.dark, Colors.black, 0.55)
+              : _mix(Colors.white, pal.accent, 0.18),
         ]),
     );
     if (photo != null) {
@@ -470,12 +503,29 @@ class PosterCardComposer {
         width: iw * fit,
         height: ih * fit,
       );
-      c.drawImageRect(photo, Rect.fromLTWH(0, 0, iw, ih), dst, _photoPaint(enhance));
+      c.drawImageRect(
+        photo,
+        Rect.fromLTWH(0, 0, iw, ih),
+        dst,
+        _photoPaint(enhance),
+      );
     } else {
-      c.drawCircle(r.center, r.shortestSide * 0.16,
-          Paint()..color = pal.mid.withValues(alpha: 0.25));
-      _fit(c, 'بلا صورة', Rect.fromCenter(center: r.center.translate(0, r.shortestSide * 0.26), width: 300, height: 50),
-          size: 32, color: pal.mid);
+      c.drawCircle(
+        r.center,
+        r.shortestSide * 0.16,
+        Paint()..color = pal.mid.withValues(alpha: 0.25),
+      );
+      _fit(
+        c,
+        'بلا صورة',
+        Rect.fromCenter(
+          center: r.center.translate(0, r.shortestSide * 0.26),
+          width: 300,
+          height: 50,
+        ),
+        size: 32,
+        color: pal.mid,
+      );
     }
     c.restore();
     c.drawRRect(
@@ -488,8 +538,14 @@ class PosterCardComposer {
   }
 
   /// شريط ذهبي منحنٍ مدبّب الطرفين (مثل الخطوط الذهبية في البوستر المرجعي).
-  static void _swoosh(Canvas c, Offset a, Offset b, Offset ctrl, double thick,
-      _Palette pal) {
+  static void _swoosh(
+    Canvas c,
+    Offset a,
+    Offset b,
+    Offset ctrl,
+    double thick,
+    _Palette pal,
+  ) {
     final n = Offset(-(b.dy - a.dy), b.dx - a.dx);
     final len = n.distance == 0 ? 1.0 : n.distance;
     final off = Offset(n.dx / len * thick, n.dy / len * thick);
@@ -511,12 +567,23 @@ class PosterCardComposer {
       ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy - r)
       ..close();
     c.drawPath(p, Paint()..color = color);
-    _softOval(c, Rect.fromCenter(center: o, width: r * 3, height: r * 3), color, 0.35);
+    _softOval(
+      c,
+      Rect.fromCenter(center: o, width: r * 3, height: r * 3),
+      color,
+      0.35,
+    );
   }
 
   /// زخرفة إسلامية: شبكة نجوم ثمانية خطوطها رفيعة، تُقصّ على الربع.
-  static void _geoCorner(Canvas c, Offset corner, double size, Color color,
-      {required bool flipX, required bool flipY}) {
+  static void _geoCorner(
+    Canvas c,
+    Offset corner,
+    double size,
+    Color color, {
+    required bool flipX,
+    required bool flipY,
+  }) {
     c.save();
     c.translate(corner.dx, corner.dy);
     c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
@@ -571,8 +638,14 @@ class PosterCardComposer {
   }
 
   /// مستطيل النافذة: العرض ثابت والارتفاع يتبع نسبة الصورة (ضمن حدود).
-  static Rect _winRect(ui.Image? photo, double left, double width,
-      double bottom, double minH, double maxH) {
+  static Rect _winRect(
+    ui.Image? photo,
+    double left,
+    double width,
+    double bottom,
+    double minH,
+    double maxH,
+  ) {
     var aspect = 1.0;
     if (photo != null) aspect = photo.width / photo.height;
     final hgt = (width / aspect).clamp(minH, maxH).toDouble();
@@ -587,10 +660,26 @@ class PosterCardComposer {
       const sr = (1 - s) * lr, sg = (1 - s) * lg, sb = (1 - s) * lb;
       const t = 128 * (1 - k);
       p.colorFilter = const ColorFilter.matrix(<double>[
-        (sr + s) * k, sg * k, sb * k, 0, t,
-        sr * k, (sg + s) * k, sb * k, 0, t,
-        sr * k, sg * k, (sb + s) * k, 0, t,
-        0, 0, 0, 1, 0,
+        (sr + s) * k,
+        sg * k,
+        sb * k,
+        0,
+        t,
+        sr * k,
+        (sg + s) * k,
+        sb * k,
+        0,
+        t,
+        sr * k,
+        sg * k,
+        (sb + s) * k,
+        0,
+        t,
+        0,
+        0,
+        0,
+        1,
+        0,
       ]);
     }
     return p;
@@ -599,11 +688,19 @@ class PosterCardComposer {
   static void _podium(Canvas c, Offset center, double rx, _Palette pal) {
     _softOval(
       c,
-      Rect.fromCenter(center: center.translate(0, 36), width: rx * 2.4, height: 150),
+      Rect.fromCenter(
+        center: center.translate(0, 36),
+        width: rx * 2.4,
+        height: 150,
+      ),
       pal.light,
       0.38,
     );
-    final base = Rect.fromCenter(center: center.translate(0, 26), width: rx * 2, height: 100);
+    final base = Rect.fromCenter(
+      center: center.translate(0, 26),
+      width: rx * 2,
+      height: 100,
+    );
     c.drawOval(base, Paint()..color = _mix(pal.dark, Colors.black, 0.35));
     c.drawOval(
       base,
@@ -645,10 +742,7 @@ class PosterCardComposer {
       ..close();
     final rect = Rect.fromLTRB(l, t, r, b);
     c.drawPath(p, Paint()..shader = pal.metal(rect));
-    c.drawRect(
-      Rect.fromLTRB(l, b - h * 0.16, r, b),
-      Paint()..color = pal.deep,
-    );
+    c.drawRect(Rect.fromLTRB(l, b - h * 0.16, r, b), Paint()..color = pal.deep);
     for (final pt in [
       Offset(l - 2, t + h * 0.18),
       Offset(center.dx, t),
@@ -665,19 +759,32 @@ class PosterCardComposer {
     c.drawPath(d, Paint()..color = Colors.white.withValues(alpha: 0.85));
   }
 
-  static void _award(Canvas c, Offset center, double r, String text, _Palette pal) {
+  static void _award(
+    Canvas c,
+    Offset center,
+    double r,
+    String text,
+    _Palette pal,
+  ) {
     final p = Path();
     const n = 28;
     for (var i = 0; i <= n * 2; i++) {
       final a = math.pi * i / n;
       final rad = i.isEven ? r : r - 9;
-      final pt = Offset(center.dx + rad * math.cos(a), center.dy + rad * math.sin(a));
+      final pt = Offset(
+        center.dx + rad * math.cos(a),
+        center.dy + rad * math.sin(a),
+      );
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
     }
     p.close();
     final rect = Rect.fromCircle(center: center, radius: r);
     c.drawPath(p, Paint()..shader = pal.metal(rect));
-    c.drawCircle(center, r - 18, Paint()..color = _mix(pal.dark, Colors.black, 0.5));
+    c.drawCircle(
+      center,
+      r - 18,
+      Paint()..color = _mix(pal.dark, Colors.black, 0.5),
+    );
     c.drawCircle(
       center,
       r - 18,
@@ -689,14 +796,23 @@ class PosterCardComposer {
     _fit(
       c,
       text,
-      Rect.fromCenter(center: center.translate(0, -6), width: r * 1.4, height: r * 1.0),
+      Rect.fromCenter(
+        center: center.translate(0, -6),
+        width: r * 1.4,
+        height: r * 1.0,
+      ),
       size: 30,
       color: Colors.white,
       maxLines: 2,
       height: 1.1,
     );
     for (var i = 0; i < 5; i++) {
-      _star(c, Offset(center.dx - 36 + i * 18.0, center.dy + r * 0.52), 7, pal.light);
+      _star(
+        c,
+        Offset(center.dx - 36 + i * 18.0, center.dy + r * 0.52),
+        7,
+        pal.light,
+      );
     }
   }
 
@@ -712,9 +828,20 @@ class PosterCardComposer {
     c.drawPath(p, Paint()..color = col);
   }
 
-  static void _circleBadge(Canvas c, Offset o, double r, String text, _Palette pal) {
+  static void _circleBadge(
+    Canvas c,
+    Offset o,
+    double r,
+    String text,
+    _Palette pal,
+  ) {
     final rect = Rect.fromCircle(center: o, radius: r);
-    c.drawCircle(o, r, Paint()..color = _mix(pal.dark, Colors.black, 0.45).withValues(alpha: 0.85));
+    c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..color = _mix(pal.dark, Colors.black, 0.45).withValues(alpha: 0.85),
+    );
     c.drawCircle(
       o,
       r - 4,
@@ -764,7 +891,12 @@ class PosterCardComposer {
 
   static void _ribbon(Canvas c, Rect r, String text, _Palette pal) {
     final tail = r.height * 0.62;
-    final center = Rect.fromLTRB(r.left + tail * 0.6, r.top, r.right - tail * 0.6, r.bottom);
+    final center = Rect.fromLTRB(
+      r.left + tail * 0.6,
+      r.top,
+      r.right - tail * 0.6,
+      r.bottom,
+    );
     for (final left in [true, false]) {
       final p = Path();
       if (left) {
@@ -834,7 +966,12 @@ class PosterCardComposer {
       _fit(
         c,
         feats[i],
-        Rect.fromLTWH(cx - colW / 2 + 12, top + 98, colW - 24, math.min(92.0, bottom - top - 104)),
+        Rect.fromLTWH(
+          cx - colW / 2 + 12,
+          top + 98,
+          colW - 24,
+          math.min(92.0, bottom - top - 104),
+        ),
         size: 30,
         color: textCol,
         maxLines: 2,
@@ -860,8 +997,18 @@ class PosterCardComposer {
           ..moveTo(o.dx, o.dy - r * 0.85)
           ..lineTo(o.dx + r * 0.7, o.dy - r * 0.55)
           ..lineTo(o.dx + r * 0.7, o.dy + r * 0.1)
-          ..quadraticBezierTo(o.dx + r * 0.6, o.dy + r * 0.6, o.dx, o.dy + r * 0.9)
-          ..quadraticBezierTo(o.dx - r * 0.6, o.dy + r * 0.6, o.dx - r * 0.7, o.dy + r * 0.1)
+          ..quadraticBezierTo(
+            o.dx + r * 0.6,
+            o.dy + r * 0.6,
+            o.dx,
+            o.dy + r * 0.9,
+          )
+          ..quadraticBezierTo(
+            o.dx - r * 0.6,
+            o.dy + r * 0.6,
+            o.dx - r * 0.7,
+            o.dy + r * 0.1,
+          )
           ..lineTo(o.dx - r * 0.7, o.dy - r * 0.55)
           ..close()
           ..moveTo(o.dx - r * 0.3, o.dy)
@@ -991,16 +1138,13 @@ class _Ctx {
     return p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(2);
   }
 
-  String get priceText => product.price == null
-      ? 'عند الطلب'
-      : '$priceNumber ${product.currency}';
+  String get priceText =>
+      product.price == null ? 'عند الطلب' : '$priceNumber ${product.currency}';
 }
 
 /// لوحة ألوان البوستر المشتقة من هوية المتجر.
 class _Palette {
-  _Palette(StoreCardIdentity s)
-    : accent = s.accentColor,
-      dark = s.darkColor {
+  _Palette(StoreCardIdentity s) : accent = s.accentColor, dark = s.darkColor {
     light = Color.lerp(accent, Colors.white, 0.45)!;
     mid = accent;
     deep = Color.lerp(accent, Colors.black, 0.45)!;

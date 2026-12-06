@@ -70,10 +70,7 @@ void main() {
       final report = SalesPeakEngine.analyze(docs);
       expect(report.isEmpty, isFalse);
 
-      const org = OrgInfo(
-        name: 'مؤسسة الريادة للتجارة',
-        phone: '0501234567',
-      );
+      const org = OrgInfo(name: 'مؤسسة الريادة للتجارة', phone: '0501234567');
       final bytes = await SalesPeakPdfService.buildReport(report, org: org);
 
       // ختم PDF صالح.
@@ -99,9 +96,7 @@ void main() {
     });
 
     test('توليد PDF بلا بيانات المؤسسة (OrgInfo فارغة)', () async {
-      final docs = [
-        _invoice(dateIso: '2026-12-01T10:00:00.000', total: 100),
-      ];
+      final docs = [_invoice(dateIso: '2026-12-01T10:00:00.000', total: 100)];
       final report = SalesPeakEngine.analyze(docs);
 
       final bytes = await SalesPeakPdfService.buildReport(
@@ -115,7 +110,11 @@ void main() {
 
     test('بيانات متعددة العملات لا تكسر التوليد', () async {
       final docs = [
-        _invoice(dateIso: '2026-12-01T10:00:00.000', total: 100, currency: 'ر.س'),
+        _invoice(
+          dateIso: '2026-12-01T10:00:00.000',
+          total: 100,
+          currency: 'ر.س',
+        ),
         _invoice(dateIso: '2026-12-01T11:00:00.000', total: 50, currency: '\$'),
       ];
       final report = SalesPeakEngine.analyze(docs);
@@ -131,10 +130,13 @@ void main() {
       // فاتورة في كل ساعة من اليوم.
       final docs = <InvoiceDoc>[];
       for (var h = 0; h < 24; h++) {
-        docs.add(_invoice(
-          dateIso: '2026-12-0${(h ~/ 24) + 1}T${h.toString().padLeft(2, '0')}:00:00.000',
-          total: 50.0 + h * 10,
-        ));
+        docs.add(
+          _invoice(
+            dateIso:
+                '2026-12-0${(h ~/ 24) + 1}T${h.toString().padLeft(2, '0')}:00:00.000',
+            total: 50.0 + h * 10,
+          ),
+        );
       }
       final report = SalesPeakEngine.analyze(docs);
       expect(report.totalCount, 24);

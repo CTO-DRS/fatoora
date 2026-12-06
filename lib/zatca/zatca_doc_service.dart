@@ -134,9 +134,7 @@ class ZatcaDocService {
 
   /// استخراج UUID من XML المختوم (الوسم cbc:UUID) لتثبيته على المستند.
   static String _uuidFromXml(String xml) {
-    final match = RegExp(
-      r'<cbc:UUID>([^<]+)</cbc:UUID>',
-    ).firstMatch(xml);
+    final match = RegExp(r'<cbc:UUID>([^<]+)</cbc:UUID>').firstMatch(xml);
     return match?.group(1) ?? '';
   }
 
@@ -180,9 +178,11 @@ class ZatcaDocService {
 /// تمريرة خزنة موحدة لمادة المفتاح ورمز CSID على القناة المشفرة نفسها،
 /// بمفتاحي مزود منفصلين ('zatca' للمفتاح و'zatca_csid' للرمز).
 class ZatcaSecretVault {
-  ZatcaSecretVault({required ZatcaKeyStore keyStore, required ZatcaKeyStore csidStore})
-    : _key = keyStore,
-      _csid = csidStore;
+  ZatcaSecretVault({
+    required ZatcaKeyStore keyStore,
+    required ZatcaKeyStore csidStore,
+  }) : _key = keyStore,
+       _csid = csidStore;
 
   /// التنفيذ الفعلي على Android عبر القناة المشفرة.
   factory ZatcaSecretVault.android() => ZatcaSecretVault(

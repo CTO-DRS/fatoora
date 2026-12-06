@@ -60,14 +60,13 @@ class VoiceNoteRecord {
   };
 
   /// قراءة متسامحة: أي حقل مفقود يعود لقيمته الافتراضية الآمنة.
-  static VoiceNoteRecord fromMap(Map<String, Object?> map) =>
-      VoiceNoteRecord(
-        id: map['id'] as int?,
-        refType: parseVoiceNoteRefType('${map['ref_type'] ?? ''}'),
-        refKey: '${map['ref_key'] ?? ''}',
-        text: '${map['text'] ?? ''}',
-        createdAtIso: '${map['created_at'] ?? ''}',
-      );
+  static VoiceNoteRecord fromMap(Map<String, Object?> map) => VoiceNoteRecord(
+    id: map['id'] as int?,
+    refType: parseVoiceNoteRefType('${map['ref_type'] ?? ''}'),
+    refKey: '${map['ref_key'] ?? ''}',
+    text: '${map['text'] ?? ''}',
+    createdAtIso: '${map['created_at'] ?? ''}',
+  );
 }
 
 /// أقصى طول لنص الملاحظة الواحدة.
@@ -102,11 +101,12 @@ class VoiceNoteEngine {
     List<VoiceNoteRecord> notes, {
     int limit = kVoiceNotesPerRefLimit,
   }) {
-    final sorted = [...notes]..sort((a, b) {
-      final byTime = b.createdAtIso.compareTo(a.createdAtIso);
-      if (byTime != 0) return byTime;
-      return (b.id ?? 0).compareTo(a.id ?? 0);
-    });
+    final sorted = [...notes]
+      ..sort((a, b) {
+        final byTime = b.createdAtIso.compareTo(a.createdAtIso);
+        if (byTime != 0) return byTime;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
     if (sorted.length <= limit) return sorted;
     return sorted.sublist(0, limit);
   }
@@ -118,9 +118,7 @@ class VoiceNoteEngine {
     required String refKey,
   }) {
     final key = _sanitize(refKey, 120);
-    return notes
-        .where((n) => n.refType == refType && n.refKey == key)
-        .toList();
+    return notes.where((n) => n.refType == refType && n.refKey == key).toList();
   }
 
   /// نص تقرير عربي قابل للنسخ لملاحظات مرجع — حتمي بايتاً بايتاً،
@@ -131,9 +129,7 @@ class VoiceNoteEngine {
     required String refKey,
     required DateTime now,
   }) {
-    final forRef = sortAndCap(
-      listFor(notes, refType: refType, refKey: refKey),
-    );
+    final forRef = sortAndCap(listFor(notes, refType: refType, refKey: refKey));
     final buf = StringBuffer();
     buf.writeln('ملاحظات ${refType.label} — ${refKey.trim()}');
     buf.writeln('عدد الملاحظات: ${forRef.length}');
@@ -179,8 +175,7 @@ class VoiceNoteEngine {
     }
     normalized = buf.toString().trim();
     if (normalized.length > max) {
-      normalized =
-          '${normalized.substring(0, max)}…[مقصوص]';
+      normalized = '${normalized.substring(0, max)}…[مقصوص]';
     }
     return normalized;
   }
