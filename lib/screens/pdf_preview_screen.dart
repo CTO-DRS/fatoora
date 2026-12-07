@@ -10,6 +10,7 @@ import '../database/db_helper.dart';
 import '../services/file_service.dart';
 import '../services/payment_qr_pdf_service.dart';
 import '../services/payment_qr_service.dart';
+import '../services/pdf_image_share.dart';
 import '../services/pdf_service.dart';
 import '../services/signature_service.dart';
 import 'voice_note_sheet.dart';
@@ -220,7 +221,12 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       throw StateError('تعذر رسم الصفحة ${index + 1}');
     }
 
-    final png = await rasters.first.toPng();
+    // خلفية بيضاء معتمة: الـPNG الخام شفاف ويظهر أسود في المعاينات والمشاركة.
+    final png = PdfImageShare.frame(
+      await rasters.first.toPng(),
+      margin: 0,
+      maxAspect: 100,
+    );
     _pageCache[index] = png;
     // ترحيل الصفحات البعيدة عن النافذة الحالية.
     if (_pageCache.length > _cacheLimit) {
