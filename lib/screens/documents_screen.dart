@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'scan_attachments_sheet.dart';
 import '../services/docs_summary_pdf_service.dart';
+import '../services/pdf_image_share.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
@@ -66,6 +67,21 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final id = d.id;
     if (id == null) return;
     setState(() => _sel.contains(id) ? _sel.remove(id) : _sel.add(id));
+  }
+
+  Future<void> _shareSelectedImage(List<InvoiceDoc> all) async {
+    final picked = all.where((d) => _sel.contains(d.id)).toList();
+    if (picked.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final org = context.read<SettingsProvider>().org;
+      final b = await DocsSummaryPdfService.build(picked, org: org);
+      await PdfImageShare.share(b, baseName: 'ملخص المستندات');
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر توليد الصورة')),
+      );
+    }
   }
 
   Future<void> _shareSelectedPdf(List<InvoiceDoc> all) async {
@@ -458,6 +474,14 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   icon: const Icon(Icons.price_check_rounded),
                   tooltip: 'تسجيل سداد المحدد',
                   onPressed: () => _payAllSelected(
+                    context.read<InvoicesProvider>().invoices,
+                  ),
+                ),
+                IconButton(
+                  key: const Key('docs_sel_image'),
+                  icon: const Icon(Icons.image_rounded),
+                  tooltip: 'ملخص كصورة',
+                  onPressed: () => _shareSelectedImage(
                     context.read<InvoicesProvider>().invoices,
                   ),
                 ),
