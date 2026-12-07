@@ -24,7 +24,9 @@ import '../scanning/doc_image.dart';
 import '../scanning/document_kind.dart';
 import '../scanning/local_ocr_provider.dart';
 import '../scanning/scan_pdf.dart';
+import '../scanning/scan_to_purchase.dart';
 import '../scanning/scanned_doc.dart';
+import 'purchase_edit_screen.dart';
 import '../scanning/zatca_qr.dart';
 import '../services/file_service.dart';
 import '../services/product_image_service.dart';
@@ -320,6 +322,25 @@ class _DocumentHubScreenState extends State<DocumentHubScreen> {
 
   double? _num(TextEditingController c) =>
       double.tryParse(c.text.trim().replaceAll(',', '').replaceAll('٫', '.'));
+
+  /// يفتح شاشة المشتريات بمسودة مملوءة من الحقول؛ المستخدم يراجع ويحفظ.
+  Future<void> _makePurchase() async {
+    final doc = ScanToPurchase.build(
+      vendor: _vendor.text,
+      dateIso: _date.text,
+      invoiceNumber: _invoiceNo.text,
+      total: _num(_total),
+      vat: _num(_vat),
+      currency: context.read<SettingsProvider>().defaultCurrency,
+    );
+    if (doc == null) {
+      setState(() => _note = 'أدخل المورد أو الإجمالي أولاً.');
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PurchaseEditScreen(existing: doc)),
+    );
+  }
 
   Map<String, Object?> _fields() => ScannedDoc(
     vendor: _vendor.text.trim(),
@@ -722,6 +743,13 @@ class _DocumentHubScreenState extends State<DocumentHubScreen> {
                     icon: const Icon(Icons.picture_as_pdf_rounded),
                     label: const Text('تصدير PDF'),
                   ),
+                  if (_kind.isFinancial)
+                    OutlinedButton.icon(
+                      key: const Key('doc_purchase'),
+                      onPressed: _busy ? null : _makePurchase,
+                      icon: const Icon(Icons.shopping_cart_checkout_rounded),
+                      label: const Text('إنشاء فاتورة مشتريات'),
+                    ),
                   if (_kind.isFinancial)
                     OutlinedButton.icon(
                       key: const Key('doc_voucher'),

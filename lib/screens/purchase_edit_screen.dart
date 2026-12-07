@@ -152,7 +152,7 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            widget.existing == null ? 'شراء جديد' : 'تعديل المشتريات',
+            widget.existing?.id == null ? 'شراء جديد' : 'تعديل المشتريات',
           ),
         ),
         body: ListView(
