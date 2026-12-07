@@ -16,11 +16,17 @@ class InvoiceCard extends StatelessWidget {
     required this.onAction,
     this.canCreateDocuments = true,
     this.canDeleteDocuments = true,
+    this.onLongPress,
+    this.selected = false,
   });
 
   final InvoiceDoc doc;
   final VoidCallback onOpen;
   final void Function(String action) onAction;
+
+  /// ضغطة مطوّلة تبدأ التحديد المتعدد (اختياري).
+  final VoidCallback? onLongPress;
+  final bool selected;
 
   /// هل يملك المستخدم الفعّال صلاحية إنشاء المستندات؟
   /// تخفي إجراءات الإنشاء (نسخة/تحويل/إشعارات/اعتماد/تكرار) من القائمة.
@@ -67,6 +73,11 @@ class InvoiceCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
       child: SoftCard(
         onTap: onOpen,
+        onLongPress: onLongPress,
+        borderColor: selected ? scheme.primary : null,
+        fillColor: selected
+            ? scheme.primaryContainer.withValues(alpha: 0.35)
+            : null,
         padding: const EdgeInsets.all(13),
         radius: 18,
         child: Column(

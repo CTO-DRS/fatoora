@@ -18,6 +18,7 @@ class SoftCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(14),
     this.onTap,
+    this.onLongPress,
     this.borderColor,
     this.fillColor,
     this.radius = 18,
@@ -26,6 +27,7 @@ class SoftCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final Color? borderColor;
   final Color? fillColor;
   final double radius;
@@ -44,12 +46,13 @@ class SoftCard extends StatelessWidget {
       ),
       child: child,
     );
-    if (onTap == null) return card;
+    if (onTap == null && onLongPress == null) return card;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(radius),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: card,
       ),
     );

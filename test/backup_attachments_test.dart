@@ -41,6 +41,7 @@ Map<String, List<Map<String, Object?>>> _tables({
 
 void main() {
   ownerMarksBackup();
+  scanPagesBackup();
   group('BackupAttachmentsCollector — الجمع', () {
     test('مفاتيح مطلوبة من الصفوف: صورة الكتالوج وتوقيع الفاتورة', () {
       final keys = BackupAttachmentsCollector.requiredKeys(
@@ -256,4 +257,24 @@ void ownerMarksBackup() {
       expect(none.skipped, isEmpty);
     },
   );
+}
+
+void scanPagesBackup() {
+  test('صفحات المستندات الممسوحة تدخل مفاتيح المرفقات', () async {
+    final tables = <String, List<Map<String, Object?>>>{
+      'scans': [
+        {'pages_json': '["a1.jpg","/x/y/a2.jpg"]'},
+        {'pages_json': 'تالف'},
+      ],
+    };
+    expect(BackupAttachmentsCollector.requiredKeys(tables), [
+      'product_images/a1.jpg',
+      'product_images/a2.jpg',
+    ]);
+    final b = await BackupAttachmentsCollector.collect(
+      tables,
+      reader: (k) async => k.startsWith('product_images/') ? [1, 2] : null,
+    );
+    expect(b.files.length, 2);
+  });
 }

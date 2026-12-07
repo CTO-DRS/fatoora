@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'scan_attachments_sheet.dart';
+import '../services/docs_summary_pdf_service.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
@@ -43,6 +46,33 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   /// مع فحص صلاحية صارم قبل أي إجراء كتابة: إنشاء المستندات
   /// للنسخ والتحويل والإشعارات والاعتماد والتكرار، وحذف المستندات
   /// للحذف. القائمة مُرشّحة أصلاً وهذا فحص الدفاع الثانوي.
+  /// التحديد المتعدد: معرّفات المستندات المحدّدة.
+  final Set<int> _sel = {};
+
+  void _toggle(InvoiceDoc d) {
+    final id = d.id;
+    if (id == null) return;
+    setState(() => _sel.contains(id) ? _sel.remove(id) : _sel.add(id));
+  }
+
+  Future<void> _shareSelectedPdf(List<InvoiceDoc> all) async {
+    final picked = all.where((d) => _sel.contains(d.id)).toList();
+    if (picked.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final org = context.read<SettingsProvider>().org;
+      final b = await DocsSummaryPdfService.build(picked, org: org);
+      await Printing.sharePdf(
+        bytes: Uint8List.fromList(b),
+        filename: 'ملخص المستندات.pdf',
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر توليد الملخص')),
+      );
+    }
+  }
+
   Future<void> _handleAction(InvoiceDoc doc, String action) async {
     final provider = context.read<InvoicesProvider>();
     final session = context.read<AccessSession>();
@@ -280,28 +310,59 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('المستندات'),
+        title: Text(_sel.isEmpty ? 'المستندات' : 'محدد: ${_sel.length}'),
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.terminal_rounded),
-            tooltip: 'مركز الأوامر والبحث الشامل',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CommandCenterScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.sort_rounded),
-            tooltip: 'ترتيب القائمة',
-            onPressed: _showSortSheet,
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'تحديث',
-            onPressed: () => context.read<InvoicesProvider>().load(),
-          ),
-        ],
+        leading: _sel.isEmpty
+            ? null
+            : IconButton(
+                key: const Key('docs_sel_clear'),
+                icon: const Icon(Icons.close_rounded),
+                tooltip: 'إلغاء التحديد',
+                onPressed: () => setState(_sel.clear),
+              ),
+        actions: _sel.isNotEmpty
+            ? [
+                IconButton(
+                  key: const Key('docs_sel_all'),
+                  icon: const Icon(Icons.select_all_rounded),
+                  tooltip: 'تحديد الكل',
+                  onPressed: () => setState(() {
+                    for (final d in context.read<InvoicesProvider>().invoices) {
+                      if (d.id != null) _sel.add(d.id!);
+                    }
+                  }),
+                ),
+                IconButton(
+                  key: const Key('docs_sel_pdf'),
+                  icon: const Icon(Icons.picture_as_pdf_rounded),
+                  tooltip: 'ملخص PDF للمحدد',
+                  onPressed: () => _shareSelectedPdf(
+                    context.read<InvoicesProvider>().invoices,
+                  ),
+                ),
+              ]
+            : [
+                IconButton(
+                  icon: const Icon(Icons.terminal_rounded),
+                  tooltip: 'مركز الأوامر والبحث الشامل',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const CommandCenterScreen(),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.sort_rounded),
+                  tooltip: 'ترتيب القائمة',
+                  onPressed: _showSortSheet,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded),
+                  tooltip: 'تحديث',
+                  onPressed: () => context.read<InvoicesProvider>().load(),
+                ),
+              ],
       ),
       body: Consumer<InvoicesProvider>(
         builder: (context, provider, _) {
@@ -388,8 +449,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                               final session = cardCtx.watch<AccessSession>();
                               return InvoiceCard(
                                 doc: docs[i],
-                                onOpen: () =>
-                                    openEditor(context, existing: docs[i]),
+                                selected: _sel.contains(docs[i].id),
+                                onLongPress: () => _toggle(docs[i]),
+                                onOpen: () => _sel.isNotEmpty
+                                    ? _toggle(docs[i])
+                                    : openEditor(context, existing: docs[i]),
                                 onAction: (a) => _handleAction(docs[i], a),
                                 canCreateDocuments: session.can(
                                   AppPermission.createDocuments,

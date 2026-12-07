@@ -7,7 +7,7 @@
 /// إضافي اختياري: الإصدارات القديمة تتجاهله، والقديم من جديد يستفيد
 /// منه عند الاستعادة)، وتُكتب على القرص عند الاستعادة.
 ///
-/// الحراسة: إجمالي محدود (8 ميجابايت) وحد لكل ملف (3 ميجابايت) حتى
+/// الحراسة: إجمالي محدود (16 ميجابايت: صور المنتجات وصفحات المسح) وحد لكل ملف (3 ميجابايت) حتى
 /// لا تتضخم النسخة، وأسماء المفاتيح مقيدة بمجلدي الصور والتوقيعات
 /// بباسم آمنة بلا اجتياز مسارات، وقارئ/كاتب قابلان للحقن للاختبارات.
 library;
@@ -33,8 +33,8 @@ const List<String> kOwnerMarkFiles = [
   'owner_marks/owner_stamp.png',
 ];
 
-/// أقصى إجمالي للمرفقات في نسخة واحدة (8 ميجابايت).
-const int kAttachmentsMaxTotalBytes = 8 * 1024 * 1024;
+/// أقصى إجمالي للمرفقات في نسخة واحدة (16 ميجابايت: صور المنتجات وصفحات المسح).
+const int kAttachmentsMaxTotalBytes = 16 * 1024 * 1024;
 
 /// أقصى حجم لملف مرفق واحد (3 ميجابايت).
 const int kAttachmentsMaxPerFileBytes = 3 * 1024 * 1024;
@@ -88,6 +88,20 @@ class BackupAttachmentsCollector {
       if (v.isNotEmpty) {
         keys.add('$kAttachmentCustomerSignatures/${p.basename(v)}');
       }
+    }
+    // صفحات المستندات الممسوحة (تُحفظ في مجلد الصور نفسه).
+    for (final row in tables['scans'] ?? const []) {
+      try {
+        final d = jsonDecode('${row['pages_json'] ?? '[]'}');
+        if (d is List) {
+          for (final pg in d) {
+            final v = '$pg'.trim();
+            if (v.isNotEmpty) {
+              keys.add('$kAttachmentProductImages/${p.basename(v)}');
+            }
+          }
+        }
+      } catch (_) {}
     }
     return keys;
   }
