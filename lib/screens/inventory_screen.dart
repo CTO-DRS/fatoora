@@ -9,6 +9,7 @@ import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../utils/formatters.dart';
 import 'purchase_edit_screen.dart';
+import 'stock_card_screen.dart';
 
 /// المخزون والمشتريات والموردون (تعمل دون إنترنت).
 class InventoryScreen extends StatefulWidget {
@@ -171,6 +172,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
               onTap: () => Navigator.pop(c, 'adjust'),
             ),
             ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: const Text('بطاقة الصنف (سجل الحركة)'),
+              onTap: () => Navigator.pop(c, 'card'),
+            ),
+            ListTile(
               leading: const Icon(Icons.tune_rounded),
               title: const Text('حد الطلب ومدة التوريد والعبوة'),
               onTap: () => Navigator.pop(c, 'settings'),
@@ -192,6 +198,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
         actualCount: v,
       );
       _toast(ok ? 'تمت التسوية' : 'تعذرت التسوية');
+    } else if (choice == 'card') {
+      final lines = StockEngine.card(
+        itemKey: s.key,
+        movements: context.read<InventoryProvider>().movements,
+        docs: context.read<InvoicesProvider>().allInvoices,
+      );
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => StockCardScreen(name: s.name, lines: lines),
+        ),
+      );
     } else if (choice == 'settings') {
       await _settingsDialog(context, s);
     }

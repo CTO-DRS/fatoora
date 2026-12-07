@@ -36,6 +36,22 @@ class StockStatus {
   final double reorderQty;
 }
 
+/// سطر في بطاقة الصنف: حركة واحدة مع الرصيد الجاري بعدها.
+class StockCardLine {
+  const StockCardLine({
+    required this.date,
+    required this.label,
+    required this.delta,
+    required this.balance,
+    this.ref = '',
+  });
+  final DateTime date;
+  final String label;
+  final double delta;
+  final double balance;
+  final String ref;
+}
+
 class StockEngine {
   const StockEngine._();
 
@@ -480,5 +496,73 @@ class StockEngine {
       sb.writeln('${i + 1}. ${s.name} — $q');
     }
     return sb.toString().trimRight();
+  }
+
+  static String _kindLabel(String k) => switch (k) {
+    'purchase' => 'شراء',
+    'adjust' => 'تسوية جرد',
+    'purchase_return' => 'مرتجع مشتريات',
+    'opening' => 'رصيد افتتاحي',
+    _ => k,
+  };
+
+  /// بطاقة صنف: كل الحركات (مشتريات/تسويات) ومبيعات الفواتير ومرتجعات الإشعارات
+  /// الدائنة بترتيب زمني مع رصيد جارٍ. تطابق قواعد [compute] (بلا مسودات/ملغاة/مستقبل).
+  static List<StockCardLine> card({
+    required String itemKey,
+    required List<StockMovement> movements,
+    required List<InvoiceDoc> docs,
+    DateTime? now,
+  }) {
+    final at = now ?? DateTime.now();
+    final raw = <(DateTime, int, String, double, String)>[];
+    var seq = 0;
+    for (final m in movements) {
+      if (m.itemKey != itemKey || !m.qty.isFinite) continue;
+      final d = DateTime.tryParse(m.dateIso) ?? at;
+      if (d.isAfter(at)) continue;
+      raw.add((d, seq++, _kindLabel(m.kind), m.qty, m.note));
+    }
+    for (final d in docs) {
+      final sale =
+          d.docType == DocType.invoice &&
+          !d.isDraft &&
+          d.docStatus != DocStatus.cancelled;
+      final ret =
+          d.docType == DocType.creditNote &&
+          !d.isDraft &&
+          d.docStatus != DocStatus.cancelled;
+      if ((!sale && !ret) || d.date.isAfter(at)) continue;
+      var q = 0.0;
+      for (final e in d.items) {
+        if (e.isEmpty) continue;
+        if (stockKeyFor(name: e.type, code: e.code) != itemKey) continue;
+        final v = e.quantity ?? e.wholesaleQty ?? 0;
+        if (v.isFinite && v > 0) q += v;
+      }
+      if (q <= 0) continue;
+      raw.add((
+        d.date,
+        seq++,
+        sale ? 'بيع' : 'مرتجع مبيعات',
+        sale ? -q : q,
+        d.docNumber,
+      ));
+    }
+    raw.sort((a, b) {
+      final c = a.$1.compareTo(b.$1);
+      return c != 0 ? c : a.$2.compareTo(b.$2);
+    });
+    var bal = 0.0;
+    return [
+      for (final r in raw)
+        StockCardLine(
+          date: r.$1,
+          label: r.$3,
+          delta: r.$4,
+          balance: bal += r.$4,
+          ref: r.$5,
+        ),
+    ];
   }
 }
