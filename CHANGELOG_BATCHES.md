@@ -2598,3 +2598,7 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 
 ## Batch 74 (v0.10.16)
 - Fix: crop screen showed transparent images (generated PNGs) fully black. The preview now sits on a white backdrop and the cropped output is flattened onto white. Test added.
+
+## Batch 75 (v0.10.17)
+- Fix: signature drawing pad was dark in dark mode, so the dark ink was invisible while drawing. The pad is now always white. Owner mark previews sit on white. The light baseline of the pad no longer ends up in the saved owner signature.
+- Fix (main cause): the pad lives in a bottom sheet whose vertical drag gesture stole the touch, so no stroke was recorded and Save stayed disabled. The pad now reads raw pointer events and the sheet's drag-to-dismiss is off. Widget test reproduces it (fails on the old code, passes now).

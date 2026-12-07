@@ -42,13 +42,13 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
 
   bool get _hasInk => _points.isNotEmpty;
 
-  void _onPanStart(DragStartDetails d) {
+  void _onDown(PointerDownEvent d) {
     setState(() {
       _points.add(_StrokePoint(d.localPosition, true));
     });
   }
 
-  void _onPanUpdate(DragUpdateDetails d) {
+  void _onMove(PointerMoveEvent d) {
     setState(() {
       _points.add(_StrokePoint(d.localPosition, false));
     });
@@ -166,16 +166,18 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
               child: Container(
                 key: _canvasKey,
                 height: 190,
-                color: scheme.surfaceContainerHighest,
-                child: GestureDetector(
-                  onPanStart: _onPanStart,
-                  onPanUpdate: _onPanUpdate,
+                color: Colors.white,
+                // Listener (أحداث لمس خام) بدل GestureDetector: لوحة الرسم داخل
+                // ورقة سفلية، وإيماءة السحب العمودي للورقة كانت تسرق اللمس.
+                child: Listener(
+                  key: const Key('signature_pad'),
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: _onDown,
+                  onPointerMove: _onMove,
                   child: CustomPaint(
                     painter: _SignaturePainter(
                       points: _points,
-                      baselineColor: scheme.onSurfaceVariant.withValues(
-                        alpha: 0.35,
-                      ),
+                      baselineColor: const Color(0xFFCBD5E1),
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -258,6 +260,7 @@ Future<Uint8List?> showCustomerSignatureSheet(
   return showModalBottomSheet<Uint8List>(
     context: context,
     isScrollControlled: true,
+    enableDrag: false,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),

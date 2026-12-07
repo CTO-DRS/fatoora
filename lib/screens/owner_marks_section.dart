@@ -160,6 +160,7 @@ class _OwnerMarksSectionState extends State<OwnerMarksSection> {
               height: 64,
               alignment: Alignment.center,
               decoration: BoxDecoration(
+                color: Colors.white,
                 border: Border.all(color: Colors.black12),
                 borderRadius: BorderRadius.circular(8),
               ),

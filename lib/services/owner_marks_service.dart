@@ -110,8 +110,8 @@ class OwnerMarksService {
       if (!hasAlpha) {
         for (final px in out) {
           final w = [px.r, px.g, px.b].reduce((a, b) => a < b ? a : b);
-          // أبيض (>=235) شفاف، حبر (<=170) معتم، وبينهما تدرج.
-          final a = w >= 235 ? 0 : (w <= 170 ? 255 : ((235 - w) / 65 * 255));
+          // أبيض/رمادي فاتح (>=215) شفاف، حبر (<=150) معتم، وبينهما تدرج.
+          final a = w >= 215 ? 0 : (w <= 150 ? 255 : ((215 - w) / 65 * 255));
           px.a = a.round();
         }
       }
