@@ -2607,3 +2607,6 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 - Low-stock notification (id 105) at app start: items low or out of stock, up to 3 names. Test added.
 - Payment QR PDF now carries the owner signature/stamp (additive) like other documents.
 - Signature pad hardening (user report: stroke stopped after a short segment on a real device): the pad claims the gesture arena immediately (EagerGestureRecognizer) so nothing takes over mid-stroke, and strokes are drawn as short segments instead of one long path. Test: 3 long strokes inside a sheet over a scrollable page.
+
+## Batch 77 (v0.10.19)
+- Dark-mode visibility: owner-mark layout previews and the store logo box sit on white so transparent dark-ink images are visible.

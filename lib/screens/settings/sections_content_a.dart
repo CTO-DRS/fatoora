@@ -236,7 +236,9 @@ extension _SettingsContentA on _SettingsScreenState {
                         height: 62,
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
+                          color: logoBytes == null
+                              ? scheme.surfaceContainerHighest
+                              : Colors.white,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: scheme.outlineVariant),
                         ),

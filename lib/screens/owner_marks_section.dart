@@ -265,7 +265,12 @@ class _OwnerMarksSectionState extends State<OwnerMarksSection> {
                   ),
                   child: Column(
                     children: [
-                      SizedBox(
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: SizedBox(
                         height: 62,
                         child: FittedBox(
                           child: OwnerMarksPreview(
@@ -274,6 +279,7 @@ class _OwnerMarksSectionState extends State<OwnerMarksSection> {
                             stamp: s.stamp,
                           ),
                         ),
+                      ),
                       ),
                       const SizedBox(height: 4),
                       Text(
