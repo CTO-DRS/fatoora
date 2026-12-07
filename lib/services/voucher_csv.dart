@@ -27,6 +27,9 @@ class VoucherCsv {
     return s;
   }
 
+  /// سطرا التوقيع الثابتان في آخر أي ملف CSV يصدره التطبيق للسندات.
+  static String signature() => _sig();
+
   static String _sig() =>
       '\r\n${cell(kInvoiceSignatureLine1)}\r\n${cell(kInvoiceSignatureLine2)}\r\n';
 

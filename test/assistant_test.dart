@@ -55,6 +55,37 @@ void main() {
     expect(find.text('ساعة'), findsOneWidget);
   });
 
+  test('التحية لا تبدأ مسار منتج ولا تغيّر المسودة', () async {
+    final e = _engine();
+    final r = await e.onText('مرحبا');
+    expect(e.draft.name, isEmpty);
+    expect(r.single, contains('أرسل لي صورة'));
+    expect(r.single, isNot(contains('كم سعر')));
+    for (final g in ['هلا', 'السلام عليكم', 'شكراً', 'كيف حالك؟', 'تمام']) {
+      await e.onText(g);
+      expect(e.draft.name, isEmpty, reason: g);
+    }
+  });
+
+  test('سؤال أو رقم مجرد لا يصير اسم منتج، والاسم الحقيقي يُقبل', () async {
+    final e = _engine();
+    await e.onText('كم سعر الشحن؟');
+    expect(e.draft.name, isEmpty);
+    await e.onText('150');
+    expect(e.draft.name, isEmpty);
+    await e.onText('قارورة شرب');
+    expect(e.draft.name, 'قارورة شرب');
+  });
+
+  test('التحية أثناء تعبئة بطاقة تعيد السؤال الحالي بلا تلف', () async {
+    final e = _engine();
+    await e.onPhoto(Uint8List(4));
+    final r = await e.onText('مرحبا');
+    expect(r.single, contains('كم سعر'));
+    expect(e.draft.price, isNull);
+    expect(e.draft.name, 'قوارير رياضية');
+  });
+
   test('الأرقام العربية والأسعار', () {
     expect(AssistantEngine.parsePrice('٣٥ ريال'), 35);
     expect(AssistantEngine.parsePrice('12٫5'), 12.5);

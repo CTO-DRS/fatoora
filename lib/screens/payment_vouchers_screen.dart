@@ -17,6 +17,7 @@ import '../services/settings_provider.dart';
 import '../services/voucher_csv.dart';
 import '../utils/arabic_amount_words.dart';
 import '../utils/formatters.dart';
+import 'vouchers_report_screen.dart';
 
 class PaymentVouchersScreen extends StatefulWidget {
   const PaymentVouchersScreen({super.key});
@@ -231,6 +232,14 @@ class _PaymentVouchersScreenState extends State<PaymentVouchersScreen> {
         appBar: AppBar(
           title: const Text('سندات الصرف'),
           actions: [
+            IconButton(
+              key: const Key('voucher_report'),
+              tooltip: 'تقرير السندات',
+              icon: const Icon(Icons.bar_chart_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const VouchersReportScreen()),
+              ),
+            ),
             IconButton(
               key: const Key('voucher_export'),
               tooltip: 'تصدير CSV',

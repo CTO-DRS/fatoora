@@ -118,6 +118,74 @@ class AssistantEngine {
     return '';
   }
 
+  /// تحيات ومجاملات لا تُعامل كاسم منتج أو إجابة (مثل «مرحبا» أو «شكراً»).
+  static bool isChitchat(String text) {
+    final t = text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[!؟?.،,~ـ]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (t.isEmpty) return false;
+    const exact = {
+      'مرحبا',
+      'مرحبًا',
+      'مرحبتين',
+      'هلا',
+      'هلا والله',
+      'اهلا',
+      'أهلا',
+      'اهلا وسهلا',
+      'أهلا وسهلا',
+      'هاي',
+      'هلو',
+      'hi',
+      'hello',
+      'hey',
+      'السلام عليكم',
+      'سلام عليكم',
+      'سلام',
+      'وعليكم السلام',
+      'صباح الخير',
+      'مساء الخير',
+      'صباح النور',
+      'مساء النور',
+      'شكرا',
+      'شكراً',
+      'مشكور',
+      'يعطيك العافية',
+      'الله يعطيك العافية',
+      'كيف حالك',
+      'كيفك',
+      'شلونك',
+      'وش اخبارك',
+      'وش أخبارك',
+      'تمام',
+      'اوكي',
+      'أوكي',
+      'ok',
+      'okay',
+      'طيب',
+      'حسنا',
+      'حسناً',
+      'ممتاز',
+      'تسلم',
+      'الله يسلمك',
+      'باي',
+      'مع السلامة',
+    };
+    return exact.contains(t);
+  }
+
+  /// نص لا يصلح اسم منتج: سؤال، أو رقم فقط، أو طويل جداً.
+  static bool _notAName(String text) {
+    final t = text.trim();
+    if (t.length > 60 || t.length < 2) return true;
+    if (t.endsWith('؟') || t.endsWith('?')) return true;
+    if (RegExp(r'^[\d\s٠-٩.,٫،%]+$').hasMatch(t)) return true;
+    return false;
+  }
+
   static bool _isNo(String text) {
     final t = text.trim();
     return RegExp(r'^(لا|لأ|لاء|ما فيه|بدون|مافي|لا يوجد|ما في)').hasMatch(t);
@@ -182,6 +250,16 @@ class AssistantEngine {
     final out = <String>[];
     final slot = draft.nextSlot;
 
+    // تحية أو مجاملة: نردّ بلطف ولا نبدأ مسار منتج ولا نغيّر المسودة.
+    if (isChitchat(text)) {
+      out.add(
+        slot == AssistantSlot.name && draft.name.isEmpty
+            ? 'هلا فيك! أرسل لي صورة المنتج (أو اكتب اسمه) وأجهّز لك بطاقته.'
+            : 'هلا فيك! نكمل: ${_question()}',
+      );
+      return _remember(out);
+    }
+
     // تصحيح الاسم في أي وقت: "الاسم ..." أو "غير الاسم إلى ...".
     final rename = RegExp(
       r'^(?:غيّر|غير)?\s*الاسم\s*(?:إلى|الى|:)?\s*(.+)$',
@@ -207,7 +285,7 @@ class AssistantEngine {
   bool _applyLocal(String text, AssistantSlot slot) {
     switch (slot) {
       case AssistantSlot.name:
-        if (text.length > 60) return false;
+        if (_notAName(text)) return false;
         draft.name = text;
         return true;
       case AssistantSlot.price:
