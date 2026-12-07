@@ -9,6 +9,7 @@ import '../inventory/stock_engine.dart';
 import '../models/invoice.dart';
 
 enum QueryKind {
+  partyBalance,
   debtsToMe,
   debtsIOwe,
   overdue,
@@ -36,6 +37,25 @@ class QueryAnswerer {
     bool has(List<String> w) => w.any(t.contains);
     final month = has(['الشهر', 'شهري']);
 
+    final pb = RegExp(
+      r'(?:كم|رصيد|حساب|كشف)\s+(?:لي\s+|علي\s+)?(?:عند|مع|عن)\s+(.+)$',
+    ).firstMatch(t);
+    if (pb != null) {
+      final who = pb.group(1)!.replaceAll(RegExp(r'[؟?!.،,]+$'), '').trim();
+      const generic = {
+        'الناس',
+        'الجميع',
+        'الكل',
+        'العملاء',
+        'الزبائن',
+        'الموردين',
+      };
+      if (who.isNotEmpty &&
+          !generic.contains(who) &&
+          who.split(' ').length <= 4) {
+        return QueryIntent(QueryKind.partyBalance, item: who);
+      }
+    }
     if (has(['متاخر', 'متأخر', 'تاخر']) &&
         has(['دين', 'ديون', 'مستحق', 'عملاء', 'عميل', 'فواتير'])) {
       return const QueryIntent(QueryKind.overdue);
@@ -91,6 +111,21 @@ class QueryAnswerer {
   }) {
     final at = now ?? DateTime.now();
     switch (q.kind) {
+      case QueryKind.partyBalance:
+        final key = normalizeArabic(q.item);
+        final hits = parties.where((p) {
+          final n = normalizeArabic(p.party);
+          return n == key || n.contains(key) || key.contains(n);
+        }).toList();
+        if (hits.isEmpty) return 'ما لقيت رصيداً مفتوحاً باسم «${q.item}».';
+        return hits
+            .take(3)
+            .map(
+              (p) => p.side == DebtSide.receivable
+                  ? '${p.party} عليه لك ${_m(p.balance, p.currency.isEmpty ? currency : p.currency)}${p.overdueAmount(at) > 0 ? ' (المتأخر ${_m(p.overdueAmount(at), p.currency.isEmpty ? currency : p.currency)})' : ''}.'
+                  : 'لـ ${p.party} عليك ${_m(p.balance, p.currency.isEmpty ? currency : p.currency)}.',
+            )
+            .join('\n');
       case QueryKind.debtsToMe:
       case QueryKind.debtsIOwe:
         final side = q.kind == QueryKind.debtsToMe

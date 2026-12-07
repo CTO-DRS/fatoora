@@ -19,6 +19,9 @@ void main() {
     );
     expect(QueryAnswerer.parse('كم ربحي هذا الشهر')?.kind, QueryKind.profit);
     expect(QueryAnswerer.parse('كم مبيعات اليوم')?.kind, QueryKind.sales);
+    expect(QueryAnswerer.parse('كم لي عند علي')?.kind, QueryKind.partyBalance);
+    expect(QueryAnswerer.parse('كم لي عند علي')?.item, 'علي');
+    expect(QueryAnswerer.parse('رصيد مع مؤسسة الأمل')?.item, 'موسسه الامل');
     expect(QueryAnswerer.parse('استلمت من علي 300'), isNull);
     expect(QueryAnswerer.parse('صباح الخير'), isNull);
   });
@@ -57,6 +60,8 @@ void main() {
     expect(a('كم لي'), contains('700'));
     expect(a('كم علي'), contains('90'));
     expect(a('المتأخرين من العملاء'), contains('علي'));
+    expect(a('كم لي عند علي'), contains('700'));
+    expect(a('كم لي عند سعد'), contains('ما لقيت'));
     expect(a('كم باقي من الارز'), contains('ما لقيت'));
     expect(a('كم ربحي'), contains('ما في فواتير'));
   });
