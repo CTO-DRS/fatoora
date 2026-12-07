@@ -40,6 +40,7 @@ Map<String, List<Map<String, Object?>>> _tables({
 };
 
 void main() {
+  ownerMarksBackup();
   group('BackupAttachmentsCollector — الجمع', () {
     test('مفاتيح مطلوبة من الصفوف: صورة الكتالوج وتوقيع الفاتورة', () {
       final keys = BackupAttachmentsCollector.requiredKeys(
@@ -220,4 +221,39 @@ void main() {
       expect(data2.attachments, isEmpty);
     });
   });
+}
+
+void ownerMarksBackup() {
+  test(
+    'توقيع وختم المالك يدخلان النسخة ويُستعادان، وغيرهما من المجلد يُرفض',
+    () async {
+      final files = <String, List<int>>{
+        'owner_marks/owner_signature.png': [1, 2, 3],
+        'owner_marks/owner_stamp.png': [4, 5],
+      };
+      final b = await BackupAttachmentsCollector.collect(
+        const {},
+        reader: (k) async => files[k],
+      );
+      expect(b.files.keys.toSet(), files.keys.toSet());
+      expect(b.skipped, isEmpty);
+      expect(
+        BackupAttachmentsCollector.isValidKey('owner_marks/evil.png'),
+        isFalse,
+      );
+      final written = <String, List<int>>{};
+      final n = await BackupAttachmentsRestorer.restore(
+        b.files,
+        writer: (k, bytes) async => written[k] = bytes,
+      );
+      expect(n, 2);
+      expect(written['owner_marks/owner_stamp.png'], [4, 5]);
+      final none = await BackupAttachmentsCollector.collect(
+        const {},
+        reader: (k) async => null,
+      );
+      expect(none.files, isEmpty);
+      expect(none.skipped, isEmpty);
+    },
+  );
 }

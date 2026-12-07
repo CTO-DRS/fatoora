@@ -24,6 +24,15 @@ const String kAttachmentProductImages = 'product_images';
 /// مجلد توقيعات العملاء داخل مفتاح المرفقات.
 const String kAttachmentCustomerSignatures = 'customer_signatures';
 
+/// مجلد توقيع/ختم المالك (يُنسخ دائماً إن وُجد، لا ترتبط بصفوف الجداول).
+const String kAttachmentOwnerMarks = 'owner_marks';
+
+/// ملفا توقيع وختم المالك (ثابتا الاسم).
+const List<String> kOwnerMarkFiles = [
+  'owner_marks/owner_signature.png',
+  'owner_marks/owner_stamp.png',
+];
+
 /// أقصى إجمالي للمرفقات في نسخة واحدة (8 ميجابايت).
 const int kAttachmentsMaxTotalBytes = 8 * 1024 * 1024;
 
@@ -118,6 +127,17 @@ class BackupAttachmentsCollector {
       files[key] = base64Encode(bytes);
       total += bytes.length;
     }
+    // توقيع/ختم المالك: يُضافان إن وُجدا (بلا تسجيل «غير موجود» حين لا يوجدان).
+    for (final key in kOwnerMarkFiles) {
+      final bytes = await read(key);
+      if (bytes == null || bytes.isEmpty) continue;
+      if (bytes.length > maxPerFile || total + bytes.length > maxTotalBytes) {
+        skipped[key] = 'يتجاوز الحد المسموح';
+        continue;
+      }
+      files[key] = base64Encode(bytes);
+      total += bytes.length;
+    }
     return AttachmentBundle(files: files, skipped: skipped, totalBytes: total);
   }
 
@@ -129,7 +149,8 @@ class BackupAttachmentsCollector {
     final name = parts[1];
     final folderOk =
         folder == kAttachmentProductImages ||
-        folder == kAttachmentCustomerSignatures;
+        folder == kAttachmentCustomerSignatures ||
+        (folder == kAttachmentOwnerMarks && kOwnerMarkFiles.contains(key));
     return folderOk &&
         _safeBaseName.hasMatch(name) &&
         !name.startsWith('.') &&
