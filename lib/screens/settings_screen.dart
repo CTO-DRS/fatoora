@@ -404,6 +404,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         '${p2(at.hour)}:${p2(at.minute)}';
   }
 
+  /// تنبيه بمرفقات لم تدخل النسخة (كبيرة الحجم أو مفقودة)، وإلا نص فارغ.
+  String _skippedNote() {
+    final n = BackupService.lastSkippedAttachments.length;
+    return n == 0
+        ? ''
+        : ' (تنبيه: $n مرفق لم يدخل النسخة لكبر الحجم أو فقدان الملف)';
+  }
+
   /// تصدير نسخة JSON تشمل جميع جداول الأعمال المحفوظة في SQLite.
   Future<void> _exportJson() async {
     setState(() => _busy = true);
@@ -411,7 +419,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final path = await BackupService.exportJson(
         defaultCurrency: context.read<SettingsProvider>().defaultCurrency,
       );
-      _toast('تم حفظ النسخة الاحتياطية بنجاح');
+      _toast('تم حفظ النسخة الاحتياطية بنجاح${_skippedNote()}');
       await _shareFile(path, 'نسخة احتياطية - فاتورة');
     } catch (_) {
       _toast('تعذر إنشاء النسخة الاحتياطية');
@@ -507,7 +515,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         password: password,
         defaultCurrency: context.read<SettingsProvider>().defaultCurrency,
       );
-      _toast('تم إنشاء نسخة مشفرة بنجاح');
+      _toast('تم إنشاء نسخة مشفرة بنجاح${_skippedNote()}');
       await _shareFile(path, 'نسخة احتياطية مشفرة - فاتورة');
     } on ArgumentError {
       _toast('كلمة المرور قصيرة جداً');

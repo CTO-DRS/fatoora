@@ -741,6 +741,10 @@ class BackupService {
     return _number(map, key, label);
   }
 
+  /// مرفقات تُركت في آخر تصدير (مفتاح ← سبب): تجاوز الحد أو ملف مفقود.
+  /// تُعرض للمستخدم حتى لا يظن أن النسخة تحمل كل الصور.
+  static Map<String, String> lastSkippedAttachments = const {};
+
   /// تصدير نسخة JSON كاملة من جداول قاعدة البيانات وإعداد العملة.
   static Future<String> exportJson({
     String defaultCurrency = '',
@@ -753,8 +757,10 @@ class BackupService {
     try {
       final bundle = await BackupAttachmentsCollector.collect(tables);
       attachments = bundle.files;
+      lastSkippedAttachments = Map.of(bundle.skipped);
     } catch (_) {
       attachments = const {};
+      lastSkippedAttachments = const {};
     }
     final enc = const JsonEncoder.withIndent('  ').convert(
       buildFullBackupJson(
@@ -883,8 +889,10 @@ class BackupService {
     try {
       final bundle = await BackupAttachmentsCollector.collect(tables);
       attachments = bundle.files;
+      lastSkippedAttachments = Map.of(bundle.skipped);
     } catch (_) {
       attachments = const {};
+      lastSkippedAttachments = const {};
     }
     final enc = const JsonEncoder.withIndent('  ').convert(
       buildFullBackupJson(

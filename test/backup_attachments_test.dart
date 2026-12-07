@@ -41,6 +41,7 @@ Map<String, List<Map<String, Object?>>> _tables({
 
 void main() {
   ownerMarksBackup();
+  skippedReported();
   scanPagesBackup();
   group('BackupAttachmentsCollector — الجمع', () {
     test('مفاتيح مطلوبة من الصفوف: صورة الكتالوج وتوقيع الفاتورة', () {
@@ -276,5 +277,22 @@ void scanPagesBackup() {
       reader: (k) async => k.startsWith('product_images/') ? [1, 2] : null,
     );
     expect(b.files.length, 2);
+  });
+}
+
+void skippedReported() {
+  test('الملفات الكبيرة تظهر في skipped ليُنبَّه المستخدم', () async {
+    final tables = <String, List<Map<String, Object?>>>{
+      'catalog_items': [
+        {'image_path': 'big.jpg'},
+      ],
+    };
+    final big = List<int>.filled(kAttachmentsMaxPerFileBytes + 1, 1);
+    final b = await BackupAttachmentsCollector.collect(
+      tables,
+      reader: (k) async => k.startsWith('product_images/') ? big : null,
+    );
+    expect(b.files, isEmpty);
+    expect(b.skipped.keys, ['product_images/big.jpg']);
   });
 }
