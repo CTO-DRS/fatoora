@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'einvoice_readiness_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
@@ -749,6 +750,30 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             const SizedBox(height: 20),
 
+            SoftCard(
+              key: const Key('open_einvoice_readiness'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const EInvoiceReadinessScreen(),
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.verified_user_rounded),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'جاهزية الفوترة الإلكترونية (فحص المنشأة والمستندات)',
+                      ),
+                    ),
+                    Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             SoftCard(
               key: const Key('open_debts'),
               onTap: () => Navigator.of(
