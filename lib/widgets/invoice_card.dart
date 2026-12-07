@@ -274,6 +274,16 @@ class InvoiceCard extends StatelessWidget {
         ],
       ),
     ),
+    const PopupMenuItem(
+      value: 'attachments',
+      child: Row(
+        children: [
+          Icon(Icons.attach_file_rounded, size: 18),
+          SizedBox(width: 8),
+          Text('المرفقات (مسح مستند)'),
+        ],
+      ),
+    ),
     if (canCreateDocuments)
       const PopupMenuItem(
         value: 'duplicate',

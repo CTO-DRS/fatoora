@@ -15,6 +15,9 @@ import 'package:share_plus/share_plus.dart';
 
 import '../ai/ai_studio_service.dart';
 import '../database/db_helper.dart';
+import '../models/catalog_item.dart';
+import '../scanning/barcode_service.dart';
+import '../services/invoices_provider.dart';
 import '../models/payment_voucher.dart';
 import '../models/scan_record.dart';
 import '../scanning/doc_image.dart';
@@ -235,6 +238,84 @@ class _DocumentHubScreenState extends State<DocumentHubScreen> {
           ? 'تم قراءة رمز الفاتورة الضريبية ✓ (الرقم الضريبي والمبالغ متسقة).'
           : 'تم قراءة الرمز، لكن راجع الرقم الضريبي والمبالغ (غير متسقة).';
     });
+  }
+
+  /// مسح باركود صنف: يعرض الصنف المطابق، أو ينشئ صنفاً جديداً بالباركود بعد السؤال.
+  Future<void> _scanItem() async {
+    final code = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScanPage()));
+    if (code == null || !mounted) return;
+    final inv = context.read<InvoicesProvider>();
+    final cur = context.read<SettingsProvider>().defaultCurrency;
+    final r = BarcodeService.lookup(code, inv.catalogRecords);
+    if (r.found) {
+      setState(() {
+        _note =
+            'الصنف: ${r.suggestedName}'
+            '${r.suggestedPrice != null ? ' · ${r.suggestedPrice} $cur' : ''}'
+            '${r.suggestedUnit.isNotEmpty ? ' · ${r.suggestedUnit}' : ''}';
+      });
+      return;
+    }
+    final name = TextEditingController();
+    final price = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('باركود جديد'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('الرمز: ${BarcodeService.clean(code)}'),
+              TextField(
+                key: const Key('barcode_name'),
+                controller: name,
+                decoration: const InputDecoration(labelText: 'اسم الصنف'),
+              ),
+              TextField(
+                key: const Key('barcode_price'),
+                controller: price,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'السعر (اختياري)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('أضف للأصناف'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final n = name.text.trim();
+    final pr = double.tryParse(price.text.trim());
+    name.dispose();
+    price.dispose();
+    if (ok != true || n.isEmpty) return;
+    final saved = await inv.saveCatalogItem(
+      CatalogItemRecord(
+        key: 't:${n.toLowerCase()}',
+        name: n,
+        barcode: BarcodeService.clean(code),
+        defaultPrice: pr,
+      ),
+    );
+    if (mounted) {
+      setState(
+        () => _note = saved ? 'أُضيف «$n» للأصناف بباركوده ✓' : 'تعذر الحفظ.',
+      );
+    }
   }
 
   double? _num(TextEditingController c) =>
@@ -505,7 +586,18 @@ class _DocumentHubScreenState extends State<DocumentHubScreen> {
                   selected: {_mode},
                   onSelectionChanged: (s) => _reprocessMode(s.first),
                 ),
-                const Spacer(),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('doc_item_barcode'),
+                  onPressed: _busy ? null : _scanItem,
+                  icon: const Icon(Icons.barcode_reader),
+                  label: const Text('باركود صنف'),
+                ),
+                const SizedBox(width: 6),
                 OutlinedButton.icon(
                   key: const Key('doc_qr'),
                   onPressed: _busy ? null : _scanQr,

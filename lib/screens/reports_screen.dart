@@ -38,6 +38,7 @@ import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
 import 'deferred_customers_screen.dart';
+import 'general_ledger_screen.dart';
 import 'loyalty_screen.dart';
 import 'open_editor.dart';
 import 'purchase_edit_screen.dart';
@@ -747,6 +748,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             const SizedBox(height: 20),
 
+            SoftCard(
+              key: const Key('open_general_ledger'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GeneralLedgerScreen()),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_rounded),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text('دفتر الأستاذ (حركات حساب برصيد جارٍ)'),
+                    ),
+                    Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             // ---------- ميزان المراجعة (جديد 2.1.1) ----------
             SectionHeader(title: 'ميزان المراجعة', icon: Icons.balance_rounded),
             const SizedBox(height: 10),

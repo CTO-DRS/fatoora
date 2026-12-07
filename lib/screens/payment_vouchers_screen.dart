@@ -1,6 +1,8 @@
 /// سندات الصرف: قائمة بالسندات الصادرة وإنشاء سند جديد ثم مشاركته أو طباعته PDF.
 library;
 
+import 'scan_attachments_sheet.dart';
+import '../services/pdf_image_share.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -116,6 +118,25 @@ class _PaymentVouchersScreenState extends State<PaymentVouchersScreen> {
     }
   }
 
+  Future<void> _shareImage(PaymentVoucher v) async {
+    try {
+      final org = context.read<SettingsProvider>().org;
+      final bytes = await PaymentVoucherPdfService.build(v, org: org);
+      await PdfImageShare.share(
+        bytes,
+        baseName: PaymentVoucherPdfService.fileName(
+          v,
+        ).replaceAll(RegExp(r'\.pdf$'), ''),
+        subject: 'سند صرف ${v.number}',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذر توليد صورة السند')));
+    }
+  }
+
   Future<void> _print(PaymentVoucher v) async {
     try {
       final org = context.read<SettingsProvider>().org;
@@ -184,10 +205,22 @@ class _PaymentVouchersScreenState extends State<PaymentVouchersScreen> {
                 onTap: () => Navigator.pop(context, 'share'),
               ),
               ListTile(
+                key: const Key('voucher_act_image'),
+                leading: const Icon(Icons.image_rounded),
+                title: const Text('مشاركة كصورة'),
+                onTap: () => Navigator.pop(context, 'image'),
+              ),
+              ListTile(
                 key: const Key('voucher_act_print'),
                 leading: const Icon(Icons.print_rounded),
                 title: const Text('طباعة'),
                 onTap: () => Navigator.pop(context, 'print'),
+              ),
+              ListTile(
+                key: const Key('voucher_act_attach'),
+                leading: const Icon(Icons.attach_file_rounded),
+                title: const Text('المرفقات (مسح مستند)'),
+                onTap: () => Navigator.pop(context, 'attach'),
               ),
               ListTile(
                 key: const Key('voucher_act_edit'),
@@ -210,8 +243,19 @@ class _PaymentVouchersScreenState extends State<PaymentVouchersScreen> {
     switch (a) {
       case 'share':
         await _share(v);
+      case 'image':
+        await _shareImage(v);
       case 'print':
         await _print(v);
+      case 'attach':
+        if (v.id != null) {
+          await showScanAttachments(
+            context,
+            linkedType: 'payment_voucher',
+            linkedId: v.id!,
+            label: 'سند صرف ${v.number}',
+          );
+        }
       case 'edit':
         final saved = await showModalBottomSheet<PaymentVoucher>(
           context: context,

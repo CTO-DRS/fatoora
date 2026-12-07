@@ -1,3 +1,4 @@
+import 'scan_attachments_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
@@ -63,6 +64,16 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       return;
     }
     switch (action) {
+      case 'attachments':
+        if (doc.id != null) {
+          await showScanAttachments(
+            context,
+            linkedType: 'invoice',
+            linkedId: doc.id!,
+            label: '${doc.docType.label} ${doc.docNumber}',
+          );
+        }
+        break;
       case 'pdf':
         final full = await provider.getFull(doc.id!);
         if (full == null) {

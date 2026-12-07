@@ -46,7 +46,8 @@ class BarcodeService {
       return const BarcodeLookupResult(found: false);
     }
     for (final item in catalog) {
-      if (clean(item.barcode) == code) {
+      // الصنف قد يحمل عدة باركودات مفصولة بفاصلة.
+      if (item.barcode.split(',').any((b) => clean(b) == code)) {
         return BarcodeLookupResult(
           found: true,
           item: item,
