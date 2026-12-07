@@ -12,6 +12,10 @@ import 'package:share_plus/share_plus.dart';
 import '../ai/ai_studio_service.dart';
 import '../assistant/action_parser.dart';
 import '../assistant/assistant_engine.dart';
+import '../assistant/query_answerer.dart';
+import '../debts/debt_engine.dart';
+import '../inventory/stock_engine.dart';
+import 'debts_screen.dart' show loadDebts;
 import '../database/db_helper.dart';
 import '../models/payment_voucher.dart';
 import '../models/receipt_voucher.dart';
@@ -68,6 +72,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       chat: ai.chatTurn,
       currency: context.read<SettingsProvider>().defaultCurrency,
       executeAction: _runAction,
+      queryAnswer: _answerQuery,
     );
     _bubbles.add(
       _Bubble(
@@ -80,6 +85,32 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   /// ينفّذ مقترح سند بعد تأكيد التاجر، ويتحقق من الحفظ قبل أن يقول «تم».
+  Future<String?> _answerQuery(String text) async {
+    final q = QueryAnswerer.parse(text);
+    if (q == null) return null;
+    final cur = context.read<SettingsProvider>().defaultCurrency;
+    final docs = context.read<InvoicesProvider>().allInvoices;
+    final db = DbHelper.instance;
+    var parties = <PartyDebt>[];
+    var stock = <StockStatus>[];
+    if (q.kind == QueryKind.stockItem || q.kind == QueryKind.lowStock) {
+      stock = StockEngine.compute(
+        movements: await db.getStockMovements(),
+        docs: docs,
+      );
+    } else if (q.kind != QueryKind.profit && q.kind != QueryKind.sales) {
+      final d = await loadDebts(context);
+      parties = d.parties;
+    }
+    return QueryAnswerer.answer(
+      q,
+      parties: parties,
+      stock: stock,
+      docs: docs,
+      currency: cur,
+    );
+  }
+
   Future<String> _runAction(ActionProposal p) async {
     final db = DbHelper.instance;
     final cur = context.read<SettingsProvider>().defaultCurrency;

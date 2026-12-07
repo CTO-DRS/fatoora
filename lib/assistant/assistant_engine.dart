@@ -64,11 +64,15 @@ class AssistantEngine {
     required this.describe,
     required this.chat,
     this.executeAction,
+    this.queryAnswer,
     this.currency = 'ر.س',
   });
 
   /// منفّذ الإجراءات بعد التأكيد (يُحقن من الشاشة؛ null = الإجراءات معطلة).
   final Future<String> Function(ActionProposal)? executeAction;
+
+  /// أسئلة قراءة فقط (ديون، مخزون، أرباح): تُجاب فوراً بلا تأكيد ولا كتابة.
+  final Future<String?> Function(String)? queryAnswer;
   final String currency;
 
   /// إجراء ينتظر تأكيداً صريحاً (نعم/لا) قبل أي كتابة.
@@ -274,6 +278,14 @@ class AssistantEngine {
     if (_history.length > 8) _history.removeRange(0, _history.length - 8);
     final out = <String>[];
     final slot = draft.nextSlot;
+
+    if (pending == null && queryAnswer != null) {
+      final ans = await queryAnswer!(text);
+      if (ans != null) {
+        out.add(ans);
+        return _remember(out);
+      }
+    }
 
     // المرحلة ب: أوامر السندات بتأكيد صريح قبل الكتابة.
     final act = await _handleAction(text, out);
