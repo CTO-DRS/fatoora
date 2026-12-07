@@ -504,6 +504,7 @@ class BackupService {
   static const Map<int, List<String>> _tablesIntroducedAt = {
     18: ['loyalty_accounts', 'loyalty_transactions', 'coupons', 'installments'],
     23: ['receipt_vouchers'],
+    24: ['payment_vouchers'],
   };
 
   /// الجداول المسموح بغيابها في نسخة بإصدار `dbVersion` (أُضيفت بعده).

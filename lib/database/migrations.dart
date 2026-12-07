@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 23;
+const int kDbVersion = 24;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1429,6 +1429,47 @@ Future<void> migrateToV23(DatabaseExecutor db, {required String nowIso}) async {
     'entity_id': 0,
     'action': 'migrate_v23',
     'summary': 'ترحيل الإصدار 23 — جدول سندات القبض',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}
+
+/// الإصدار 24: جدول سندات الصرف، وإعادة وسم قيود سندات القبض بنوع مصدر مستقل
+/// (كانت تحمل نوع «payment» فيتقاطع معرّفها مع معرّفات الفواتير).
+Future<void> migrateToV24(DatabaseExecutor db, {required String nowIso}) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS payment_vouchers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      number TEXT NOT NULL UNIQUE,
+      date_iso TEXT NOT NULL,
+      payee_name TEXT NOT NULL,
+      amount REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT '',
+      method TEXT NOT NULL DEFAULT 'cash',
+      purpose TEXT NOT NULL DEFAULT '',
+      account TEXT NOT NULL DEFAULT 'expenses',
+      created_at TEXT NOT NULL
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_payment_vouchers_date '
+    'ON payment_vouchers (date_iso DESC, id DESC)',
+  );
+  // قيود سندات القبض المستقلة فقط (وصفها يبدأ بـ «سند قبض RV-»)؛ قيود دفعات
+  // الفواتير لا تُمس.
+  await db.execute(
+    "UPDATE journal SET source_type = 'receipt_voucher' "
+    "WHERE source_type = 'payment' AND entry_group IS NOT NULL "
+    "AND entry_group != '' AND entry_group IN ("
+    "SELECT entry_group FROM journal WHERE source_type = 'payment' "
+    "AND description LIKE 'سند قبض RV-%')",
+  );
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v24',
+    'summary': 'إضافة جدول payment_vouchers وفصل نوع قيود سند القبض',
     'before_json': '',
     'after_json': '',
     'created_at': nowIso,

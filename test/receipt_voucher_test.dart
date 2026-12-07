@@ -84,11 +84,17 @@ void main() {
     expect(list.map((e) => e.number), containsAll(['RV-0001', 'RV-0002']));
     expect(list.first.payerName, 'مؤسسة النور');
 
-    final ja = await h.getJournal(sourceType: 'payment', sourceId: a.id);
+    final ja = await h.getJournal(
+      sourceType: 'receipt_voucher',
+      sourceId: a.id,
+    );
     expect(ja.fold<double>(0, (s, e) => s + e.debit), 150);
     expect(ja.fold<double>(0, (s, e) => s + e.credit), 150);
     expect(ja.any((e) => e.account == 'cash' && e.debit == 150), isTrue);
-    final jb = await h.getJournal(sourceType: 'payment', sourceId: b.id);
+    final jb = await h.getJournal(
+      sourceType: 'receipt_voucher',
+      sourceId: b.id,
+    );
     expect(jb.any((e) => e.account == 'bank' && e.debit == 300), isTrue);
     expect(jb.any((e) => e.account == 'receivable' && e.credit == 300), isTrue);
   });
@@ -205,7 +211,7 @@ void main() {
       );
       expect((await h.getInvoice(id))!.paidAmount, 0);
       expect(
-        await h.getJournal(sourceType: 'payment', sourceId: v.id),
+        await h.getJournal(sourceType: 'receipt_voucher', sourceId: v.id),
         isNotEmpty,
       );
     });

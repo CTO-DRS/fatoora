@@ -13,6 +13,7 @@ import 'documents_screen.dart';
 import 'command_center_screen.dart';
 import 'expenses_screen.dart';
 import 'assistant_screen.dart';
+import 'payment_vouchers_screen.dart';
 import 'receipt_vouchers_screen.dart';
 import 'import_center_screen.dart';
 import 'pos_screen.dart';
@@ -89,6 +90,13 @@ class _MainShellState extends State<MainShell> {
           color: const Color(0xFF059669),
           onTap: () => _push(const ReceiptVouchersScreen()),
         ),
+      _QuickAction(
+        label: 'سند صرف',
+        subtitle: 'دفع مبلغ لمورد أو مصروف وإصدار سند PDF',
+        icon: Icons.payments_rounded,
+        color: const Color(0xFFEA580C),
+        onTap: () => _push(const PaymentVouchersScreen()),
+      ),
       _QuickAction(
         label: 'مركز الذكاء والتنبيهات',
         subtitle: 'تنبيهات وتحليلات نشاطك',

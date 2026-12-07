@@ -319,6 +319,76 @@ class PostingPlans {
     );
   }
 
+  /// قيد سند القبض: مدين الصندوق أو البنك — دائن ذمم العملاء (نوع مصدر مستقل).
+  static EntryBuildResult planReceiptVoucher({
+    required String dateIso,
+    required String currency,
+    required int? sourceId,
+    required double amount,
+    required bool isBank,
+    String description = '',
+  }) {
+    if (!(amount > kBalancedEpsilon)) {
+      return EntryBuildResult(errors: ['مبلغ السند يجب أن يكون أكبر من صفر']);
+    }
+    return buildBalancedEntry(
+      dateIso: dateIso,
+      currency: currency,
+      sourceType: JournalSource.receiptVoucher,
+      sourceId: sourceId,
+      description: description,
+      lines: [
+        JournalLine(
+          account: isBank ? 'bank' : 'cash',
+          debit: amount,
+          description: description.isEmpty ? 'سند قبض' : description,
+        ),
+        JournalLine(
+          account: 'receivable',
+          credit: amount,
+          description: 'خفض ذمم العميل',
+        ),
+      ],
+    );
+  }
+
+  /// قيد سند الصرف: مدين المصروفات أو ذمم الموردين — دائن الصندوق أو البنك.
+  static EntryBuildResult planPaymentVoucher({
+    required String dateIso,
+    required String currency,
+    required int? sourceId,
+    required double amount,
+    required bool isBank,
+    String debitAccount = 'expenses',
+    String description = '',
+  }) {
+    if (!(amount > kBalancedEpsilon)) {
+      return EntryBuildResult(errors: ['مبلغ السند يجب أن يكون أكبر من صفر']);
+    }
+    if (debitAccount != 'expenses' && debitAccount != 'payable') {
+      return EntryBuildResult(errors: ['حساب الصرف غير صالح']);
+    }
+    return buildBalancedEntry(
+      dateIso: dateIso,
+      currency: currency,
+      sourceType: JournalSource.paymentVoucher,
+      sourceId: sourceId,
+      description: description,
+      lines: [
+        JournalLine(
+          account: debitAccount,
+          debit: amount,
+          description: description.isEmpty ? 'سند صرف' : description,
+        ),
+        JournalLine(
+          account: isBank ? 'bank' : 'cash',
+          credit: amount,
+          description: 'صرف بموجب سند',
+        ),
+      ],
+    );
+  }
+
   /// قيد الشراء: مدين المخزون بالصافي وضريبة المدخلات — دائن الصندوق
   /// أو البنك بالمدفوع وذمم الموردين بالمتبقي. متوازن دائماً: الصافي +
   /// الضريبة = المدفوع + المتبقي.

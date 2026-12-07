@@ -49,6 +49,11 @@ class JournalSource {
   static const String sale = 'sale';
   static const String creditNote = 'credit_note';
   static const String manual = 'manual';
+
+  /// سندا القبض والصرف لهما نوع مستقل: معرّفاهما يتقاطعان مع معرّفات الفواتير
+  /// والمصروفات، فلا يجوز أن يحذف حفظ مستند قيود سند.
+  static const String receiptVoucher = 'receipt_voucher';
+  static const String paymentVoucher = 'payment_voucher';
 }
 
 /// توحيد مفتاح العملة عند الفحص والتجميع.

@@ -24,6 +24,7 @@ import '../accounting/double_entry.dart';
 import '../models/journal.dart';
 import 'migrations.dart';
 import '../models/payment.dart';
+import '../models/payment_voucher.dart';
 import '../models/receipt_voucher.dart';
 import '../security/audit_log.dart';
 import '../sync/invoice_sync_models.dart';
@@ -212,10 +213,12 @@ class DbHelper {
     'coupons',
     'installments',
     'receipt_vouchers',
+    'payment_vouchers',
   ];
 
   static const List<String> _backupDeleteOrder = [
     'receipt_vouchers',
+    'payment_vouchers',
     'invoice_items',
     'payments',
     'purchase_items',
@@ -260,6 +263,7 @@ class DbHelper {
     'loyalty_transactions',
     'installments',
     'receipt_vouchers',
+    'payment_vouchers',
   ];
 
   Database? _database;
@@ -374,6 +378,7 @@ class DbHelper {
         await migrateToV21(db, nowIso: nowIso());
         await migrateToV22(db, nowIso: nowIso());
         await migrateToV23(db, nowIso: nowIso());
+        await migrateToV24(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -476,6 +481,10 @@ class DbHelper {
         // ترقية 22 إلى 23: جدول سندات القبض (جدول جديد فقط).
         if (oldVersion < 23) {
           await migrateToV23(db, nowIso: nowIso());
+        }
+        // ترقية 23 إلى 24: سندات الصرف + فصل نوع قيود سند القبض.
+        if (oldVersion < 24) {
+          await migrateToV24(db, nowIso: nowIso());
         }
       },
     );
@@ -1450,7 +1459,7 @@ class DbHelper {
       final map = v.toMap()..['created_at'] = now;
       id = await txn.insert('receipt_vouchers', map);
       if (target != null) return; // القيد يأتي من دفعة الفاتورة.
-      final plan = PostingPlans.planPayment(
+      final plan = PostingPlans.planReceiptVoucher(
         dateIso: v.dateIso,
         currency: v.currency,
         sourceId: id,
@@ -1483,6 +1492,63 @@ class DbHelper {
       }
     }
     return ReceiptVoucher.fromMap({...v.toMap(), 'id': id, 'created_at': now});
+  }
+
+  // ===== سندات الصرف =====
+
+  Future<String> nextPaymentVoucherNumber() async {
+    final db = await database;
+    final rows = await db.query('payment_vouchers', columns: ['number']);
+    var maxN = 0;
+    for (final r in rows) {
+      final m = RegExp(r'^PV-(\d+)$').firstMatch('${r['number']}');
+      final n = m == null ? 0 : int.parse(m.group(1)!);
+      if (n > maxN) maxN = n;
+    }
+    return 'PV-${(maxN + 1).toString().padLeft(4, '0')}';
+  }
+
+  Future<List<PaymentVoucher>> getPaymentVouchers({int limit = 500}) async {
+    final db = await database;
+    final rows = await db.query(
+      'payment_vouchers',
+      orderBy: 'date_iso DESC, id DESC',
+      limit: limit,
+    );
+    return rows.map(PaymentVoucher.fromMap).toList();
+  }
+
+  /// يحفظ سند صرف ويقيّده (مدين مصروفات/ذمم موردين، دائن صندوق/بنك) في معاملة.
+  Future<PaymentVoucher> savePaymentVoucher(PaymentVoucher v) =>
+      guardWrite(() => _savePaymentVoucherRaw(v));
+
+  Future<PaymentVoucher> _savePaymentVoucherRaw(PaymentVoucher v) async {
+    final errors = v.validate();
+    if (errors.isNotEmpty) throw ArgumentError(errors.join('؛ '));
+    final db = await database;
+    final now = nowIso();
+    late int id;
+    await db.transaction((txn) async {
+      final map = v.toMap()..['created_at'] = now;
+      id = await txn.insert('payment_vouchers', map);
+      final plan = PostingPlans.planPaymentVoucher(
+        dateIso: v.dateIso,
+        currency: v.currency,
+        sourceId: id,
+        amount: v.amount,
+        isBank: v.method == PaymentMethod.bankTransfer,
+        debitAccount: v.account,
+        description: 'سند صرف ${v.number} إلى ${v.payeeName.trim()}',
+      );
+      final entry = plan.entry;
+      if (entry == null) {
+        throw StateError('قيد سند الصرف غير متوازن: ${plan.errors.join('؛ ')}');
+      }
+      for (final line in entry.flatten()) {
+        await txn.insert('journal', line.toMap(nowIso: now));
+      }
+    });
+    return PaymentVoucher.fromMap({...v.toMap(), 'id': id, 'created_at': now});
   }
 
   /// يولّد الرقم التسلسلي التالي لنوع المستند (مثال: 5 إذا كان آخر رقم FTR-0004).
