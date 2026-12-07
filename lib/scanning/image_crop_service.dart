@@ -52,6 +52,14 @@ class CropResult {
   final int height;
 }
 
+/// يدمج الشفافية فوق خلفية بيضاء معتمة حتى لا تظهر الصور الشفافة سوداء.
+img.Image flattenOnWhite(img.Image src) {
+  final base = img.Image(width: src.width, height: src.height, numChannels: 3);
+  img.fill(base, color: img.ColorRgb8(255, 255, 255));
+  img.compositeImage(base, src);
+  return base;
+}
+
 /// قص بايتات صورة وفق مستطيل كسري. يعيد PNG مقصوصاً أو null عند فشل
 /// فك التشفير. دالة نقية (لا تلمس القرص) قابلة للاختبار.
 CropResult? cropBytes(Uint8List src, CropRect rect) {
@@ -63,7 +71,8 @@ CropResult? cropBytes(Uint8List src, CropRect rect) {
   final pw = (rect.width * decoded.width).round();
   final ph = (rect.height * decoded.height).round();
   if (pw < 1 || ph < 1) return null;
-  final cropped = img.copyCrop(decoded, x: px, y: py, width: pw, height: ph);
+  var cropped = img.copyCrop(decoded, x: px, y: py, width: pw, height: ph);
+  cropped = flattenOnWhite(cropped);
   final out = img.encodePng(cropped);
   return CropResult(
     bytes: Uint8List.fromList(out),

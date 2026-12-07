@@ -2595,3 +2595,6 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 ## الدفعة 73 — المساعد: رصيد طرف بعينه (v0.10.15)
 
 - «كم لي عند علي» / «رصيد مع مؤسسة الأمل»: يجيب برصيد الطرف (لك أو عليك) والمتأخر منه. قراءة فقط؛ كلمات عامة مثل «الناس» تبقى على إجمالي الديون.
+
+## Batch 74 (v0.10.16)
+- Fix: crop screen showed transparent images (generated PNGs) fully black. The preview now sits on a white backdrop and the cropped output is flattened onto white. Test added.

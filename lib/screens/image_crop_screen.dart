@@ -101,9 +101,12 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                Image.file(
-                                  File(widget.imagePath),
-                                  fit: BoxFit.fill,
+                                ColoredBox(
+                                  color: Colors.white,
+                                  child: Image.file(
+                                    File(widget.imagePath),
+                                    fit: BoxFit.fill,
+                                  ),
                                 ),
                                 CustomPaint(
                                   painter: _CropOverlayPainter(
