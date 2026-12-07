@@ -31,6 +31,12 @@ class AssistantDraft {
   bool offerAsked = false;
   Uint8List? photo;
 
+  /// نسخة محسّنة من الصورة (محلياً) وخيار استخدامها في البطاقة والصنف.
+  Uint8List? enhanced;
+  bool useEnhanced = true;
+
+  Uint8List? get cardPhoto => (useEnhanced ? enhanced : null) ?? photo;
+
   AssistantSlot get nextSlot {
     if (name.trim().isEmpty) return AssistantSlot.name;
     if (price == null) return AssistantSlot.price;
@@ -186,6 +192,14 @@ class AssistantEngine {
     return false;
   }
 
+  /// أمر إضافة المنتج للأصناف («أضف للأصناف»، «احفظ في الأصناف»...).
+  static bool isAddToCatalog(String text) {
+    final t = text.trim().replaceAll(RegExp(r'[!؟?.،]+'), ' ');
+    return RegExp(
+      r'(اضف|أضف|ضيف|أضيف|اضيف|احفظ|سجل|سجّل)\s*(?:\S+\s*)?(?:في|الى|إلى|ل|لل)?\s*(?:ال)?(?:اصناف|أصناف|الأصناف|الاصناف|الكتالوج|المخزون)',
+    ).hasMatch(t);
+  }
+
   static bool _isNo(String text) {
     final t = text.trim();
     return RegExp(r'^(لا|لأ|لاء|ما فيه|بدون|مافي|لا يوجد|ما في)').hasMatch(t);
@@ -258,6 +272,15 @@ class AssistantEngine {
             : 'هلا فيك! نكمل: ${_question()}',
       );
       return _remember(out);
+    }
+
+    // أمر الإضافة للأصناف تتولاه الشاشة (تنفيذ فعلي)؛ نكتفي بتنبيه إن لم تجهز البطاقة.
+    if (isAddToCatalog(text)) {
+      if (!ready) {
+        out.add('أكمل لي بيانات المنتج أولاً. ${_question()}');
+        return _remember(out);
+      }
+      return out;
     }
 
     // تصحيح الاسم في أي وقت: "الاسم ..." أو "غير الاسم إلى ...".

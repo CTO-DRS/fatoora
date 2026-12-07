@@ -296,8 +296,16 @@ class ProductCardComposer {
 
     // 4) صورة المنتج في المنتصف (مربع بإطار) بمقاس يترك مجالاً للنصوص والسعر.
     const imageTop = 190.0;
-    final imageSize = (width - 360).toDouble();
-    final imageRect = Rect.fromLTWH(180, imageTop, imageSize, imageSize);
+    final hasInfo =
+        options.tagline.trim().isNotEmpty || options.quantity.trim().isNotEmpty;
+    // مع وصف/عبوة نصغّر الصورة قليلاً ليتسع النص دون تزاحم مع السعر.
+    final imageSize = (width - 360 - (hasInfo ? 110 : 0)).toDouble();
+    final imageRect = Rect.fromLTWH(
+      (width - imageSize) / 2,
+      imageTop,
+      imageSize,
+      imageSize,
+    );
     // خلفية رمادية فاتحة للصورة (احتياطية).
     canvas.drawRRect(
       RRect.fromRectAndRadius(imageRect, const Radius.circular(28)),
@@ -380,7 +388,7 @@ class ProductCardComposer {
     }
 
     // اسم المنتج (يأخذ عرض كامل، RTL، قد يلتف لسطرين).
-    _drawText(
+    final nameH = _drawText(
       canvas,
       product.name,
       Offset(60.0, nameTop + 54),
@@ -396,8 +404,63 @@ class ProductCardComposer {
       maxLines: 2,
     );
 
+    // وصف المنتج + شارات (الوحدة/العبوة/الكود) أسفل الاسم: كل ما جمعه المساعد.
+    var infoBottom = nameTop + 54 + nameH;
+    if (hasInfo) {
+      var y = infoBottom + 6;
+      if (options.tagline.trim().isNotEmpty) {
+        y += _drawText(
+          canvas,
+          options.tagline.trim(),
+          Offset(60.0, y),
+          maxWidth: width - 120,
+          style: TextStyle(
+            color: const Color(0xFF4B5563),
+            fontSize: 26,
+            fontFamily: 'NotoSansArabic',
+          ),
+          align: TextAlign.right,
+        );
+        y += 8;
+      }
+      final chips = <String>[
+        if (options.quantity.trim().isNotEmpty) options.quantity.trim(),
+        if (product.code.isNotEmpty && options.showCode)
+          'رقم الصنف: ${product.code}',
+      ];
+      var cx = width - 60.0;
+      for (final c in chips) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: c,
+            style: TextStyle(
+              color: dark,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'NotoSansArabic',
+            ),
+          ),
+          textDirection: ui.TextDirection.rtl,
+          maxLines: 1,
+          ellipsis: '…',
+        )..layout(maxWidth: width - 160);
+        final w = tp.width + 32;
+        if (cx - w < 60) break;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(cx - w, y, w, 40),
+            const Radius.circular(20),
+          ),
+          Paint()..color = accent.withValues(alpha: 0.16),
+        );
+        tp.paint(canvas, Offset(cx - w + 16, y + (40 - tp.height) / 2));
+        cx -= w + 10;
+      }
+      infoBottom = y + 40;
+    }
+
     // رقم الصنف (إن وُجد) أسفل الاسم.
-    if (product.code.isNotEmpty && options.showCode) {
+    if (!hasInfo && product.code.isNotEmpty && options.showCode) {
       _drawText(
         canvas,
         'رقم الصنف: ${product.code}',
@@ -423,7 +486,7 @@ class ProductCardComposer {
           text: priceText,
           style: TextStyle(
             color: Colors.white,
-            fontSize: product.price != null ? 64 : 40,
+            fontSize: product.price != null ? (hasInfo ? 54 : 64) : 40,
             fontWeight: FontWeight.w900,
             fontFamily: 'NotoSansArabic',
           ),
@@ -431,7 +494,10 @@ class ProductCardComposer {
         textDirection: ui.TextDirection.rtl,
         textAlign: TextAlign.center,
       )..layout(maxWidth: width - 120);
-      final pricePad = const EdgeInsets.symmetric(horizontal: 40, vertical: 18);
+      final pricePad = EdgeInsets.symmetric(
+        horizontal: 40,
+        vertical: hasInfo ? 12 : 18,
+      );
       final priceW = pricePainter.width + pricePad.horizontal;
       final priceH = pricePainter.height + pricePad.vertical;
       final priceRect = RRect.fromRectAndRadius(
@@ -1095,7 +1161,7 @@ class ProductCardComposer {
     );
   }
 
-  static void _drawText(
+  static double _drawText(
     Canvas canvas,
     String text,
     Offset offset, {
@@ -1113,6 +1179,7 @@ class ProductCardComposer {
       ellipsis: maxLines == 1 ? '…' : null,
     )..layout(maxWidth: maxWidth);
     painter.paint(canvas, offset);
+    return painter.height;
   }
 
   static void _drawImagePlaceholder(

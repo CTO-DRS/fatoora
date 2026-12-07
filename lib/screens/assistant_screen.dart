@@ -3,6 +3,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../ai/ai_studio_service.dart';
 import '../assistant/assistant_engine.dart';
+import '../assistant/catalog_builder.dart';
+import '../models/catalog_item.dart';
+import '../services/invoices_provider.dart';
+import '../services/photo_enhancer.dart';
+import '../services/product_image_service.dart';
 import '../commerce/product_card_composer.dart';
 import '../commerce/product_card_templates.dart';
 import '../services/brand_identity_service.dart';
@@ -18,7 +24,16 @@ import '../services/file_service.dart';
 import '../services/settings_provider.dart';
 
 class _Bubble {
-  _Bubble({required this.fromUser, this.text = '', this.image, this.card});
+  _Bubble({
+    required this.fromUser,
+    this.text = '',
+    this.image,
+    this.card,
+    this.before,
+    this.after,
+  });
+  final Uint8List? before;
+  final Uint8List? after;
   final bool fromUser;
   final String text;
   final Uint8List? image;
@@ -88,6 +103,23 @@ class _AssistantScreenState extends State<AssistantScreen> {
     });
     _toEnd();
     final replies = await _engine.onPhoto(bytes);
+    final enh = await compute(PhotoEnhancer.enhance, bytes);
+    if (enh != null) {
+      _engine.draft.enhanced = enh;
+      if (mounted) {
+        setState(() {
+          _bubbles.add(
+            _Bubble(
+              fromUser: false,
+              text:
+                  'حسّنت لك الصورة (إضاءة وألوان ووضوح). قارن بين الأصلية والمحسّنة:',
+              before: bytes,
+              after: enh,
+            ),
+          );
+        });
+      }
+    }
     await _showReplies(replies);
   }
 
@@ -100,6 +132,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
       _busy = true;
     });
     _toEnd();
+    if (AssistantEngine.isAddToCatalog(text) && _engine.ready) {
+      await _addToCatalog();
+      return;
+    }
     final replies = await _engine.onText(text);
     await _showReplies(replies);
   }
@@ -137,7 +173,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           category: d.category,
           price: d.price,
           currency: settings.defaultCurrency,
-          imageBytes: d.photo,
+          imageBytes: d.cardPhoto,
         ),
         store: StoreCardIdentity(
           name: settings.org.name,
@@ -148,13 +184,85 @@ class _AssistantScreenState extends State<AssistantScreen> {
         ),
         options: ProductCardOptions(
           tagline: d.description,
-          quantity: d.pack,
+          quantity: [
+            if (d.unit.isNotEmpty) d.unit,
+            if (d.pack.isNotEmpty) d.pack,
+          ].join(' · '),
           offerText: d.offer,
         ),
       );
       return composed.bytes;
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<void> _addToCatalog() async {
+    final d = _engine.draft;
+    final inv = context.read<InvoicesProvider>();
+    final key = assistantCatalogKey(d.name);
+    CatalogItemRecord? existing;
+    for (final c in inv.catalogRecords) {
+      if (c.key == key) existing = c;
+    }
+    final photo = d.cardPhoto;
+    var imagePath = '';
+    if (photo != null) {
+      imagePath = await ProductImageService.saveBytes(photo) ?? '';
+    }
+    final rec = buildCatalogRecord(d, existing, imagePath);
+    final ok = await inv.saveCatalogItem(rec);
+    final shown = ok && inv.catalogRecords.any((c) => c.key == key);
+    if (!mounted) return;
+    setState(() {
+      _bubbles.add(
+        _Bubble(
+          fromUser: false,
+          text: shown
+              ? '${existing == null ? 'أضفت' : 'حدّثت'} «${d.name}» في الأصناف ✓ '
+                    '(السعر ${d.price}${d.unit.isNotEmpty ? '، الوحدة ${d.unit}' : ''}'
+                    '${d.pack.isNotEmpty ? '، العبوة ${d.pack}' : ''}'
+                    '${d.category.isNotEmpty ? '، القسم ${d.category}' : ''}'
+                    '${imagePath.isNotEmpty ? '، مع الصورة' : ''}). تأكدت أنه ظهر في قائمة الأصناف.'
+              : 'ما قدرت أحفظ الصنف في الأصناف. جرّب مرة ثانية.',
+        ),
+      );
+      _busy = false;
+    });
+    _toEnd();
+  }
+
+  Future<void> _confirmAdd() async {
+    final d = _engine.draft;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إضافة إلى الأصناف؟'),
+          content: Text(
+            'الاسم: ${d.name}\nالسعر: ${d.price ?? '-'}\nالوحدة: ${d.unit.isEmpty ? '-' : d.unit}'
+            '\nالعبوة: ${d.pack.isEmpty ? '-' : d.pack}\nالقسم: ${d.category.isEmpty ? '-' : d.category}'
+            '\nالصورة: ${d.cardPhoto != null ? 'نعم' : 'لا'}'
+            '\n\nإن كان الصنف موجوداً يُحدَّث دون مسح بياناته الأخرى.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              key: const Key('assistant_add_confirm'),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('أضف'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (yes == true) {
+      setState(() => _busy = true);
+      await _addToCatalog();
     }
   }
 
@@ -196,6 +304,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
             child: Image.memory(b.card!, fit: BoxFit.contain),
           ),
           const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            key: const Key('assistant_add_catalog'),
+            onPressed: _busy ? null : _confirmAdd,
+            icon: const Icon(Icons.inventory_2_rounded),
+            label: const Text('أضف إلى الأصناف'),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -216,6 +331,58 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ),
               ),
             ],
+          ),
+        ],
+      );
+    } else if (b.before != null && b.after != null) {
+      child = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(b.text, style: const TextStyle(height: 1.4)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final e in [('قبل', b.before!), ('بعد', b.after!)])
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Column(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.memory(
+                            e.$2,
+                            height: 120,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(e.$1, style: const TextStyle(fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SwitchListTile(
+            key: const Key('assistant_use_enhanced'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('استخدم المحسّنة في البطاقة'),
+            value: _engine.draft.useEnhanced,
+            onChanged: (v) async {
+              setState(() => _engine.draft.useEnhanced = v);
+              if (_engine.ready) {
+                final c = await _composeCard();
+                if (c != null && mounted) {
+                  setState(
+                    () => _bubbles.add(_Bubble(fromUser: false, card: c)),
+                  );
+                  _toEnd();
+                }
+              }
+            },
           ),
         ],
       );

@@ -9,6 +9,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
@@ -116,6 +117,18 @@ class ProductImageService {
       final bytes = await xfile.readAsBytes();
       await dest.writeAsBytes(bytes, flush: true);
       // مسار نسبي فقط — يُحل عبر imagesDirectory() عند العرض.
+      return name;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// حفظ بايتات صورة (مثلاً محسّنة) بمسار نسبي. null عند الفشل.
+  static Future<String?> saveBytes(Uint8List bytes) async {
+    try {
+      final dir = await imagesDirectory();
+      final name = '$_kFilePrefix${DateTime.now().microsecondsSinceEpoch}.jpg';
+      await File(p.join(dir.path, name)).writeAsBytes(bytes, flush: true);
       return name;
     } catch (_) {
       return null;
