@@ -99,6 +99,7 @@ class PdfService {
   static Future<(pw.Font, pw.Font)> loadFonts() async {
     if (_cachedRegular != null && _cachedBold != null) {
       await PdfSeal.ensureLoaded();
+      await PdfOwnerMarks.ensureLoaded();
       return (_cachedRegular!, _cachedBold!);
     }
     _cachedRegular = pw.Font.ttf(
@@ -108,6 +109,7 @@ class PdfService {
       await rootBundle.load('assets/fonts/${AppFonts.pdfBoldFile}'),
     );
     await PdfSeal.ensureLoaded();
+    await PdfOwnerMarks.ensureLoaded();
     return (_cachedRegular!, _cachedBold!);
   }
 
@@ -791,7 +793,8 @@ class PdfService {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pdfSignature(
+            pdfFooterSignature(
+              withMarks: ctx.pageNumber == ctx.pagesCount,
               font: regular,
               fontSize: _scaledFontSize(8, options),
               color: _greyText,

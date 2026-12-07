@@ -21,6 +21,7 @@ import 'business_templates_screen.dart';
 import 'intelligence_screen.dart';
 import 'reports_screen.dart';
 import 'document_hub_screen.dart';
+import 'debts_screen.dart';
 import 'scan_screen.dart';
 import 'settings_screen.dart';
 
@@ -152,6 +153,14 @@ class _MainShellState extends State<MainShell> {
           icon: Icons.document_scanner_outlined,
           color: const Color(0xFF0EA5E9),
           onTap: () => _push(const DocumentHubScreen()),
+        ),
+      if (can(AppPermission.viewReports))
+        _QuickAction(
+          label: 'الديون',
+          subtitle: 'لي وعليّ، تذكير، كشف حساب',
+          icon: Icons.handshake_rounded,
+          color: const Color(0xFFD97706),
+          onTap: () => _push(const DebtsScreen()),
         ),
       if (can(AppPermission.viewReports))
         _QuickAction(

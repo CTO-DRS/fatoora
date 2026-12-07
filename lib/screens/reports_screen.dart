@@ -39,6 +39,7 @@ import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
 import 'deferred_customers_screen.dart';
 import 'general_ledger_screen.dart';
+import 'debts_screen.dart';
 import 'loyalty_screen.dart';
 import 'open_editor.dart';
 import 'purchase_edit_screen.dart';
@@ -748,6 +749,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
             const SizedBox(height: 20),
 
+            SoftCard(
+              key: const Key('open_debts'),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const DebtsScreen())),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.handshake_rounded),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text('الديون (لي وعليّ، أعمار، تذكير، كشف حساب)'),
+                    ),
+                    Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             SoftCard(
               key: const Key('open_general_ledger'),
               onTap: () => Navigator.of(context).push(

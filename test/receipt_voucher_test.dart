@@ -131,7 +131,7 @@ void main() {
     final src = File(
       'lib/services/receipt_voucher_pdf_service.dart',
     ).readAsStringSync();
-    expect(src, contains('pdfSignature('));
+    expect(src, contains('pdfFooterSignature('));
     expect(
       ReceiptVoucherPdfService.fileName(_v('RV-0007')),
       'سند قبض RV-0007.pdf',

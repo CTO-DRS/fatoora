@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'database/db_helper.dart';
+import 'debts/debt_engine.dart';
 import 'intelligence/models.dart';
 import 'intelligence/notification_schedule_engine.dart';
 import 'models/invoice.dart';
@@ -191,8 +192,20 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
           overdueInvoices: overdue,
         ),
       );
-      if (reminders.isEmpty) return;
-      await LocalNotificationsService.instance.showAll(reminders);
+      final all = [...reminders];
+      try {
+        // الفواتير المتأخرة لها تذكيرها الخاص؛ هنا الديون اليدوية فقط.
+        final debtItems = DebtEngine.fromManual(
+          await DbHelper.instance.getDebts(),
+        );
+        final dr = DebtEngine.dueReminder(
+          DebtEngine.parties(debtItems),
+          now: now,
+        );
+        if (dr != null) all.add(dr);
+      } catch (_) {}
+      if (all.isEmpty) return;
+      await LocalNotificationsService.instance.showAll(all);
     } catch (_) {
       // تجاهل بأمان.
     }

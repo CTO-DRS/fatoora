@@ -159,7 +159,7 @@ class ReportsPdfService {
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pdfSignature(
+            pdfFooterSignature(
               font: regular,
               fontSize: 8 * options.fontScale,
               color: _greyText,

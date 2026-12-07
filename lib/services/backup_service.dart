@@ -506,6 +506,7 @@ class BackupService {
     23: ['receipt_vouchers'],
     24: ['payment_vouchers'],
     26: ['scans'],
+    27: ['debts', 'debt_payments'],
   };
 
   /// الجداول المسموح بغيابها في نسخة بإصدار `dbVersion` (أُضيفت بعده).

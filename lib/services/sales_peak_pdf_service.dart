@@ -168,7 +168,7 @@ class SalesPeakPdfService {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pdfSignature(font: regular, fontSize: 7.5, color: _greyText),
+            pdfFooterSignature(font: regular, fontSize: 7.5, color: _greyText),
             pw.Text(
               DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
               style: pw.TextStyle(

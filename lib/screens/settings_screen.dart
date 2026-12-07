@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'accounts_screen.dart';
+import 'owner_marks_section.dart';
 import 'inventory_screen.dart';
 import 'onboarding_screen.dart';
 import 'scan_screen.dart';

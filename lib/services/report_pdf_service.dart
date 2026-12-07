@@ -203,7 +203,7 @@ class ReportPdfService {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pdfSignature(font: regular, fontSize: 8, color: _greyText),
+            pdfFooterSignature(font: regular, fontSize: 8, color: _greyText),
             pw.Text(
               'تاريخ التوليد: '
               '${DateFormat('yyyy/MM/dd - HH:mm').format(DateTime.now())}',

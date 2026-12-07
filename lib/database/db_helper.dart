@@ -27,6 +27,7 @@ import '../models/payment.dart';
 import '../models/payment_voucher.dart';
 import '../models/receipt_voucher.dart';
 import '../models/scan_record.dart';
+import '../models/debt.dart';
 import '../security/audit_log.dart';
 import '../sync/invoice_sync_models.dart';
 import '../sync/sync_id.dart';
@@ -216,9 +217,13 @@ class DbHelper {
     'receipt_vouchers',
     'payment_vouchers',
     'scans',
+    'debts',
+    'debt_payments',
   ];
 
   static const List<String> _backupDeleteOrder = [
+    'debt_payments',
+    'debts',
     'scans',
     'receipt_vouchers',
     'payment_vouchers',
@@ -268,6 +273,8 @@ class DbHelper {
     'receipt_vouchers',
     'payment_vouchers',
     'scans',
+    'debts',
+    'debt_payments',
   ];
 
   Database? _database;
@@ -385,6 +392,7 @@ class DbHelper {
         await migrateToV24(db, nowIso: nowIso());
         await migrateToV25(db, nowIso: nowIso());
         await migrateToV26(db, nowIso: nowIso());
+        await migrateToV27(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -497,6 +505,9 @@ class DbHelper {
         }
         if (oldVersion < 26) {
           await migrateToV26(db, nowIso: nowIso());
+        }
+        if (oldVersion < 27) {
+          await migrateToV27(db, nowIso: nowIso());
         }
       },
     );
@@ -1437,6 +1448,80 @@ class DbHelper {
   Future<void> deleteScan(int id) => guardWrite(() async {
     final db = await database;
     await db.delete('scans', where: 'id = ?', whereArgs: [id]);
+  });
+
+  // ===== الديون اليدوية =====
+
+  Future<List<Debt>> getDebts() async {
+    final db = await database;
+    final rows = await db.query('debts', orderBy: 'date_iso DESC, id DESC');
+    final pays = await db.query(
+      'debt_payments',
+      orderBy: 'date_iso ASC, id ASC',
+    );
+    final byDebt = <int, List<DebtPayment>>{};
+    for (final r in pays) {
+      final p = DebtPayment.fromMap(r);
+      (byDebt[p.debtId] ??= []).add(p);
+    }
+    return [
+      for (final r in rows)
+        Debt.fromMap(r)..payments.addAll(byDebt[r['id'] as int] ?? const []),
+    ];
+  }
+
+  Future<Debt> saveDebt(Debt d) => guardWrite(() async {
+    final errors = d.validate();
+    if (errors.isNotEmpty) throw ArgumentError(errors.join('؛ '));
+    final db = await database;
+    final map = d.toMap();
+    if (d.id == null) {
+      map['created_at'] = nowIso();
+      final id = await db.insert('debts', map);
+      return Debt.fromMap({...map, 'id': id});
+    }
+    await db.update('debts', map, where: 'id = ?', whereArgs: [d.id]);
+    return d;
+  });
+
+  Future<void> deleteDebt(int id) => guardWrite(() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('debt_payments', where: 'debt_id = ?', whereArgs: [id]);
+      await txn.delete('debts', where: 'id = ?', whereArgs: [id]);
+    });
+  });
+
+  /// يسجل دفعة على دين يدوي؛ يرفض المبلغ غير الموجب أو الأكبر من المتبقي.
+  Future<void> addDebtPayment(DebtPayment p) => guardWrite(() async {
+    if (!(p.amount > 0)) throw ArgumentError('المبلغ يجب أن يكون أكبر من صفر');
+    if (DateTime.tryParse(p.dateIso) == null) {
+      throw ArgumentError('التاريخ غير صالح');
+    }
+    final db = await database;
+    await db.transaction((txn) async {
+      final d = await txn.query(
+        'debts',
+        where: 'id = ?',
+        whereArgs: [p.debtId],
+      );
+      if (d.isEmpty) throw ArgumentError('الدين غير موجود');
+      final total = (d.first['amount'] as num).toDouble();
+      final paidRows = await txn.rawQuery(
+        'SELECT COALESCE(SUM(amount),0) AS s FROM debt_payments WHERE debt_id = ?',
+        [p.debtId],
+      );
+      final paid = (paidRows.first['s'] as num).toDouble();
+      if (p.amount > total - paid + 0.005) {
+        throw ArgumentError('المبلغ أكبر من المتبقي على الدين');
+      }
+      await txn.insert('debt_payments', {...p.toMap(), 'created_at': nowIso()});
+    });
+  });
+
+  Future<void> deleteDebtPayment(int id) => guardWrite(() async {
+    final db = await database;
+    await db.delete('debt_payments', where: 'id = ?', whereArgs: [id]);
   });
 
   Future<List<ReceiptVoucher>> getReceiptVouchers({int limit = 500}) async {

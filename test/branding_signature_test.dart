@@ -57,7 +57,9 @@ void main() {
         continue;
       final s = f.readAsStringSync();
       expect(
-        s.contains('pdfSignature(') || s.contains('kInvoiceSignatureLine1'),
+        s.contains('pdfSignature(') ||
+            s.contains('pdfFooterSignature(') ||
+            s.contains('kInvoiceSignatureLine1'),
         isTrue,
         reason: f.path,
       );
@@ -67,6 +69,15 @@ void main() {
       File('lib/services/pdf_signature.dart').readAsStringSync(),
       contains('kInvoiceSignatureLine2'),
     );
+    // التوقيع الاختياري يُضاف بجانب الثابت ولا يستبدله: الثابت يُبنى دائماً.
+    final ps = File('lib/services/pdf_signature.dart').readAsStringSync();
+    expect(
+      ps,
+      contains(
+        'final fixed = pdfSignature(font: font, fontSize: fontSize, color: color);',
+      ),
+    );
+    expect(ps, contains('children: [fixed,'));
     expect(
       File('lib/services/xlsx_export_service.dart').readAsStringSync(),
       contains('kInvoiceSignatureLine1'),

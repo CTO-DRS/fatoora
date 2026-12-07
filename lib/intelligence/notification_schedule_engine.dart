@@ -14,7 +14,7 @@ import 'package:fatoora/intelligence/backup_schedule_engine.dart';
 import 'package:fatoora/models/invoice.dart';
 
 /// نوع التذكير المحلي.
-enum ReminderKind { weeklySummary, backupDue, overdueInvoice }
+enum ReminderKind { weeklySummary, backupDue, overdueInvoice, debtsDue }
 
 /// تذكير محلي واحد جاهز للعرض.
 class Reminder {

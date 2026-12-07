@@ -136,7 +136,7 @@ class PaymentVoucherPdfService {
                         ),
                       ],
                     ),
-                    pdfSignature(
+                    pdfFooterSignature(
                       font: regular,
                       fontSize: 7,
                       color: PdfColors.grey700,

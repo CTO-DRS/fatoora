@@ -8,6 +8,13 @@ extension _SettingsContentB on _SettingsScreenState {
     final scheme = Theme.of(context).colorScheme;
     return [
       if (widget.initialSection == SettingsSection.documents) ...[
+        const _Section(
+          title: 'التوقيع والختم',
+          subtitle:
+              'أضف توقيعك وختم منشأتك (رسم أو رفع صورة)، واختر قالباً يُطبع تلقائياً على كل المستندات.',
+          child: OwnerMarksSection(),
+        ),
+        const SizedBox(height: 12),
         _Section(
           title: 'قالب ملفات PDF',
           subtitle:

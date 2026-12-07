@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 26;
+const int kDbVersion = 27;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1518,6 +1518,46 @@ Future<void> migrateToV26(DatabaseExecutor db, {required String nowIso}) async {
     'entity_id': 0,
     'action': 'migrate_v26',
     'summary': 'إضافة جدول scans للمستندات الممسوحة',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}
+
+/// v27: الديون اليدوية (قروض وسلف وديون شخصية أو تجارية خارج الفواتير) ودفعاتها.
+Future<void> migrateToV27(DatabaseExecutor db, {required String nowIso}) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS debts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      direction TEXT NOT NULL DEFAULT 'owed_to_me',
+      party TEXT NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      amount REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT '',
+      date_iso TEXT NOT NULL,
+      due_iso TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS debt_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      debt_id INTEGER NOT NULL,
+      amount REAL NOT NULL,
+      date_iso TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_debt_payments_debt ON debt_payments (debt_id)',
+  );
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v27',
+    'summary': 'إضافة جدولي الديون اليدوية ودفعاتها',
     'before_json': '',
     'after_json': '',
     'created_at': nowIso,

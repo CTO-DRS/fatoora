@@ -205,7 +205,7 @@ void main() {
     expect(bytes.length, greaterThan(2000));
     expect(
       File('lib/services/payment_voucher_pdf_service.dart').readAsStringSync(),
-      contains('pdfSignature('),
+      contains('pdfFooterSignature('),
     );
     expect(
       PaymentVoucherPdfService.fileName(_v('PV-0007')),
