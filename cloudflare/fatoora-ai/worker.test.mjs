@@ -120,3 +120,24 @@ test('chat endpoint rejects bad messages', async () => {
   assert.equal(ok.status, 200);
   assert.equal((await ok.json()).reply, 'ok');
 });
+
+import { parseScan } from './worker.js';
+test('parseScan normalizes type, date, numbers and drops junk items', () => {
+  const r = parseScan('{"doc_type":"invoice","title":"فاتورة","text":"abc","fields":{"vendor":"النور","date":"2026-12-01","total":"115.5 SAR","vat":15,"currency":"SAR"},"items":[{"name":"سكر","qty":2,"price":"5"},{"name":""}]}');
+  assert.equal(r.doc_type, 'invoice');
+  assert.equal(r.fields.total, 115.5);
+  assert.equal(r.fields.date, '2026-12-01');
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].price, 5);
+});
+test('parseScan: bad type becomes other, bad date dropped, empty is null', () => {
+  const r = parseScan('{"doc_type":"weird","text":"hello","fields":{"date":"1/2/2026"}}');
+  assert.equal(r.doc_type, 'other');
+  assert.equal(r.fields.date, '');
+  assert.equal(parseScan('{"doc_type":"invoice"}'), null);
+  assert.equal(parseScan('nonsense'), null);
+});
+test('scan endpoint requires auth', async () => {
+  const res = await handle(new Request('https://x/v1/scan', { method: 'POST', body: '{}' }), { APP_KEY: 'k', DB: fakeDb() });
+  assert.equal(res.status, 401);
+});

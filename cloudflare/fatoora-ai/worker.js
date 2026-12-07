@@ -308,12 +308,106 @@ async function chat(req, env) {
   }
 }
 
+const SCAN_SYSTEM = `أنت قارئ مستندات لتطبيق فاتورة (عربي وإنجليزي). اقرأ صورة المستند كما هي دون اختراع.
+أخرج JSON فقط:
+{"doc_type":"invoice|receipt|voucher|contract|id|statement|letter|other","title":"عنوان قصير","text":"كل النص المقروء بالترتيب","fields":{"vendor":"","date":"YYYY-MM-DD أو فارغ","invoice_number":"","vat_number":"","currency":"","subtotal":null,"vat":null,"total":null},"items":[{"name":"","qty":null,"price":null}]}
+قواعد: الحقل غير الموجود اتركه فارغاً أو null. الأرقام أرقام لاتينية. لا تخمّن مبلغاً غير مكتوب. لو المستند بطاقة هوية لا تنقل رقم الهوية في fields (فقط في text).`;
+
+const DOC_TYPES = ['invoice', 'receipt', 'voucher', 'contract', 'id', 'statement', 'letter', 'other'];
+
+function num(v) {
+  if (typeof v === 'string') v = Number(v.replace(/[^\d.]/g, ''));
+  return typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e11 ? v : null;
+}
+
+export function parseScan(text) {
+  let o = text;
+  if (typeof o === 'string') {
+    const m = o.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try {
+      o = JSON.parse(m[0]);
+    } catch {
+      return null;
+    }
+  }
+  if (!o || typeof o !== 'object') return null;
+  const f = o.fields && typeof o.fields === 'object' ? o.fields : {};
+  const date = cleanStr(f.date, 10);
+  const items = Array.isArray(o.items)
+    ? o.items
+        .slice(0, 60)
+        .map((i) => ({ name: cleanStr(i?.name, 80), qty: num(i?.qty), price: num(i?.price) }))
+        .filter((i) => i.name)
+    : [];
+  const out = {
+    doc_type: DOC_TYPES.includes(o.doc_type) ? o.doc_type : 'other',
+    title: cleanStr(o.title, 60),
+    text: typeof o.text === 'string' ? o.text.slice(0, 8000) : '',
+    fields: {
+      vendor: cleanStr(f.vendor, 80),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '',
+      invoice_number: cleanStr(f.invoice_number, 40),
+      vat_number: cleanStr(f.vat_number, 20),
+      currency: cleanStr(f.currency, 8),
+      subtotal: num(f.subtotal),
+      vat: num(f.vat),
+      total: num(f.total),
+    },
+    items,
+  };
+  return out.text || out.items.length || out.fields.total != null ? out : null;
+}
+
+async function scan(req, env) {
+  const denied = await guard(req, env, 'scan', 12, 40);
+  if (denied) return denied;
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'json' }, 400);
+  }
+  if (typeof body?.image !== 'string' || body.image.length > MAX_IMAGE_BYTES * 1.4) return json({ error: 'image' }, 413);
+  let bytes;
+  try {
+    bytes = b64ToBytes(body.image);
+  } catch {
+    return json({ error: 'image' }, 400);
+  }
+  if (bytes.length < 100 || bytes.length > MAX_IMAGE_BYTES) return json({ error: 'image' }, 413);
+  const mime = body.type === 'png' ? 'image/png' : 'image/jpeg';
+  try {
+    const out = await env.AI.run(VISION_MODEL, {
+      messages: [
+        { role: 'system', content: SCAN_SYSTEM },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'اقرأ هذا المستند' },
+            { type: 'image_url', image_url: { url: `data:${mime};base64,${body.image}` } },
+          ],
+        },
+      ],
+      max_tokens: 1800,
+      temperature: 0,
+    });
+    const text = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+    const d = parseScan(text);
+    if (!d) return json({ error: 'parse' }, 502);
+    return json(d);
+  } catch (e) {
+    return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }, 502);
+  }
+}
+
 export async function handle(req, env) {
   const p = new URL(req.url).pathname;
   if (p === '/v1/studio') return studio(req, env);
   if (p === '/v1/suggest') return suggest(req, env);
   if (p === '/v1/describe') return describe(req, env);
   if (p === '/v1/chat') return chat(req, env);
+  if (p === '/v1/scan') return scan(req, env);
   if (p === '/v1/health') return json({ ok: true });
   return json({ error: 'not_found' }, 404);
 }

@@ -7,6 +7,8 @@ library;
 
 import 'dart:typed_data';
 
+import 'action_parser.dart';
+
 import '../ai/ai_studio_service.dart';
 import 'assistant_memory.dart';
 
@@ -61,7 +63,16 @@ class AssistantEngine {
     required this.storeId,
     required this.describe,
     required this.chat,
+    this.executeAction,
+    this.currency = 'ر.س',
   });
+
+  /// منفّذ الإجراءات بعد التأكيد (يُحقن من الشاشة؛ null = الإجراءات معطلة).
+  final Future<String> Function(ActionProposal)? executeAction;
+  final String currency;
+
+  /// إجراء ينتظر تأكيداً صريحاً (نعم/لا) قبل أي كتابة.
+  ActionProposal? pending;
 
   final String storeId;
   final DescribeFn describe;
@@ -264,6 +275,10 @@ class AssistantEngine {
     final out = <String>[];
     final slot = draft.nextSlot;
 
+    // المرحلة ب: أوامر السندات بتأكيد صريح قبل الكتابة.
+    final act = await _handleAction(text, out);
+    if (act != null) return act;
+
     // تحية أو مجاملة: نردّ بلطف ولا نبدأ مسار منتج ولا نغيّر المسودة.
     if (isChitchat(text)) {
       out.add(
@@ -304,6 +319,65 @@ class AssistantEngine {
     }
     return _finish(out);
   }
+
+  Future<List<String>?> _handleAction(String text, List<String> out) async {
+    if (executeAction == null) return null;
+    final p = pending;
+    if (p != null) {
+      if (!p.complete) {
+        // نملأ الحقل الناقص من الرد.
+        final n = parsePrice(text);
+        if ((p.amount ?? 0) <= 0 && n != null) {
+          p.amount = n;
+        } else if (p.party.trim().isEmpty && !_notAName(text) && n == null) {
+          p.party = text.trim();
+        } else if (isNo(text)) {
+          pending = null;
+          out.add('تمام، ألغيت ${p.title}.');
+          return _remember(out);
+        } else {
+          out.add(p.missingQuestion!);
+          return _remember(out);
+        }
+        final q = p.missingQuestion;
+        out.add(q ?? 'أنفذ ${p.summary(currency)}؟ (نعم / لا)');
+        return _remember(out);
+      }
+      if (ActionParser.isYes(text)) {
+        pending = null;
+        String r;
+        try {
+          r = await executeAction!(p);
+        } catch (_) {
+          r = 'تعذّر حفظ ${p.title}. ما تغيّر شي.';
+        }
+        out.add(r);
+        return _remember(out);
+      }
+      if (ActionParser.isNo(text)) {
+        pending = null;
+        out.add('تمام، ألغيت ${p.title}. ما تغيّر شي.');
+        return _remember(out);
+      }
+    }
+    final np = ActionParser.parse(text);
+    if (np == null) {
+      if (p != null) {
+        out.add('عندي ${p.title} بانتظار ردك: نعم للتنفيذ أو لا للإلغاء.');
+        return _remember(out);
+      }
+      return null;
+    }
+    pending = np;
+    out.add(
+      np.complete
+          ? 'أنفذ ${np.summary(currency)}؟ (نعم / لا)'
+          : np.missingQuestion!,
+    );
+    return _remember(out);
+  }
+
+  static bool isNo(String text) => ActionParser.isNo(text);
 
   bool _applyLocal(String text, AssistantSlot slot) {
     switch (slot) {

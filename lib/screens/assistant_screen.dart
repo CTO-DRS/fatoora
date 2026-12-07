@@ -10,7 +10,11 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../ai/ai_studio_service.dart';
+import '../assistant/action_parser.dart';
 import '../assistant/assistant_engine.dart';
+import '../database/db_helper.dart';
+import '../models/payment_voucher.dart';
+import '../models/receipt_voucher.dart';
 import '../assistant/catalog_builder.dart';
 import '../models/catalog_item.dart';
 import '../services/invoices_provider.dart';
@@ -62,6 +66,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
       storeId: SettingsProvider.activeStoreId,
       describe: ai.describePhoto,
       chat: ai.chatTurn,
+      currency: context.read<SettingsProvider>().defaultCurrency,
+      executeAction: _runAction,
     );
     _bubbles.add(
       _Bubble(
@@ -71,6 +77,43 @@ class _AssistantScreenState extends State<AssistantScreen> {
             'أتعلم من إجاباتك وأحفظ معلومات متجرك، وكل شي تقدر تعدّله.',
       ),
     );
+  }
+
+  /// ينفّذ مقترح سند بعد تأكيد التاجر، ويتحقق من الحفظ قبل أن يقول «تم».
+  Future<String> _runAction(ActionProposal p) async {
+    final db = DbHelper.instance;
+    final cur = context.read<SettingsProvider>().defaultCurrency;
+    final date = DateTime.now().toIso8601String().substring(0, 10);
+    if (p.isReceipt) {
+      final v = ReceiptVoucher(
+        number: await db.nextReceiptNumber(),
+        dateIso: date,
+        payerName: p.party,
+        amount: p.amount ?? 0,
+        currency: cur,
+        method: p.method,
+        purpose: p.purpose,
+      );
+      final errs = v.validate();
+      if (errs.isNotEmpty) return 'ما قدرت أحفظ السند: ${errs.first}';
+      final saved = await db.saveReceiptVoucher(v);
+      return 'تم ✓ سند القبض ${saved.number} من ${p.party} بمبلغ ${p.amount} $cur. '
+          'تلقاه في قائمة السندات.';
+    }
+    final v = PaymentVoucher(
+      number: await db.nextPaymentVoucherNumber(),
+      dateIso: date,
+      payeeName: p.party,
+      amount: p.amount ?? 0,
+      currency: cur,
+      method: p.method,
+      purpose: p.purpose,
+    );
+    final errs = v.validate();
+    if (errs.isNotEmpty) return 'ما قدرت أحفظ السند: ${errs.first}';
+    final saved = await db.savePaymentVoucher(v);
+    return 'تم ✓ سند الصرف ${saved.number} إلى ${p.party} بمبلغ ${p.amount} $cur. '
+        'تلقاه في قائمة السندات.';
   }
 
   @override
