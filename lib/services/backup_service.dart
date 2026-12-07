@@ -505,6 +505,7 @@ class BackupService {
     18: ['loyalty_accounts', 'loyalty_transactions', 'coupons', 'installments'],
     23: ['receipt_vouchers'],
     24: ['payment_vouchers'],
+    26: ['scans'],
   };
 
   /// الجداول المسموح بغيابها في نسخة بإصدار `dbVersion` (أُضيفت بعده).

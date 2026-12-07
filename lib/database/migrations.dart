@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 25;
+const int kDbVersion = 26;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1489,6 +1489,35 @@ Future<void> migrateToV25(DatabaseExecutor db, {required String nowIso}) async {
     'entity_id': 0,
     'action': 'migrate_v25',
     'summary': 'إضافة receipt_vouchers.invoice_id',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}
+
+/// الإصدار 26: جدول المستندات الممسوحة (صفحات + نص + حقول + ربط بسجل).
+Future<void> migrateToV26(DatabaseExecutor db, {required String nowIso}) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS scans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'other',
+      title TEXT NOT NULL DEFAULT '',
+      text TEXT NOT NULL DEFAULT '',
+      fields_json TEXT NOT NULL DEFAULT '{}',
+      pages_json TEXT NOT NULL DEFAULT '[]',
+      linked_type TEXT NOT NULL DEFAULT '',
+      linked_id INTEGER
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_scans_link ON scans (linked_type, linked_id)',
+  );
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v26',
+    'summary': 'إضافة جدول scans للمستندات الممسوحة',
     'before_json': '',
     'after_json': '',
     'created_at': nowIso,

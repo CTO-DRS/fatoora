@@ -26,6 +26,7 @@ import 'migrations.dart';
 import '../models/payment.dart';
 import '../models/payment_voucher.dart';
 import '../models/receipt_voucher.dart';
+import '../models/scan_record.dart';
 import '../security/audit_log.dart';
 import '../sync/invoice_sync_models.dart';
 import '../sync/sync_id.dart';
@@ -214,9 +215,11 @@ class DbHelper {
     'installments',
     'receipt_vouchers',
     'payment_vouchers',
+    'scans',
   ];
 
   static const List<String> _backupDeleteOrder = [
+    'scans',
     'receipt_vouchers',
     'payment_vouchers',
     'invoice_items',
@@ -264,6 +267,7 @@ class DbHelper {
     'installments',
     'receipt_vouchers',
     'payment_vouchers',
+    'scans',
   ];
 
   Database? _database;
@@ -380,6 +384,7 @@ class DbHelper {
         await migrateToV23(db, nowIso: nowIso());
         await migrateToV24(db, nowIso: nowIso());
         await migrateToV25(db, nowIso: nowIso());
+        await migrateToV26(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -489,6 +494,9 @@ class DbHelper {
         }
         if (oldVersion < 25) {
           await migrateToV25(db, nowIso: nowIso());
+        }
+        if (oldVersion < 26) {
+          await migrateToV26(db, nowIso: nowIso());
         }
       },
     );
@@ -1395,6 +1403,41 @@ class DbHelper {
     }
     return 'RV-${(maxN + 1).toString().padLeft(4, '0')}';
   }
+
+  /// المستندات الممسوحة (الأحدث أولاً)، أو المرتبطة بسجل معيّن.
+  Future<List<ScanRecord>> getScans({
+    String? linkedType,
+    int? linkedId,
+    int limit = 300,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'scans',
+      where: linkedType == null ? null : 'linked_type = ? AND linked_id = ?',
+      whereArgs: linkedType == null ? null : [linkedType, linkedId],
+      orderBy: 'id DESC',
+      limit: limit,
+    );
+    return rows.map(ScanRecord.fromMap).toList();
+  }
+
+  Future<ScanRecord> saveScan(ScanRecord r) => guardWrite(() async {
+    final db = await database;
+    final map = r.toMap();
+    int id;
+    if (r.id == null) {
+      id = await db.insert('scans', map);
+    } else {
+      await db.update('scans', map, where: 'id = ?', whereArgs: [r.id]);
+      id = r.id!;
+    }
+    return ScanRecord.fromMap({...map, 'id': id});
+  });
+
+  Future<void> deleteScan(int id) => guardWrite(() async {
+    final db = await database;
+    await db.delete('scans', where: 'id = ?', whereArgs: [id]);
+  });
 
   Future<List<ReceiptVoucher>> getReceiptVouchers({int limit = 500}) async {
     final db = await database;

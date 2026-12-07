@@ -4,6 +4,7 @@
 /// ويبقى التركيب الحالي بالإطار يعمل.
 library;
 
+import '../scanning/scanned_doc.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -247,6 +248,56 @@ class AiStudioService {
       );
       if (g.name.isEmpty) return const AiResult.fail(AiFailure.unavailable);
       return AiResult.ok(g);
+    } on SocketException {
+      return const AiResult.fail(AiFailure.offline);
+    } catch (_) {
+      return const AiResult.fail(AiFailure.unavailable);
+    }
+  }
+
+  /// يجهّز صورة مستند للرفع: ضلع أطول 1600 وجودة تنزل حتى يصغر الحجم.
+  static Uint8List? prepareDoc(Uint8List bytes) {
+    try {
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return null;
+      final longest = decoded.width > decoded.height
+          ? decoded.width
+          : decoded.height;
+      final scaled = longest > 1600
+          ? img.copyResize(
+              decoded,
+              width: decoded.width >= decoded.height ? 1600 : null,
+              height: decoded.height > decoded.width ? 1600 : null,
+            )
+          : decoded;
+      for (final q in [82, 70, 58, 46]) {
+        final out = Uint8List.fromList(img.encodeJpg(scaled, quality: q));
+        if (out.length <= 1400000) return out;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// قراءة مستند بالنموذج السحابي (عربي/إنجليزي): نوع وحقول وأصناف ونص كامل.
+  /// تُستدعى بموافقة صريحة من المستخدم فقط (الصورة تُرسل لخادمه الخاص).
+  Future<AiResult<ScannedDoc>> scanDocument(Uint8List page) async {
+    final small = prepareDoc(page);
+    if (small == null) return const AiResult.fail(AiFailure.badInput);
+    try {
+      final (code, text) = await _t.post(
+        '/v1/scan',
+        jsonEncode({'image': base64.encode(small), 'type': 'jpeg'}),
+        {'x-app-key': kAiAppKey, 'x-install': await _install()},
+      );
+      if (code == 429) return const AiResult.fail(AiFailure.quota);
+      if (code != 200) return const AiResult.fail(AiFailure.unavailable);
+      final d = ScannedDoc.fromJson(jsonDecode(text) as Map<String, dynamic>);
+      if (d.text.isEmpty && !d.hasFinancialFields) {
+        return const AiResult.fail(AiFailure.unavailable);
+      }
+      return AiResult.ok(d);
     } on SocketException {
       return const AiResult.fail(AiFailure.offline);
     } catch (_) {
