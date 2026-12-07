@@ -8,6 +8,7 @@ library;
 
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -88,15 +89,7 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
-    final path = ui.Path();
-    for (final pt in _points) {
-      if (pt.isStart) {
-        path.moveTo(pt.offset.dx, pt.offset.dy);
-      } else {
-        path.lineTo(pt.offset.dx, pt.offset.dy);
-      }
-    }
-    canvas.drawPath(path, ink);
+    _drawStrokes(canvas, _points, ink);
 
     final picture = recorder.endRecording();
     final image = await picture.toImage(w.toInt(), h.toInt());
@@ -169,17 +162,28 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
                 color: Colors.white,
                 // Listener (أحداث لمس خام) بدل GestureDetector: لوحة الرسم داخل
                 // ورقة سفلية، وإيماءة السحب العمودي للورقة كانت تسرق اللمس.
-                child: Listener(
-                  key: const Key('signature_pad'),
+                // EagerGestureRecognizer يفوز بساحة الإيماءات فور اللمس فلا تستولي
+                // عليه الورقة ولا التمرير، فلا ينقطع الخط في منتصفه على الجهاز.
+                child: RawGestureDetector(
+                  gestures: {
+                    EagerGestureRecognizer:
+                        GestureRecognizerFactoryWithHandlers<
+                          EagerGestureRecognizer
+                        >(EagerGestureRecognizer.new, (_) {}),
+                  },
                   behavior: HitTestBehavior.opaque,
-                  onPointerDown: _onDown,
-                  onPointerMove: _onMove,
-                  child: CustomPaint(
+                  child: Listener(
+                    key: const Key('signature_pad'),
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: _onDown,
+                    onPointerMove: _onMove,
+                    child: CustomPaint(
                     painter: _SignaturePainter(
                       points: _points,
                       baselineColor: const Color(0xFFCBD5E1),
                     ),
                     child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
@@ -211,6 +215,22 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
   }
 }
 
+/// يرسم الخطوط قطعاً مستقيمة قصيرة (drawLine) بدل مسار واحد طويل: أثبت على
+/// محركات الرسم الأندرويدية، ويظهر الخط فوراً حتى لو كانت نقطة واحدة.
+void _drawStrokes(Canvas canvas, List<_StrokePoint> pts, Paint ink) {
+  final dot = Paint()
+    ..color = ink.color
+    ..style = PaintingStyle.fill;
+  for (var i = 0; i < pts.length; i++) {
+    final pt = pts[i];
+    if (pt.isStart) {
+      canvas.drawCircle(pt.offset, ink.strokeWidth / 2, dot);
+    } else if (i > 0) {
+      canvas.drawLine(pts[i - 1].offset, pt.offset, ink);
+    }
+  }
+}
+
 /// رسّام التوقيع داخل المنطقة: المسار + خط الأساس.
 class _SignaturePainter extends CustomPainter {
   _SignaturePainter({required this.points, required this.baselineColor});
@@ -236,15 +256,7 @@ class _SignaturePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
-    final path = ui.Path();
-    for (final pt in points) {
-      if (pt.isStart) {
-        path.moveTo(pt.offset.dx, pt.offset.dy);
-      } else {
-        path.lineTo(pt.offset.dx, pt.offset.dy);
-      }
-    }
-    canvas.drawPath(path, ink);
+    _drawStrokes(canvas, points, ink);
   }
 
   @override

@@ -107,7 +107,7 @@ class PaymentQrPdfService {
                   ),
                 ),
                 pw.SizedBox(height: 28),
-                pdfSignature(
+                pdfFooterSignature(
                   font: regular,
                   fontSize: 9,
                   color: PdfColors.grey700,

@@ -1,3 +1,5 @@
+import '../intelligence/notification_schedule_engine.dart'
+    show Reminder, ReminderKind;
 import '../intelligence/text_utils.dart';
 import '../models/catalog_item.dart';
 import '../models/invoice.dart';
@@ -302,6 +304,23 @@ class StockEngine {
     });
     if (limit > 0 && out.length > limit) out.length = limit;
     return out;
+  }
+
+  /// إشعار واحد بالأصناف المنخفضة أو النافدة، أو null إن لم يوجد شيء.
+  static Reminder? lowStockReminder(List<StockStatus> low) {
+    if (low.isEmpty) return null;
+    final out = low.where((s) => s.onHand <= 0).length;
+    final names = low.take(3).map((s) => s.name).join('، ');
+    final more = low.length > 3 ? ' ...' : '';
+    final head = out > 0
+        ? '${low.length} أصناف تحتاج إعادة طلب (منها $out نافد)'
+        : '${low.length} أصناف رصيدها منخفض';
+    return Reminder(
+      kind: ReminderKind.lowStock,
+      title: 'تنبيه المخزون',
+      body: '$head: $names$more',
+      id: 105,
+    );
   }
 
   /// تنبيهات النقص: الأصناف ذات الرصيد المنخفض أو النافد أو التي تغطيتها

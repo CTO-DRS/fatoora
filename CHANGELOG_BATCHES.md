@@ -2602,3 +2602,8 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 ## Batch 75 (v0.10.17)
 - Fix: signature drawing pad was dark in dark mode, so the dark ink was invisible while drawing. The pad is now always white. Owner mark previews sit on white. The light baseline of the pad no longer ends up in the saved owner signature.
 - Fix (main cause): the pad lives in a bottom sheet whose vertical drag gesture stole the touch, so no stroke was recorded and Save stayed disabled. The pad now reads raw pointer events and the sheet's drag-to-dismiss is off. Widget test reproduces it (fails on the old code, passes now).
+
+## Batch 76 (v0.10.18)
+- Low-stock notification (id 105) at app start: items low or out of stock, up to 3 names. Test added.
+- Payment QR PDF now carries the owner signature/stamp (additive) like other documents.
+- Signature pad hardening (user report: stroke stopped after a short segment on a real device): the pad claims the gesture arena immediately (EagerGestureRecognizer) so nothing takes over mid-stroke, and strokes are drawn as short segments instead of one long path. Test: 3 long strokes inside a sheet over a scrollable page.

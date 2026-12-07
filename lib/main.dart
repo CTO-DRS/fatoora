@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'database/db_helper.dart';
 import 'debts/debt_engine.dart';
 import 'intelligence/models.dart';
+import 'inventory/stock_engine.dart';
 import 'intelligence/notification_schedule_engine.dart';
 import 'models/invoice.dart';
 import 'screens/customer_details_screen.dart';
@@ -204,6 +205,14 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
           now: now,
         );
         if (dr != null) all.add(dr);
+        final sr = StockEngine.lowStockReminder(
+          StockEngine.lowStockAlerts(
+            movements: await DbHelper.instance.getStockMovements(),
+            docs: provider.allInvoices,
+            now: now,
+          ),
+        );
+        if (sr != null) all.add(sr);
         await LocalNotificationsService.instance.syncDebtAlerts(
           DebtEngine.upcomingAlerts(
             (await loadDebts(context, now: now)).parties,
