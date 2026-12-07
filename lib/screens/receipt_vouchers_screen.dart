@@ -5,13 +5,16 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../database/db_helper.dart';
 import '../models/payment.dart';
 import '../models/receipt_voucher.dart';
 import '../services/receipt_voucher_pdf_service.dart';
+import '../services/file_service.dart';
 import '../services/settings_provider.dart';
+import '../services/voucher_csv.dart';
 import '../utils/arabic_amount_words.dart';
 import '../utils/formatters.dart';
 
@@ -25,6 +28,23 @@ class ReceiptVouchersScreen extends StatefulWidget {
 class _ReceiptVouchersScreenState extends State<ReceiptVouchersScreen> {
   List<ReceiptVoucher> _items = const [];
   bool _loading = true;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<ReceiptVoucher> get _filtered {
+    final q = _search.text.trim().toLowerCase();
+    if (q.isEmpty) return _items;
+    return [
+      for (final v in _items)
+        if ('${v.number} ${v.payerName} ${v.purpose}'.toLowerCase().contains(q))
+          v,
+    ];
+  }
 
   @override
   void initState() {
@@ -43,11 +63,11 @@ class _ReceiptVouchersScreenState extends State<ReceiptVouchersScreen> {
     }
   }
 
-  Future<void> _openForm() async {
+  Future<void> _openForm([ReceiptVoucher? initial]) async {
     final saved = await showModalBottomSheet<ReceiptVoucher>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const _VoucherForm(),
+      builder: (_) => _VoucherForm(initial: initial),
     );
     if (saved != null) {
       await _load();
@@ -72,12 +92,153 @@ class _ReceiptVouchersScreenState extends State<ReceiptVouchersScreen> {
     }
   }
 
+  Future<void> _exportCsv() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (_filtered.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('لا توجد سندات للتصدير')),
+        );
+        return;
+      }
+      final bytes = Uint8List.fromList(
+        VoucherCsv.bytes(VoucherCsv.receipts(_filtered)),
+      );
+      final path = await FileService.saveBytes(
+        bytes,
+        'fatoora_receipts_vouchers_${DateTime.now().millisecondsSinceEpoch}.csv',
+        folder: 'Fatoora_Exports',
+      );
+      await Share.shareXFiles([XFile(path, mimeType: 'text/csv')]);
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text('تعذر التصدير')));
+    }
+  }
+
+  Future<void> _print(ReceiptVoucher v) async {
+    try {
+      final org = context.read<SettingsProvider>().org;
+      final bytes = await ReceiptVoucherPdfService.build(v, org: org);
+      await Printing.layoutPdf(
+        name: ReceiptVoucherPdfService.fileName(v),
+        onLayout: (_) async => Uint8List.fromList(bytes),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذرت الطباعة')));
+    }
+  }
+
+  Future<void> _delete(ReceiptVoucher v) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text('حذف سند قبض ${v.number}؟'),
+          content: const Text(
+            'سيُحذف السند ويُعكس أثره المحاسبي. لا يمكن التراجع.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء'),
+            ),
+            TextButton(
+              key: const Key('voucher_delete_confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('حذف'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await DbHelper.instance.deleteReceiptVoucher(v);
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('تعذر الحذف: $e')));
+    }
+  }
+
+  Future<void> _actions(ReceiptVoucher v) async {
+    final a = await showModalBottomSheet<String>(
+      context: context,
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const Key('voucher_act_share'),
+                leading: const Icon(Icons.share_rounded),
+                title: const Text('مشاركة PDF'),
+                onTap: () => Navigator.pop(context, 'share'),
+              ),
+              ListTile(
+                key: const Key('voucher_act_print'),
+                leading: const Icon(Icons.print_rounded),
+                title: const Text('طباعة'),
+                onTap: () => Navigator.pop(context, 'print'),
+              ),
+              ListTile(
+                key: const Key('voucher_act_edit'),
+                leading: const Icon(Icons.edit_rounded),
+                title: const Text('تعديل'),
+                onTap: () => Navigator.pop(context, 'edit'),
+              ),
+              ListTile(
+                key: const Key('voucher_act_delete'),
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: const Text('حذف'),
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || a == null) return;
+    switch (a) {
+      case 'share':
+        await _share(v);
+      case 'print':
+        await _print(v);
+      case 'edit':
+        final saved = await showModalBottomSheet<ReceiptVoucher>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => _VoucherForm(initial: v),
+        );
+        if (saved != null) await _load();
+      case 'delete':
+        await _delete(v);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('سندات القبض')),
+        appBar: AppBar(
+          title: const Text('سندات القبض'),
+          actions: [
+            IconButton(
+              key: const Key('voucher_export'),
+              tooltip: 'تصدير CSV',
+              icon: const Icon(Icons.download_rounded),
+              onPressed: _exportCsv,
+            ),
+          ],
+        ),
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('voucher_new'),
           onPressed: _openForm,
@@ -90,26 +251,63 @@ class _ReceiptVouchersScreenState extends State<ReceiptVouchersScreen> {
             ? const Center(
                 child: Text('لا توجد سندات بعد. اضغط «سند قبض جديد».'),
               )
-            : ListView.separated(
-                key: const Key('voucher_list'),
-                padding: const EdgeInsets.only(bottom: 90),
-                itemCount: _items.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final v = _items[i];
-                  return ListTile(
-                    title: Text('${v.number}  ·  ${v.payerName}'),
-                    subtitle: Text(
-                      '${fmtDate(v.dateIso)}  ·  ${v.method.label}'
-                      '${v.purpose.isEmpty ? '' : '  ·  ${v.purpose}'}',
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                    child: TextField(
+                      key: const Key('voucher_search'),
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'بحث بالرقم أو الاسم أو البيان',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
                     ),
-                    trailing: Text(
-                      '${fmtMoney(v.amount)} ${v.currency}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
                     ),
-                    onTap: () => _share(v),
-                  );
-                },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('${_filtered.length} سند'),
+                        Text(
+                          'الإجمالي: ${fmtMoney(_filtered.fold<double>(0, (s, v) => s + v.amount))}',
+                          key: const Key('voucher_total'),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.separated(
+                      key: const Key('voucher_list'),
+                      padding: const EdgeInsets.only(bottom: 90),
+                      itemCount: _filtered.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (_, i) {
+                        final v = _filtered[i];
+                        return ListTile(
+                          title: Text('${v.number}  ·  ${v.payerName}'),
+                          subtitle: Text(
+                            '${fmtDate(v.dateIso)}  ·  ${v.method.label}'
+                            '${v.purpose.isEmpty ? '' : '  ·  ${v.purpose}'}',
+                          ),
+                          trailing: Text(
+                            '${fmtMoney(v.amount)} ${v.currency}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          onTap: () => _actions(v),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
       ),
     );
@@ -117,7 +315,9 @@ class _ReceiptVouchersScreenState extends State<ReceiptVouchersScreen> {
 }
 
 class _VoucherForm extends StatefulWidget {
-  const _VoucherForm();
+  const _VoucherForm({this.initial});
+
+  final ReceiptVoucher? initial;
 
   @override
   State<_VoucherForm> createState() => _VoucherFormState();
@@ -138,6 +338,16 @@ class _VoucherFormState extends State<_VoucherForm> {
   @override
   void initState() {
     super.initState();
+    final i = widget.initial;
+    if (i != null) {
+      _payer.text = i.payerName;
+      _amount.text = i.amount.toString();
+      _purpose.text = i.purpose;
+      _method = i.method;
+      _date = DateTime.tryParse(i.dateIso) ?? DateTime.now();
+      _invoiceRef.text = i.invoiceRef;
+      _applyToInvoice = i.invoiceId != null;
+    }
     DbHelper.instance
         .getCustomers()
         .then((l) {
@@ -181,7 +391,7 @@ class _VoucherFormState extends State<_VoucherForm> {
     });
     try {
       final v = ReceiptVoucher(
-        number: await db.nextReceiptNumber(),
+        number: widget.initial?.number ?? await db.nextReceiptNumber(),
         dateIso: _date.toIso8601String().substring(0, 10),
         payerName: _payer.text,
         amount: _amountValue ?? 0,
@@ -198,10 +408,14 @@ class _VoucherFormState extends State<_VoucherForm> {
         });
         return;
       }
-      final saved = await db.saveReceiptVoucher(
-        v,
-        applyToInvoice: _applyToInvoice && v.invoiceRef.trim().isNotEmpty,
-      );
+      final apply = _applyToInvoice && v.invoiceRef.trim().isNotEmpty;
+      final saved = widget.initial == null
+          ? await db.saveReceiptVoucher(v, applyToInvoice: apply)
+          : await db.updateReceiptVoucher(
+              widget.initial!,
+              v,
+              applyToInvoice: apply,
+            );
       if (mounted) Navigator.pop(context, saved);
     } catch (e) {
       if (mounted) {
@@ -232,11 +446,14 @@ class _VoucherFormState extends State<_VoucherForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'سند قبض جديد',
+                widget.initial == null
+                    ? 'سند قبض جديد'
+                    : 'تعديل سند قبض ${widget.initial!.number}',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
               Autocomplete<String>(
+                initialValue: TextEditingValue(text: _payer.text),
                 optionsBuilder: (t) => t.text.isEmpty
                     ? const Iterable<String>.empty()
                     : _customers.where((c) => c.contains(t.text)),

@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 24;
+const int kDbVersion = 25;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1470,6 +1470,25 @@ Future<void> migrateToV24(DatabaseExecutor db, {required String nowIso}) async {
     'entity_id': 0,
     'action': 'migrate_v24',
     'summary': 'إضافة جدول payment_vouchers وفصل نوع قيود سند القبض',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}
+
+/// الإصدار 25: ربط سند القبض بالفاتورة التي سُجّل عليها (لعكس الدفعة عند الحذف/التعديل).
+Future<void> migrateToV25(DatabaseExecutor db, {required String nowIso}) async {
+  final cols = await db.rawQuery('PRAGMA table_info(receipt_vouchers)');
+  if (!cols.any((c) => c['name'] == 'invoice_id')) {
+    await db.execute(
+      'ALTER TABLE receipt_vouchers ADD COLUMN invoice_id INTEGER',
+    );
+  }
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v25',
+    'summary': 'إضافة receipt_vouchers.invoice_id',
     'before_json': '',
     'after_json': '',
     'created_at': nowIso,

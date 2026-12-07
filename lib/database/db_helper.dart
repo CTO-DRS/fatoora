@@ -379,6 +379,7 @@ class DbHelper {
         await migrateToV22(db, nowIso: nowIso());
         await migrateToV23(db, nowIso: nowIso());
         await migrateToV24(db, nowIso: nowIso());
+        await migrateToV25(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -485,6 +486,9 @@ class DbHelper {
         // ترقية 23 إلى 24: سندات الصرف + فصل نوع قيود سند القبض.
         if (oldVersion < 24) {
           await migrateToV24(db, nowIso: nowIso());
+        }
+        if (oldVersion < 25) {
+          await migrateToV25(db, nowIso: nowIso());
         }
       },
     );
@@ -1456,7 +1460,9 @@ class DbHelper {
     }
     late int id;
     await db.transaction((txn) async {
-      final map = v.toMap()..['created_at'] = now;
+      final map = v.toMap()
+        ..['created_at'] = now
+        ..['invoice_id'] = target?.id;
       id = await txn.insert('receipt_vouchers', map);
       if (target != null) return; // القيد يأتي من دفعة الفاتورة.
       final plan = PostingPlans.planReceiptVoucher(
@@ -1491,7 +1497,145 @@ class DbHelper {
         rethrow;
       }
     }
-    return ReceiptVoucher.fromMap({...v.toMap(), 'id': id, 'created_at': now});
+    return ReceiptVoucher.fromMap({
+      ...v.toMap(),
+      'id': id,
+      'invoice_id': target?.id,
+      'created_at': now,
+    });
+  }
+
+  /// حذف سند قبض مع عكس أثره: قيده المستقل، أو دفعته على الفاتورة.
+  Future<void> deleteReceiptVoucher(ReceiptVoucher v) =>
+      guardWrite(() => _deleteReceiptVoucherRaw(v));
+
+  Future<void> _deleteReceiptVoucherRaw(ReceiptVoucher v) async {
+    final id = v.id;
+    if (id == null) throw ArgumentError('سند غير محفوظ');
+    final db = await database;
+    final rows = await db.query(
+      'receipt_vouchers',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return;
+    final row = ReceiptVoucher.fromMap(rows.first);
+    final invId = row.invoiceId;
+    if (invId != null) {
+      final inv = await getInvoice(invId);
+      if (inv != null) {
+        final i = inv.payments.indexWhere(
+          (p) => p.note == 'سند قبض ${row.number}',
+        );
+        if (i >= 0) {
+          inv.payments.removeAt(i);
+          // بدونها يعيد الحفظ «السداد السريع» القديم كدفعة جديدة.
+          inv.paidAmount = PaymentMath.total(inv.payments);
+          await _saveInvoiceRaw(inv);
+        }
+      }
+    }
+    await db.transaction((txn) async {
+      await txn.delete(
+        'journal',
+        where: 'source_type = ? AND source_id = ?',
+        whereArgs: [JournalSource.receiptVoucher, id],
+      );
+      await txn.delete('receipt_vouchers', where: 'id = ?', whereArgs: [id]);
+      await txn.insert('audit_log', {
+        'entity': 'receipt_voucher',
+        'entity_id': id,
+        'action': 'delete',
+        'summary': 'حذف سند قبض ${row.number} (${row.amount})',
+        'before_json': '',
+        'after_json': '',
+        'created_at': nowIso(),
+      });
+    });
+  }
+
+  /// تعديل سند قبض بنفس رقمه: يُعكس الأثر القديم ثم يُقيَّد الجديد؛ وعند فشل
+  /// الجديد يُستعاد القديم.
+  Future<ReceiptVoucher> updateReceiptVoucher(
+    ReceiptVoucher old,
+    ReceiptVoucher edited, {
+    bool applyToInvoice = false,
+  }) => guardWrite(() async {
+    final errors = edited.validate();
+    if (errors.isNotEmpty) throw ArgumentError(errors.join('؛ '));
+    await _deleteReceiptVoucherRaw(old);
+    try {
+      return await _saveReceiptVoucherRaw(edited, applyToInvoice);
+    } catch (_) {
+      await _saveReceiptVoucherRaw(old, old.invoiceId != null);
+      rethrow;
+    }
+  });
+
+  Future<void> deletePaymentVoucher(PaymentVoucher v) =>
+      guardWrite(() => _deletePaymentVoucherRaw(v));
+
+  Future<void> _deletePaymentVoucherRaw(PaymentVoucher v) async {
+    final id = v.id;
+    if (id == null) throw ArgumentError('سند غير محفوظ');
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        'journal',
+        where: 'source_type = ? AND source_id = ?',
+        whereArgs: [JournalSource.paymentVoucher, id],
+      );
+      await txn.delete('payment_vouchers', where: 'id = ?', whereArgs: [id]);
+      await txn.insert('audit_log', {
+        'entity': 'payment_voucher',
+        'entity_id': id,
+        'action': 'delete',
+        'summary': 'حذف سند صرف ${v.number} (${v.amount})',
+        'before_json': '',
+        'after_json': '',
+        'created_at': nowIso(),
+      });
+    });
+  }
+
+  Future<PaymentVoucher> updatePaymentVoucher(
+    PaymentVoucher old,
+    PaymentVoucher edited,
+  ) => guardWrite(() async {
+    final errors = edited.validate();
+    if (errors.isNotEmpty) throw ArgumentError(errors.join('؛ '));
+    await _deletePaymentVoucherRaw(old);
+    try {
+      return await _savePaymentVoucherRaw(edited);
+    } catch (_) {
+      await _savePaymentVoucherRaw(old);
+      rethrow;
+    }
+  });
+
+  /// المستحق لمورد: غير المسدد من مشترياته ناقص سندات الصرف «سداد لمورد»
+  /// باسمه (سالب = دفعة مقدّمة).
+  Future<double> getSupplierPayable(String supplierName) async {
+    final key = supplierName.trim().toLowerCase();
+    if (key.isEmpty) return 0;
+    final purchases = await getPurchases();
+    var due = 0.0;
+    for (final p in purchases) {
+      if (p.supplierName.trim().toLowerCase() != key) continue;
+      due += p.total - p.paidAmount;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'payment_vouchers',
+      columns: ['amount'],
+      where: "account = 'payable' AND LOWER(TRIM(payee_name)) = ?",
+      whereArgs: [key],
+    );
+    for (final r in rows) {
+      due -= (r['amount'] as num?)?.toDouble() ?? 0;
+    }
+    return due;
   }
 
   // ===== سندات الصرف =====

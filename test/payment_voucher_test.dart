@@ -238,4 +238,159 @@ void main() {
     await tester.pump();
     expect(find.text('اسم المستفيد مطلوب'), findsOneWidget);
   });
+
+  group('تعديل وحذف السندات وعكس أثرها', () {
+    test(
+      'سند صرف: حذف يزيل القيد والصف، وتعديل يعيد القيد بالمبلغ الجديد',
+      () async {
+        final h = await _open();
+        final a = await h.savePaymentVoucher(_v('PV-0001'));
+        final edited = await h.updatePaymentVoucher(
+          a,
+          _v('PV-0001', amount: 90, method: PaymentMethod.bankTransfer),
+        );
+        final list = await h.getPaymentVouchers();
+        expect(list, hasLength(1));
+        expect(list.single.amount, 90);
+        final j = await h.getJournal(
+          sourceType: 'payment_voucher',
+          sourceId: edited.id,
+        );
+        expect(j.fold<double>(0, (s, e) => s + e.credit), 90);
+        expect(j.any((e) => e.account == 'bank'), isTrue);
+        expect((await h.getJournal(sourceType: 'payment_voucher')).length, 2);
+        await h.deletePaymentVoucher(edited);
+        expect(await h.getPaymentVouchers(), isEmpty);
+        expect(await h.getJournal(sourceType: 'payment_voucher'), isEmpty);
+      },
+    );
+
+    test('سند قبض مستقل: حذف يزيل قيده', () async {
+      final h = await _open();
+      final r = await h.saveReceiptVoucher(
+        ReceiptVoucher(
+          number: 'RV-0001',
+          dateIso: '2026-12-07',
+          payerName: 'عميل',
+          amount: 60,
+        ),
+      );
+      expect(await h.getJournal(sourceType: 'receipt_voucher'), hasLength(2));
+      await h.deleteReceiptVoucher(r);
+      expect(await h.getReceiptVouchers(), isEmpty);
+      expect(await h.getJournal(sourceType: 'receipt_voucher'), isEmpty);
+    });
+
+    test(
+      'سند قبض مسجّل على فاتورة: الحذف يعيد المتبقي، والتعديل يعيد التسجيل',
+      () async {
+        final h = await _open();
+        final id = await h.saveInvoice(
+          InvoiceDoc(
+            docNumber: 'INV-5',
+            docType: DocType.invoice,
+            dateIso: '2026-12-01',
+            clientName: 'عميل',
+            currency: 'ر.س',
+            items: [
+              InvoiceItem(
+                id: 'i',
+                code: 'A',
+                type: 'صنف',
+                quantity: 1,
+                unitPrice: 300,
+              ),
+            ],
+          ),
+        );
+        ReceiptVoucher rv(double amt) => ReceiptVoucher(
+          number: 'RV-0001',
+          dateIso: '2026-12-07',
+          payerName: 'عميل',
+          amount: amt,
+          invoiceRef: 'INV-5',
+        );
+        final r = await h.saveReceiptVoucher(rv(100), applyToInvoice: true);
+        expect(r.invoiceId, id);
+        expect((await h.getInvoice(id))!.remaining, 200);
+        final e = await h.updateReceiptVoucher(
+          r,
+          rv(250),
+          applyToInvoice: true,
+        );
+        expect((await h.getInvoice(id))!.remaining, 50);
+        expect(e.invoiceId, id);
+        // تعديل فاشل (يتجاوز المتبقي) يستعيد السند القديم كما كان
+        await expectLater(
+          h.updateReceiptVoucher(e, rv(999), applyToInvoice: true),
+          throwsArgumentError,
+        );
+        expect((await h.getInvoice(id))!.remaining, 50);
+        expect(await h.getReceiptVouchers(), hasLength(1));
+        final cur = (await h.getReceiptVouchers()).single;
+        await h.deleteReceiptVoucher(cur);
+        final doc = (await h.getInvoice(id))!;
+        expect(doc.remaining, 300);
+        expect(doc.payments, isEmpty);
+        expect(await h.getReceiptVouchers(), isEmpty);
+      },
+    );
+
+    test('المستحق لمورد يُخفَّض بسندات صرفه فقط', () async {
+      final h = await _open();
+      expect(await h.getSupplierPayable('مورد الأمل'), 0);
+      await h.savePaymentVoucher(_v('PV-0001', account: 'payable'));
+      await h.savePaymentVoucher(_v('PV-0002', amount: 10));
+      expect(await h.getSupplierPayable(' مورد الأمل '), -250);
+      expect(await h.getSupplierPayable('غيره'), 0);
+    });
+  });
+
+  testWidgets('القائمة: بحث وإجمالي، ثم حذف بتأكيد يعكس القيد', (tester) async {
+    late DbHelper h;
+    await tester.runAsync(() async {
+      h = await _open();
+      DbHelper.setInstanceForTesting(h);
+      await h.savePaymentVoucher(_v('PV-0001', amount: 100));
+      await h.savePaymentVoucher(
+        PaymentVoucher(
+          number: 'PV-0002',
+          dateIso: '2026-12-07',
+          payeeName: 'شركة الكهرباء',
+          amount: 50,
+        ),
+      );
+    });
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => SettingsProvider(),
+        child: const MaterialApp(home: PaymentVouchersScreen()),
+      ),
+    );
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(find.textContaining('PV-0001'), findsOneWidget);
+    expect(find.textContaining('PV-0002'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('voucher_search')), 'الكهرباء');
+    await tester.pump();
+    expect(find.textContaining('PV-0001'), findsNothing);
+    expect(find.textContaining('PV-0002'), findsOneWidget);
+    await tester.tap(find.textContaining('PV-0002'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voucher_act_delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voucher_delete_confirm')));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 400)),
+    );
+    await tester.pump();
+    final left = await tester.runAsync(() => h.getPaymentVouchers());
+    expect(left!.map((e) => e.number), ['PV-0001']);
+    final j = await tester.runAsync(
+      () => h.getJournal(sourceType: 'payment_voucher'),
+    );
+    expect(j, hasLength(2));
+  });
 }

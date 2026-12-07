@@ -14,6 +14,7 @@ class ReceiptVoucher {
     this.method = PaymentMethod.cash,
     this.purpose = '',
     this.invoiceRef = '',
+    this.invoiceId,
     this.createdAtIso,
   });
 
@@ -34,6 +35,9 @@ class ReceiptVoucher {
 
   /// مرجع نصي اختياري لرقم فاتورة (لا يعدّل الفاتورة).
   final String invoiceRef;
+
+  /// معرّف الفاتورة التي سُجّل عليها السند كدفعة (null = سند مستقل).
+  final int? invoiceId;
   final String? createdAtIso;
 
   /// أخطاء التحقق بالعربية (فارغة = السند صالح للحفظ).
@@ -55,6 +59,7 @@ class ReceiptVoucher {
     'method': method.name,
     'purpose': purpose.trim(),
     'invoice_ref': invoiceRef.trim(),
+    'invoice_id': invoiceId,
     'created_at': createdAtIso ?? DateTime.now().toIso8601String(),
   };
 
@@ -68,6 +73,7 @@ class ReceiptVoucher {
     method: PaymentMethodX.fromName('${m['method'] ?? 'cash'}'),
     purpose: '${m['purpose'] ?? ''}',
     invoiceRef: '${m['invoice_ref'] ?? ''}',
+    invoiceId: (m['invoice_id'] as num?)?.toInt(),
     createdAtIso: m['created_at'] as String?,
   );
 }
