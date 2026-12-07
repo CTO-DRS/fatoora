@@ -17,6 +17,7 @@ void main() {
   databaseFactory = databaseFactoryFfi;
 
   debtsPart2();
+  debtAlerts();
   test('CRUD: حفظ ودفعات وسقف السداد وحذف بالدفعات', () async {
     final db = DbHelper.instance;
     final saved = await db.saveDebt(
@@ -196,5 +197,44 @@ void debtsPart2() {
       now: DateTime(2026, 12, 7),
     );
     expect(String.fromCharCodes(st.take(5)), '%PDF-');
+  });
+}
+
+void debtAlerts() {
+  group('تنبيهات المواعيد', () {
+    test('قبل الاستحقاق بيوم وفي يومه، الأقرب أولاً، وما فات يُتجاهل', () {
+      final parties = DebtEngine.parties(
+        DebtEngine.fromManual([
+          Debt(
+            id: 1,
+            direction: DebtDirection.owedToMe,
+            party: 'علي',
+            amount: 500,
+            dateIso: '2026-12-01',
+            dueIso: '2026-12-10',
+            currency: 'ر.س',
+          ),
+          Debt(
+            id: 2,
+            direction: DebtDirection.iOwe,
+            party: 'مورد',
+            amount: 90,
+            dateIso: '2026-12-01',
+            dueIso: '2026-12-05',
+            currency: 'ر.س',
+          ),
+        ]),
+      );
+      final a = DebtEngine.upcomingAlerts(
+        parties,
+        now: DateTime(2026, 12, 7, 12),
+      );
+      expect(a.length, 2);
+      expect(a[0].when, DateTime(2026, 12, 9, 9));
+      expect(a[0].body, contains('علي'));
+      expect(a[1].when, DateTime(2026, 12, 10, 9));
+      expect(a[0].id, DebtEngine.alertIdBase);
+      expect(a[1].id, DebtEngine.alertIdBase + 1);
+    });
   });
 }

@@ -10,7 +10,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:fatoora/debts/debt_engine.dart';
 import 'package:fatoora/intelligence/notification_schedule_engine.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class LocalNotificationsService {
   LocalNotificationsService._();
@@ -77,6 +79,45 @@ class LocalNotificationsService {
   Future<void> showAll(Iterable<Reminder> reminders) async {
     for (final r in reminders) {
       await show(r);
+    }
+  }
+
+  /// يزامن تنبيهات مواعيد الديون: يلغي القديمة ويجدول القادمة بوقت مطلق
+  /// (غير دقيق عمداً: لا يحتاج إذن المنبّهات الدقيقة، وقد يتأخر دقائق).
+  /// يعيد عدد التنبيهات المجدولة (0 عند الفشل أو عدم الدعم).
+  Future<int> syncDebtAlerts(List<DebtAlert> alerts) async {
+    if (!_initialized) return 0;
+    try {
+      for (var k = 0; k < DebtEngine.alertMax; k++) {
+        await _plugin.cancel(DebtEngine.alertIdBase + k);
+      }
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: 'تذكيرات مواعيد الديون',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      );
+      var n = 0;
+      for (final a in alerts) {
+        await _plugin.zonedSchedule(
+          a.id,
+          a.title,
+          a.body,
+          tz.TZDateTime.from(a.when, tz.UTC),
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+        n++;
+      }
+      return n;
+    } catch (_) {
+      return 0;
     }
   }
 }

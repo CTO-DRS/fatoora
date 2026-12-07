@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../services/local_notifications_service.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:typed_data';
@@ -64,6 +65,9 @@ class _DebtsScreenState extends State<DebtsScreen> {
     try {
       final d = await loadDebts(context);
       if (!mounted) return;
+      LocalNotificationsService.instance.syncDebtAlerts(
+        DebtEngine.upcomingAlerts(d.parties),
+      );
       setState(() {
         _data = d;
         _loading = false;

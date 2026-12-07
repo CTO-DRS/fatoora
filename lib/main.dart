@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'screens/debts_screen.dart' show loadDebts;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -203,6 +204,12 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
           now: now,
         );
         if (dr != null) all.add(dr);
+        await LocalNotificationsService.instance.syncDebtAlerts(
+          DebtEngine.upcomingAlerts(
+            (await loadDebts(context, now: now)).parties,
+            now: now,
+          ),
+        );
       } catch (_) {}
       if (all.isEmpty) return;
       await LocalNotificationsService.instance.showAll(all);

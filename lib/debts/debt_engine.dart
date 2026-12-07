@@ -184,6 +184,20 @@ class DebtSummary {
   bool get isEmpty => byCurrency.isEmpty;
 }
 
+/// تنبيه مجدول لموعد استحقاق (يُعرض في وقته حتى لو التطبيق مغلق).
+class DebtAlert {
+  const DebtAlert({
+    required this.id,
+    required this.when,
+    required this.title,
+    required this.body,
+  });
+  final int id;
+  final DateTime when;
+  final String title;
+  final String body;
+}
+
 class DebtEngine {
   DebtEngine._();
 
@@ -437,5 +451,50 @@ class DebtEngine {
       );
     }
     return b.toString();
+  }
+
+  /// نطاق معرّفات التنبيهات المجدولة للديون.
+  static const int alertIdBase = 7000;
+  static const int alertMax = 40;
+
+  /// تنبيهات المواعيد القادمة: الساعة [hour] صباحاً قبل الاستحقاق بيوم وفي يومه.
+  /// الأقرب أولاً وبحد أقصى [alertMax]؛ ما فات وقته يُتجاهل.
+  static List<DebtAlert> upcomingAlerts(
+    List<PartyDebt> parties, {
+    DateTime? now,
+    int hour = 9,
+  }) {
+    final at = now ?? DateTime.now();
+    final raw = <(DateTime, String, String)>[];
+    for (final p in parties) {
+      for (final i in p.items) {
+        if (i.remaining <= 0 || i.due == null) continue;
+        final day = DateTime(i.due!.year, i.due!.month, i.due!.day);
+        final amount = '${_fmt(i.remaining)} ${p.currency}'.trim();
+        final recv = p.side == DebtSide.receivable;
+        final who = p.party;
+        final today = DateTime(day.year, day.month, day.day, hour);
+        final before = today.subtract(const Duration(days: 1));
+        final dueLine = recv
+            ? 'يستحق اليوم لك عند $who: $amount'
+            : 'يستحق اليوم عليك لـ $who: $amount';
+        final soonLine = recv
+            ? 'غداً يستحق لك عند $who: $amount'
+            : 'غداً يستحق عليك لـ $who: $amount';
+        raw.add((today, 'موعد استحقاق', dueLine));
+        raw.add((before, 'استحقاق غداً', soonLine));
+      }
+    }
+    final future = raw.where((r) => r.$1.isAfter(at)).toList()
+      ..sort((a, b) => a.$1.compareTo(b.$1));
+    return [
+      for (var k = 0; k < future.length && k < alertMax; k++)
+        DebtAlert(
+          id: alertIdBase + k,
+          when: future[k].$1,
+          title: future[k].$2,
+          body: future[k].$3,
+        ),
+    ];
   }
 }
