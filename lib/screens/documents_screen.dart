@@ -7,7 +7,10 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../invoices/recurring_schedule.dart';
+import '../database/db_helper.dart';
 import '../models/invoice.dart';
+import '../models/payment.dart';
+import '../models/receipt_voucher.dart';
 import '../security/access_control.dart';
 import '../services/invoices_provider.dart';
 import '../services/pdf_service.dart';
@@ -22,6 +25,16 @@ import 'pdf_preview_screen.dart';
 
 /// شاشة المستندات: بحث + حبوب فلترة + ترتيب + قائمة بطاقات
 /// حديثة بحركة دخول متدرجة، مع الحذف والتراجع وكل الإجراءات.
+/// فواتير مؤهلة للسداد الجماعي: فاتورة غير مسودة ولا ملغاة ولها متبقٍ.
+List<InvoiceDoc> payableDocs(List<InvoiceDoc> picked) => [
+  for (final d in picked)
+    if (d.docType == DocType.invoice &&
+        !d.isDraft &&
+        d.docStatus != DocStatus.cancelled &&
+        d.remaining > 0.004)
+      d,
+];
+
 class DocumentsScreen extends StatefulWidget {
   const DocumentsScreen({super.key});
 
@@ -71,6 +84,113 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         const SnackBar(content: Text('تعذر توليد الملخص')),
       );
     }
+  }
+
+  /// تسجيل سداد المتبقي كاملاً للمحدد بسند قبض لكل فاتورة (يقيّد في الدفتر).
+  /// يطلب تأكيداً صريحاً بالمبالغ وطريقة الدفع قبل أي كتابة.
+  Future<void> _payAllSelected(List<InvoiceDoc> all) async {
+    final list = payableDocs(all.where((d) => _sel.contains(d.id)).toList());
+    final messenger = ScaffoldMessenger.of(context);
+    if (list.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('لا توجد فواتير غير مسددة في التحديد')),
+      );
+      return;
+    }
+    final totals = <String, double>{};
+    for (final d in list) {
+      totals[d.currency] = (totals[d.currency] ?? 0) + d.remaining;
+    }
+    var method = PaymentMethod.cash;
+    final ok = await showDialog<PaymentMethod>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('تسجيل السداد الكامل'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${list.length} فاتورة، المبلغ المتبقي:'),
+                for (final e in totals.entries)
+                  Text(
+                    '${e.value.toStringAsFixed(2)} ${e.key.isEmpty ? 'ر.س' : e.key}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                const SizedBox(height: 8),
+                DropdownButton<PaymentMethod>(
+                  key: const Key('bulk_pay_method'),
+                  value: method,
+                  isExpanded: true,
+                  items: [
+                    for (final m in PaymentMethod.values)
+                      DropdownMenuItem(value: m, child: Text(m.label)),
+                  ],
+                  onChanged: (v) => setS(() => method = v ?? method),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'يُنشأ سند قبض لكل فاتورة ويُقيَّد في الدفتر.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                key: const Key('bulk_pay_confirm'),
+                onPressed: () => Navigator.pop(ctx, method),
+                child: const Text('تأكيد وتسجيل'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == null || !mounted) return;
+    final db = DbHelper.instance;
+    final provider = context.read<InvoicesProvider>();
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    var done = 0;
+    String? failed;
+    for (final d in list) {
+      try {
+        await db.saveReceiptVoucher(
+          ReceiptVoucher(
+            number: await db.nextReceiptNumber(),
+            dateIso: today,
+            payerName: d.clientName.trim().isEmpty ? d.docNumber : d.clientName,
+            amount: d.remaining,
+            currency: d.currency.isEmpty ? 'ر.س' : d.currency,
+            method: ok,
+            purpose: 'سداد ${d.docNumber}',
+            invoiceRef: d.docNumber,
+          ),
+          applyToInvoice: true,
+        );
+        await provider.refreshInvoice(d.id);
+        done++;
+      } catch (_) {
+        failed = d.docNumber;
+        break;
+      }
+    }
+    if (!mounted) return;
+    setState(_sel.clear);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failed == null
+              ? 'سُجّل سداد $done فاتورة'
+              : 'سُجّل $done وتوقف عند $failed',
+        ),
+      ),
+    );
   }
 
   Future<void> _handleAction(InvoiceDoc doc, String action) async {
@@ -332,6 +452,14 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                       if (d.id != null) _sel.add(d.id!);
                     }
                   }),
+                ),
+                IconButton(
+                  key: const Key('docs_sel_pay'),
+                  icon: const Icon(Icons.price_check_rounded),
+                  tooltip: 'تسجيل سداد المحدد',
+                  onPressed: () => _payAllSelected(
+                    context.read<InvoicesProvider>().invoices,
+                  ),
                 ),
                 IconButton(
                   key: const Key('docs_sel_pdf'),
