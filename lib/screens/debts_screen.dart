@@ -16,6 +16,8 @@ import '../services/settings_provider.dart';
 import '../services/voucher_csv.dart';
 import '../utils/formatters.dart';
 import 'debt_party_screen.dart';
+import 'package:printing/printing.dart';
+import '../services/debts_summary_pdf_service.dart';
 
 class DebtsData {
   DebtsData(this.parties, this.summary, this.manual);
@@ -98,6 +100,28 @@ class _DebtsScreenState extends State<DebtsScreen> {
       await Share.shareXFiles([XFile(path, mimeType: 'text/csv')]);
     } catch (_) {
       messenger.showSnackBar(const SnackBar(content: Text('تعذر التصدير')));
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    final d = _data;
+    if (d == null || d.parties.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final org = context.read<SettingsProvider>().org;
+      final b = await DebtsSummaryPdfService.build(
+        d.parties,
+        d.summary,
+        org: org,
+      );
+      await Printing.sharePdf(
+        bytes: Uint8List.fromList(b),
+        filename: 'تقرير الديون.pdf',
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذر توليد التقرير')),
+      );
     }
   }
 
@@ -273,6 +297,12 @@ class _DebtsScreenState extends State<DebtsScreen> {
           appBar: AppBar(
             title: const Text('الديون'),
             actions: [
+              IconButton(
+                key: const Key('debts_pdf'),
+                tooltip: 'تقرير PDF',
+                icon: const Icon(Icons.picture_as_pdf_rounded),
+                onPressed: _sharePdf,
+              ),
               IconButton(
                 key: const Key('debts_export'),
                 tooltip: 'تصدير CSV',

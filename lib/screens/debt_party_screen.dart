@@ -31,6 +31,60 @@ class DebtPartyScreen extends StatefulWidget {
 
 class _DebtPartyScreenState extends State<DebtPartyScreen> {
   late PartyDebt _p = widget.party;
+  List<({String ref, String date, double amount, String kind})> _history =
+      const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  /// سجل الدفعات: سندات باسم الطرف + دفعات الديون اليدوية.
+  Future<void> _loadHistory() async {
+    try {
+      final db = DbHelper.instance;
+      final key = DebtEngine.partyKey(_p.party);
+      final out = <({String ref, String date, double amount, String kind})>[];
+      if (_p.side == DebtSide.receivable) {
+        for (final v in await db.getReceiptVouchers(limit: 100000)) {
+          if (DebtEngine.partyKey(v.payerName) == key) {
+            out.add((
+              ref: v.number,
+              date: v.dateIso,
+              amount: v.amount,
+              kind: 'سند قبض',
+            ));
+          }
+        }
+      } else {
+        for (final v in await db.getPaymentVouchers(limit: 100000)) {
+          if (v.account == 'payable' &&
+              DebtEngine.partyKey(v.payeeName) == key) {
+            out.add((
+              ref: v.number,
+              date: v.dateIso,
+              amount: v.amount,
+              kind: 'سند صرف',
+            ));
+          }
+        }
+      }
+      for (final d in await db.getDebts()) {
+        if (DebtEngine.partyKey(d.party) != key) continue;
+        for (final x in d.payments) {
+          out.add((
+            ref: '#${d.id}',
+            date: x.dateIso,
+            amount: x.amount,
+            kind: 'دفعة دين',
+          ));
+        }
+      }
+      out.sort((a, b) => b.date.compareTo(a.date));
+      if (mounted) setState(() => _history = out);
+    } catch (_) {}
+  }
 
   Future<void> _reload() async {
     final d = await loadDebts(context);
@@ -47,6 +101,7 @@ class _DebtPartyScreenState extends State<DebtPartyScreen> {
       Navigator.pop(context); // سُدّد الرصيد بالكامل.
     } else {
       setState(() => _p = fresh!);
+      await _loadHistory();
     }
   }
 
@@ -266,6 +321,25 @@ class _DebtPartyScreenState extends State<DebtPartyScreen> {
                   title: Text(c.ref),
                   subtitle: Text(c.dateIso),
                   trailing: Text('-${fmtMoney(c.amount)}'),
+                ),
+            ],
+            if (_history.isNotEmpty) ...[
+              const Padding(
+                padding: EdgeInsets.only(top: 8, bottom: 4),
+                child: Text(
+                  'سجل الدفعات',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              for (final h in _history.take(30))
+                ListTile(
+                  key: const Key('history_row'),
+                  dense: true,
+                  title: Text('${h.kind} ${h.ref}'),
+                  subtitle: Text(
+                    h.date.length >= 10 ? h.date.substring(0, 10) : h.date,
+                  ),
+                  trailing: Text(fmtMoney(h.amount)),
                 ),
             ],
             const Padding(

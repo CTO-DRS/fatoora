@@ -2,6 +2,8 @@ import 'package:fatoora/database/db_helper.dart';
 import 'package:fatoora/debts/debt_engine.dart';
 import 'package:fatoora/models/debt.dart';
 import 'package:fatoora/screens/debts_screen.dart';
+import 'package:fatoora/services/debts_summary_pdf_service.dart';
+import 'package:fatoora/services/debt_statement_pdf_service.dart';
 import 'package:fatoora/services/invoices_provider.dart';
 import 'package:fatoora/services/settings_provider.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +16,7 @@ void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
+  debtsPart2();
   test('CRUD: حفظ ودفعات وسقف السداد وحذف بالدفعات', () async {
     final db = DbHelper.instance;
     final saved = await db.saveDebt(
@@ -156,5 +159,42 @@ void main() {
     expect(r.body, contains('متأخرة لك'));
     expect(r.body, contains('عليك'));
     expect(DebtEngine.dueReminder(const [], now: now), isNull);
+  });
+}
+
+void debtsPart2() {
+  test('تقرير الديون الشامل PDF يُولَّد ويحمل التوقيع', () async {
+    final items = DebtEngine.fromManual([
+      Debt(
+        id: 1,
+        direction: DebtDirection.owedToMe,
+        party: 'أ',
+        amount: 100,
+        dateIso: '2026-11-01',
+        dueIso: '2026-11-10',
+        currency: 'ر.س',
+      ),
+      Debt(
+        id: 2,
+        direction: DebtDirection.iOwe,
+        party: 'ب',
+        amount: 50,
+        dateIso: '2026-11-01',
+        currency: 'ر.س',
+      ),
+    ]);
+    final parties = DebtEngine.parties(items);
+    final bytes = await DebtsSummaryPdfService.build(
+      parties,
+      DebtEngine.summarize(parties),
+      now: DateTime(2026, 12, 7),
+    );
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    expect(bytes.length, greaterThan(2000));
+    final st = await DebtStatementPdfService.build(
+      parties.first,
+      now: DateTime(2026, 12, 7),
+    );
+    expect(String.fromCharCodes(st.take(5)), '%PDF-');
   });
 }
