@@ -2610,3 +2610,9 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 
 ## Batch 77 (v0.10.19)
 - Dark-mode visibility: owner-mark layout previews and the store logo box sit on white so transparent dark-ink images are visible.
+
+## Batch 78 (v0.10.20), full audit pass
+- Data safety: deleting an expense, a coupon or a saved scan (files removed from the device) now asks for confirmation (shared confirmDelete helper, tested).
+- Crop screen title was dark green on black; now white.
+- Catalog card template names readable in dark mode.
+- Guarded 4 setState calls after await with mounted checks (voice toggle, scan smart read, training mode, assistant image pick).

@@ -3,6 +3,7 @@
 /// أو إرفاق بسجل أو إنشاء سند صرف بعد المراجعة.
 library;
 
+import '../widgets/confirm_delete.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -167,6 +168,7 @@ class _DocumentHubScreenState extends State<DocumentHubScreen> {
   Future<void> _smartRead() async {
     if (_pages.isEmpty || _busy) return;
     if (!await _consent()) return;
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _note = null;
@@ -540,6 +542,13 @@ class _DocumentHubScreenState extends State<DocumentHubScreen> {
                 title: const Text('حذف'),
                 onTap: () async {
                   Navigator.pop(c);
+                  if (!await confirmDelete(
+                    context,
+                    title: 'حذف المستند الممسوح',
+                    body: 'ستُحذف صفحاته نهائياً من الجهاز. هل تريد المتابعة؟',
+                  )) {
+                    return;
+                  }
                   for (final n in r.pages) {
                     await ProductImageService.deleteIfPossible(n);
                   }

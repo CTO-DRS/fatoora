@@ -271,15 +271,15 @@ class _OwnerMarksSectionState extends State<OwnerMarksSection> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: SizedBox(
-                        height: 62,
-                        child: FittedBox(
-                          child: OwnerMarksPreview(
-                            layout: l,
-                            signature: s.signature,
-                            stamp: s.stamp,
+                          height: 62,
+                          child: FittedBox(
+                            child: OwnerMarksPreview(
+                              layout: l,
+                              signature: s.signature,
+                              stamp: s.stamp,
+                            ),
                           ),
                         ),
-                      ),
                       ),
                       const SizedBox(height: 4),
                       Text(

@@ -178,11 +178,11 @@ class _CustomerSignatureSheetState extends State<CustomerSignatureSheet> {
                     onPointerDown: _onDown,
                     onPointerMove: _onMove,
                     child: CustomPaint(
-                    painter: _SignaturePainter(
-                      points: _points,
-                      baselineColor: const Color(0xFFCBD5E1),
-                    ),
-                    child: const SizedBox.expand(),
+                      painter: _SignaturePainter(
+                        points: _points,
+                        baselineColor: const Color(0xFFCBD5E1),
+                      ),
+                      child: const SizedBox.expand(),
                     ),
                   ),
                 ),

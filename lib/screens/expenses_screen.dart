@@ -276,6 +276,24 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   Future<void> _delete(ExpenseRecord e) async {
     if (e.id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('حذف المصروف'),
+        content: const Text('سيُحذف هذا المصروف نهائياً. هل تريد المتابعة؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dCtx, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     await DbHelper.instance.deleteExpense(e.id!);
     _toast('تم حذف المصروف');
     _load();

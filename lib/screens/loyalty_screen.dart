@@ -1,3 +1,4 @@
+import '../widgets/confirm_delete.dart';
 import 'package:flutter/material.dart';
 
 import '../commerce/coupon_engine.dart';
@@ -312,6 +313,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen>
 
   Future<void> _deleteCoupon(Coupon c) async {
     if (c.id == null) return;
+    if (!await confirmDelete(context, title: 'حذف الكوبون')) return;
     await DbHelper.instance.deleteCoupon(c.id!);
     await _reload();
   }

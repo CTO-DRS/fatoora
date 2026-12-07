@@ -102,7 +102,9 @@ class _CardOptionsEditor extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
-                                color: selected ? _teal : Colors.black87,
+                                color: selected
+                                    ? _teal
+                                    : Theme.of(context).colorScheme.onSurface,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

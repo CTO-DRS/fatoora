@@ -171,6 +171,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final x = await ImagePicker().pickImage(source: source, imageQuality: 85);
     if (x == null) return;
     final bytes = await x.readAsBytes();
+    if (!mounted) return;
     setState(() {
       _bubbles.add(_Bubble(fromUser: true, image: bytes));
       _busy = true;

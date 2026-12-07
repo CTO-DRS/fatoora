@@ -40,6 +40,7 @@ class _TrainingModeScreenState extends State<TrainingModeScreen> {
       final result = await enterTrainingMode();
       if (!mounted) return;
       await _reloadProviders();
+      if (!mounted) return;
       setState(() => _lastResult = result);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

@@ -150,6 +150,7 @@ class _CommandCenterScreenState extends State<CommandCenterScreen> {
     if (_voiceState == VoiceState.listening ||
         _voiceState == VoiceState.processing) {
       await _voice.stop();
+      if (!mounted) return;
       setState(() {
         _voiceState = VoiceState.idle;
         _partial = '';

@@ -72,6 +72,13 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
         title: const Text('قص الصورة'),
         backgroundColor: Colors.black87,
         foregroundColor: Colors.white,
+        // ثيم التطبيق يلوّن عنوان الشريط بالأخضر الداكن فيضيع على الأسود.
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: !_ready
           ? const Center(child: CircularProgressIndicator())
