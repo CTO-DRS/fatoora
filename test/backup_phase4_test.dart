@@ -180,6 +180,27 @@ void main() {
     },
   );
 
+  test('الاستعادة مع نسخة أمان تنجح وتستبدل البيانات', () async {
+    final helper = await _openDb();
+    await _seedBusinessData(helper);
+    final before = await helper.readBackupSnapshot();
+    final raw = jsonEncode(
+      BackupService.buildFullBackupJson(before, defaultCurrency: 'SAR'),
+    );
+    final file = await _writeTempFile('safety.json', utf8.encode(raw));
+    final db = await helper.database;
+    await db.update('expenses', {'amount': 777.0});
+
+    final result = await BackupService.importFromJson(
+      file.path,
+      db: helper,
+      safetyCopy: true,
+    );
+    expect(result.documentCount, 1);
+    // مسار النسخة اختياري (قد يتعذر الحفظ في بيئة الاختبار) لكن الاستعادة تتم.
+    expect(await helper.readBackupSnapshot(), before);
+  });
+
   test('الملف JSON التالف لا يغيّر أي سجل قائم', () async {
     final helper = await _openDb();
     await _seedBusinessData(helper);

@@ -66,10 +66,14 @@ class BackupRestoreResult {
   const BackupRestoreResult({
     required this.documentCount,
     this.defaultCurrency,
+    this.safetyCopyPath,
   });
 
   final int documentCount;
   final String? defaultCurrency;
+
+  /// مسار نسخة أمان من البيانات السابقة حُفظت قبل الاستبدال (أو null).
+  final String? safetyCopyPath;
 }
 
 /// تصدير واستعادة نسخة احتياطية كاملة من البيانات (JSON)
@@ -778,10 +782,26 @@ class BackupService {
   static Future<BackupRestoreResult> importFromJson(
     String path, {
     DbHelper? db,
+    bool safetyCopy = false,
+    String safetyCurrency = '',
   }) async {
     final raw = await File(path).readAsString();
     final data = parseBackup(raw);
     final target = db ?? DbHelper.instance;
+    // الاستعادة تستبدل كل البيانات الحالية؛ نحفظ نسخة منها أولاً ليُمكن
+    // الرجوع إن كان الملف المختار خاطئاً. فشل النسخة لا يمنع الاستعادة
+    // (المستخدم أكّد الاستبدال) لكنه يُبلَّغ به عبر safetyCopyPath == null.
+    String? safetyPath;
+    if (safetyCopy) {
+      try {
+        safetyPath = await exportJson(
+          defaultCurrency: safetyCurrency,
+          db: target,
+        );
+      } catch (_) {
+        safetyPath = null;
+      }
+    }
     final count = data.hasFullSnapshot
         ? await target.replaceAllBackupTables(data.businessTables)
         : await target.replaceAllInvoices(
@@ -801,6 +821,7 @@ class BackupService {
     return BackupRestoreResult(
       documentCount: count,
       defaultCurrency: data.hasDefaultCurrency ? data.defaultCurrency : null,
+      safetyCopyPath: safetyPath,
     );
   }
 

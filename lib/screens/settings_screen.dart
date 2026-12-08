@@ -459,7 +459,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final path = file?.path;
       if (path == null) return;
       setState(() => _busy = true);
-      final result = await BackupService.importFromJson(path);
+      final result = await BackupService.importFromJson(
+        path,
+        safetyCopy: true,
+        safetyCurrency: context.read<SettingsProvider>().defaultCurrency,
+      );
       if (mounted) {
         if (result.defaultCurrency != null &&
             result.defaultCurrency!.isNotEmpty) {
@@ -470,7 +474,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await context.read<InvoicesProvider>().load();
         await context.read<InvoicesProvider>().reloadRegistries();
       }
-      _toast('تم استعادة ${result.documentCount} مستند بنجاح');
+      _toast(
+        result.safetyCopyPath != null
+            ? 'تم استعادة ${result.documentCount} مستند. حُفظت نسخة من بياناتك '
+                  'السابقة في مجلد Fatoora_Backup.'
+            : 'تم استعادة ${result.documentCount} مستند بنجاح '
+                  '(تعذر حفظ نسخة من البيانات السابقة).',
+      );
     } on FormatException {
       _toast('ملف النسخة الاحتياطية غير صالح');
     } catch (_) {

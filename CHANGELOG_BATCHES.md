@@ -2616,3 +2616,6 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 - Crop screen title was dark green on black; now white.
 - Catalog card template names readable in dark mode.
 - Guarded 4 setState calls after await with mounted checks (voice toggle, scan smart read, training mode, assistant image pick).
+
+## Batch 79 (v0.10.21), audit pass 2
+- Restore replaces all current data; the app now saves a safety copy of the current data (Fatoora_Backup) before replacing, and the toast says so (or says it could not). Restore itself was already transactional and validated.

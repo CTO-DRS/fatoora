@@ -55,11 +55,23 @@ void main() {
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     final pad = find.byKey(const Key('signature_pad'));
-    int count() => (t.widget<CustomPaint>(
-      find.descendant(of: pad, matching: find.byType(CustomPaint)),
-    ).painter! as dynamic).points.length as int;
+    int count() =>
+        (t
+                        .widget<CustomPaint>(
+                          find.descendant(
+                            of: pad,
+                            matching: find.byType(CustomPaint),
+                          ),
+                        )
+                        .painter!
+                    as dynamic)
+                .points
+                .length
+            as int;
     for (var stroke = 0; stroke < 3; stroke++) {
-      final g = await t.startGesture(t.getCenter(pad) + Offset(0, stroke * 10.0));
+      final g = await t.startGesture(
+        t.getCenter(pad) + Offset(0, stroke * 10.0),
+      );
       for (var i = 1; i <= 40; i++) {
         await g.moveBy(Offset(3, i.isEven ? 5 : -4));
         await t.pump(const Duration(milliseconds: 8));
