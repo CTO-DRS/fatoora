@@ -43,6 +43,41 @@ void main() {
       expect(entry.title, 'عطل مع تحويل الاتجاه');
     });
 
+    test(
+      'يحجب مفاتيح API وكلمات المرور ورموز الوصول من الرسالة والمكدس',
+      () {
+        final entry = CrashLogEngine.create(
+          source: CrashSource.platformError,
+          error:
+              'HTTP 401 {"apiKey":"api-secret-123",'
+              '"password":"private pass","access_token":"access-token-789"}',
+          stackTrace: StackTrace.fromString(
+            'Authorization: Bearer bearer-secret-456\n'
+            'GET /api?key=url-key-123&retry=2\n'
+            'https://svc-user:db-secret@host.test/api\n'
+            'Raw keys: sk-proj-1234567890abcdef '
+            'ghp_012345678901234567890123456789012345',
+          ),
+          now: DateTime(2026),
+        );
+
+        for (final secret in [
+          'api-secret-123',
+          'private pass',
+          'access-token-789',
+          'bearer-secret-456',
+          'url-key-123',
+          'db-secret',
+          'sk-proj-1234567890abcdef',
+          'ghp_012345678901234567890123456789012345',
+        ]) {
+          expect(entry.details, isNot(contains(secret)));
+        }
+        expect(entry.details, contains(kCrashRedactionMarker));
+        expect(entry.details, contains('retry=2'));
+      },
+    );
+
     test('عطل بلا رسالة مقروءة: عنوان صريح لا نص فارغ', () {
       final entry = CrashLogEngine.create(
         source: CrashSource.platformError,
@@ -188,6 +223,32 @@ void main() {
       final parsed = CrashLogEngine.parse(raw);
       expect(parsed.length, 1);
       expect(parsed.first.title, 'سليم');
+    });
+
+    test('السجلات القديمة والتسلسل الجديد يحجبان القيم قبل التقرير', () {
+      const oldRaw =
+          '{"entries":[{"id":"old","occurred_at":"2026-01-01T00:00:00.000",'
+          '"title":"token: legacy-title-token",'
+          '"details":"password=legacy-db-password"}]}';
+      final oldEntry = CrashLogEngine.parse(oldRaw).single;
+      final oldReport = CrashLogEngine.buildReportText([oldEntry]);
+      expect(oldReport, contains(kCrashRedactionMarker));
+      expect(oldReport, isNot(contains('legacy-title-token')));
+      expect(oldReport, isNot(contains('legacy-db-password')));
+
+      final directEntry = CrashEntry(
+        id: 'direct',
+        occurredAtIso: '2026-01-02T00:00:00.000',
+        source: CrashSource.platformError,
+        title: 'api_key=direct-api-secret',
+        details: 'client_secret: direct-client-secret',
+        appVersion: '0.3.24',
+        storeId: 'default',
+      );
+      final serialized = CrashLogEngine.serialize([directEntry]);
+      expect(serialized, contains(kCrashRedactionMarker));
+      expect(serialized, isNot(contains('direct-api-secret')));
+      expect(serialized, isNot(contains('direct-client-secret')));
     });
   });
 

@@ -80,8 +80,8 @@ class CrashEntry {
       id: (map['id'] as String?)?.trim() ?? occurredAt,
       occurredAtIso: occurredAt,
       source: parseCrashSource((map['source'] as String?) ?? ''),
-      title: (map['title'] as String?)?.trim() ?? '',
-      details: (map['details'] as String?) ?? '',
+      title: CrashLogEngine._sanitize((map['title'] as String?) ?? ''),
+      details: CrashLogEngine._sanitize((map['details'] as String?) ?? ''),
       appVersion: (map['app_version'] as String?)?.trim() ?? '',
       storeId: (map['store_id'] as String?)?.trim() ?? '',
     );
@@ -99,6 +99,9 @@ const int kCrashDetailsMaxLength = 8000;
 
 /// أقصى طول للتفاصيل داخل نص التقرير لكل سجل.
 const int kCrashReportDetailsMaxLength = 1200;
+
+/// علامة استبدال قيم الاعتماد التي حُجبت من سجل العطل.
+const String kCrashRedactionMarker = '[محجوب]';
 
 /// محرك سجل الأعطال — دوال ثابتة بلا حالة، حتمية تماماً.
 class CrashLogEngine {
@@ -168,7 +171,7 @@ class CrashLogEngine {
     final ordered = sortAndCap(entries);
     return const JsonEncoder.withIndent('  ').convert({
       'schema': 'crash_log_v1',
-      'entries': [for (final e in ordered) e.toMap()],
+      'entries': [for (final e in ordered) _sanitizeEntry(e).toMap()],
     });
   }
 
@@ -218,7 +221,7 @@ class CrashLogEngine {
     buf.writeln('آخر عطل: ${ordered.first.occurredAtIso}');
     buf.writeln();
     for (var i = 0; i < ordered.length; i++) {
-      final e = ordered[i];
+      final e = _sanitizeEntry(ordered[i]);
       buf
         ..writeln('(${i + 1}) ${e.title}')
         ..writeln('المصدر: ${e.source.label}')
@@ -236,8 +239,7 @@ class CrashLogEngine {
     return buf.toString().trimRight();
   }
 
-  /// تطبيع النص: توحيد نهايات الأسطر، إزالة المحارف غير المرئية
-  /// (ما عدا السطر الجديد)، ثم قصّ الفراغات الطرفية.
+  /// تطبيع النص وحجب قيم الاعتماد الشائعة قبل تخزينه أو مشاركته.
   static String _sanitize(String raw) {
     if (raw.isEmpty) return '';
     final normalized = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
@@ -253,8 +255,78 @@ class CrashLogEngine {
           ch == 0x2069;
       if (!isControl && !isBidiControl) buf.writeCharCode(ch);
     }
-    return buf.toString().trim();
+    return _redactSensitiveValues(buf.toString().trim());
   }
+
+  static const String _sensitiveKeyPattern =
+      r'(?:x-api-key|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|private[_ -]?key|secret[_ -]?key|password|passwd|secret|token|credential(?:s)?|authorization)';
+
+  static final RegExp _quotedSecretPattern = RegExp(
+    r'''(["']?''' +
+        _sensitiveKeyPattern +
+        r'''["']?\s*[:=]\s*)(["'])(.*?)\2''',
+    caseSensitive: false,
+  );
+
+  static final RegExp _unquotedSecretPattern = RegExp(
+    r'''(["']?''' +
+        _sensitiveKeyPattern +
+        r'''["']?\s*[:=]\s*)(?!["'])(?:Bearer\s+|Basic\s+)?([^\s&;,}\]]+)''',
+    caseSensitive: false,
+  );
+
+  static final RegExp _bearerSecretPattern = RegExp(
+    r'\bBearer\s+[^\s&;,}\]]+',
+    caseSensitive: false,
+  );
+
+  static final RegExp _queryKeySecretPattern = RegExp(
+    r'([?&]key=)[^&#\s]+',
+    caseSensitive: false,
+  );
+
+  static final RegExp _knownSecretPattern = RegExp(
+    r'\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{30,})\b',
+  );
+
+  static final RegExp _urlPasswordPattern = RegExp(
+    r'(https?://[^:/@\s]+:)[^/@\s]+(@)',
+    caseSensitive: false,
+  );
+
+  static String _redactSensitiveValues(String text) {
+    var redacted = text.replaceAllMapped(_quotedSecretPattern, (match) {
+      final quote = match[2]!;
+      return '${match[1]}$quote$kCrashRedactionMarker$quote';
+    });
+    redacted = redacted.replaceAllMapped(
+      _unquotedSecretPattern,
+      (match) => '${match[1]}$kCrashRedactionMarker',
+    );
+    redacted = redacted.replaceAllMapped(
+      _queryKeySecretPattern,
+      (match) => '${match[1]}$kCrashRedactionMarker',
+    );
+    redacted = redacted.replaceAll(_knownSecretPattern, kCrashRedactionMarker);
+    redacted = redacted.replaceAll(
+      _bearerSecretPattern,
+      'Bearer $kCrashRedactionMarker',
+    );
+    return redacted.replaceAllMapped(
+      _urlPasswordPattern,
+      (match) => '${match[1]}$kCrashRedactionMarker${match[2]}',
+    );
+  }
+
+  static CrashEntry _sanitizeEntry(CrashEntry entry) => CrashEntry(
+    id: entry.id,
+    occurredAtIso: entry.occurredAtIso,
+    source: entry.source,
+    title: _sanitize(entry.title),
+    details: _sanitize(entry.details),
+    appVersion: entry.appVersion,
+    storeId: entry.storeId,
+  );
 
   /// قصّ بالطول مع علامة القص — الحد 0 يعني النص كما هو.
   static String _truncate(String text, int max) {
