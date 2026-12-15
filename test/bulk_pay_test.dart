@@ -51,9 +51,17 @@ void main() {
   testWidgets('السداد الجماعي: تحديد بضغطة مطوّلة ثم تأكيد يسدد المتبقي', (
     t,
   ) async {
+    late DbHelper testDb;
     late int idA;
     await t.runAsync(() async {
-      idA = await DbHelper.instance.saveInvoice(inv('BP-1', 100, 0));
+      testDb = await DbHelper.openForTesting();
+      DbHelper.setInstanceForTesting(testDb);
+      idA = await testDb.saveInvoice(inv('BP-1', 100, 0));
+    });
+    addTearDown(() async {
+      await t.pumpWidget(const SizedBox.shrink());
+      DbHelper.clearInstanceForTesting();
+      await (await testDb.database).close();
     });
     await t.pumpWidget(
       MultiProvider(
@@ -88,11 +96,9 @@ void main() {
       await t.runAsync(() => Future.delayed(const Duration(milliseconds: 150)));
       await t.pump(const Duration(milliseconds: 100));
     }
-    final after = await t.runAsync(() => DbHelper.instance.getInvoice(idA));
+    final after = await t.runAsync(() => testDb.getInvoice(idA));
     expect(after!.paidAmount, 100);
-    final rv = await t.runAsync(
-      () => DbHelper.instance.getReceiptVouchers(limit: 10),
-    );
+    final rv = await t.runAsync(() => testDb.getReceiptVouchers(limit: 10));
     expect(rv!.length, 1);
     expect(rv.first.amount, 100);
     expect(rv.first.invoiceRef, 'BP-1');
