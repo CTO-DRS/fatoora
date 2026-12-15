@@ -222,7 +222,20 @@ class DailyReport {
 
   void validate() {
     if (storeId.trim().isEmpty) throw ArgumentError('معرّف المتجر مطلوب');
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(reportDateIso)) {
+    final dateMatch = RegExp(
+      r'^(\d{4})-(\d{2})-(\d{2})$',
+    ).firstMatch(reportDateIso);
+    if (dateMatch == null) {
+      throw ArgumentError('تاريخ التقرير غير صالح');
+    }
+    final year = int.parse(dateMatch.group(1)!);
+    final month = int.parse(dateMatch.group(2)!);
+    final day = int.parse(dateMatch.group(3)!);
+    if (year < 1 ||
+        month < 1 ||
+        month > 12 ||
+        day < 1 ||
+        day > DateTime.utc(year, month + 1, 0).day) {
       throw ArgumentError('تاريخ التقرير غير صالح');
     }
     if (currency.trim().isEmpty) throw ArgumentError('عملة التقرير مطلوبة');

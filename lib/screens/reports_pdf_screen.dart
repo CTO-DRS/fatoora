@@ -11,6 +11,7 @@ import '../reports/daily_report.dart';
 import '../services/file_service.dart';
 import '../services/invoices_provider.dart';
 import '../services/pdf_service.dart' show PdfTemplateOptions;
+import '../services/daily_report_csv_service.dart';
 import '../services/reports_pdf_service.dart';
 import '../services/settings_provider.dart';
 import '../services/statement_export_service.dart';
@@ -195,6 +196,48 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
     }
   }
 
+  /// حفظ لقطة التقرير اليومي أو مشاركتها كملف CSV.
+  Future<void> _exportDailyCsv({required bool share}) async {
+    final report = widget.dailyReport;
+    if (report == null) return;
+    final fileName = DailyReportCsvService.fileName(report);
+    final bytes = Uint8List.fromList(DailyReportCsvService.bytes(report));
+    try {
+      if (share) {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(bytes, name: fileName, mimeType: 'text/csv'),
+            ],
+            title: 'سند تقرير يومي CSV ${report.reportDateIso}',
+          ),
+        );
+        return;
+      }
+      final path = await FileService.saveBytes(
+        bytes,
+        fileName,
+        folder: 'Fatoora_CSV',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تم حفظ التقرير CSV في: $path'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            share ? 'تعذرت مشاركة التقرير CSV' : 'تعذر حفظ التقرير CSV',
+          ),
+        ),
+      );
+    }
+  }
+
   /// مشاركة رسالة واتساب نصية تضم ملخص كشف الحساب.
   Future<void> _shareStatementText() async {
     final st = _statement;
@@ -220,35 +263,61 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
       appBar: AppBar(
         title: Text('معاينة $_title'),
         actions: [
-          if (widget.kind == _Kind.statement)
+          if (widget.kind == _Kind.statement || widget.kind == _Kind.daily)
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert_rounded),
-              tooltip: 'تصدير ومشاركة',
+              tooltip: 'خيارات التصدير',
               onSelected: (v) {
                 if (v == 'csv') _exportStatementCsv();
                 if (v == 'text') _shareStatementText();
+                if (v == 'daily_csv_save') _exportDailyCsv(share: false);
+                if (v == 'daily_csv_share') _exportDailyCsv(share: true);
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'csv',
-                  child: Row(
-                    children: [
-                      Icon(Icons.table_view_rounded),
-                      SizedBox(width: 10),
-                      Text('تصدير CSV'),
-                    ],
+                if (widget.kind == _Kind.statement) ...[
+                  const PopupMenuItem(
+                    value: 'csv',
+                    child: Row(
+                      children: [
+                        Icon(Icons.table_view_rounded),
+                        SizedBox(width: 10),
+                        Text('تصدير CSV'),
+                      ],
+                    ),
                   ),
-                ),
-                const PopupMenuItem(
-                  value: 'text',
-                  child: Row(
-                    children: [
-                      Icon(Icons.chat_rounded),
-                      SizedBox(width: 10),
-                      Text('مشاركة نص واتساب'),
-                    ],
+                  const PopupMenuItem(
+                    value: 'text',
+                    child: Row(
+                      children: [
+                        Icon(Icons.chat_rounded),
+                        SizedBox(width: 10),
+                        Text('مشاركة نص واتساب'),
+                      ],
+                    ),
                   ),
-                ),
+                ],
+                if (widget.kind == _Kind.daily) ...[
+                  const PopupMenuItem(
+                    value: 'daily_csv_save',
+                    child: Row(
+                      children: [
+                        Icon(Icons.save_alt_rounded),
+                        SizedBox(width: 10),
+                        Text('حفظ التقرير CSV'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'daily_csv_share',
+                    child: Row(
+                      children: [
+                        Icon(Icons.share_rounded),
+                        SizedBox(width: 10),
+                        Text('مشاركة التقرير CSV'),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
         ],
