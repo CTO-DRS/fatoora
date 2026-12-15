@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../commerce/store_profile.dart';
+import '../commerce/store_time_zone.dart';
 import '../services/inventory_provider.dart';
 import '../services/invoices_provider.dart';
 import '../services/intelligence_provider.dart';
@@ -57,6 +58,99 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
         _profiles = profiles;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _editTimeZone(StoreProfile profile) async {
+    final searchController = TextEditingController();
+    final choices = StoreTimeZone.supportedIds;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final query = searchController.text.trim().toLowerCase();
+          final filtered = choices
+              .where((id) {
+                final label = StoreTimeZone.label(id).toLowerCase();
+                return id.toLowerCase().contains(query) ||
+                    label.contains(query);
+              })
+              .take(100)
+              .toList();
+          return AlertDialog(
+            title: Text('توقيت ${profile.name}'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      'يُستخدم لتحديد يوم التقرير للمبيعات والمصروفات.',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: searchController,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      labelText: 'ابحث عن مدينة أو منطقة IANA',
+                      hintText: 'مثال: Riyadh أو America/New_York',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 320,
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final id = filtered[index];
+                        final isSelected = id == profile.timeZoneId;
+                        final title = id == StoreTimeZone.systemId
+                            ? 'توقيت الجهاز (افتراضي)'
+                            : id;
+                        return ListTile(
+                          dense: true,
+                          leading: Icon(
+                            isSelected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : null,
+                          ),
+                          title: Text(title),
+                          onTap: () => Navigator.pop(dialogContext, id),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    searchController.dispose();
+    if (selected == null || selected == profile.timeZoneId) return;
+    await StoreProfileService.updateProfile(
+      profile.copyWith(timeZoneId: selected),
+    );
+    await _reload();
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('تم تحديث توقيت ${profile.name}')));
     }
   }
 
@@ -387,6 +481,7 @@ class _StoreSwitcherSheetState extends State<_StoreSwitcherSheet> {
                         profile: p,
                         isActive: isActive,
                         onSwitch: () => _switchTo(p),
+                        onEditTimeZone: () => _editTimeZone(p),
                         onDelete: p.isDefault || isActive
                             ? null
                             : () => _deleteStore(p),
@@ -434,12 +529,14 @@ class _StoreTile extends StatelessWidget {
     required this.profile,
     required this.isActive,
     required this.onSwitch,
+    required this.onEditTimeZone,
     required this.onDelete,
   });
 
   final StoreProfile profile;
   final bool isActive;
   final VoidCallback onSwitch;
+  final VoidCallback onEditTimeZone;
   final VoidCallback? onDelete;
 
   @override
@@ -503,6 +600,7 @@ class _StoreTile extends StatelessWidget {
           [
             profile.activity.label,
             profile.currency,
+            StoreTimeZone.label(profile.timeZoneId),
             if (profile.phone.isNotEmpty) profile.phone,
           ].join(' • '),
           style: const TextStyle(fontSize: 11),
@@ -512,6 +610,12 @@ class _StoreTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            IconButton(
+              icon: const Icon(Icons.schedule_rounded, size: 20),
+              tooltip: 'تعديل توقيت التقارير',
+              color: const Color(0xFF0F766E),
+              onPressed: onEditTimeZone,
+            ),
             if (!isActive)
               IconButton(
                 icon: const Icon(Icons.swap_horiz_rounded),

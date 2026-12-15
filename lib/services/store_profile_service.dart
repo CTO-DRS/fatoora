@@ -109,6 +109,7 @@ class StoreProfileService {
     String currency = 'SAR',
     String activityId = 'general',
     String locale = 'ar',
+    String timeZoneId = 'system',
     int accentColorValue = 0xFF12B886,
     int darkColorValue = 0xFF0F766E,
   }) async {
@@ -123,6 +124,7 @@ class StoreProfileService {
         currency: currency,
         activityId: activityId,
         locale: locale,
+        timeZoneId: timeZoneId,
         accentColorValue: accentColorValue,
         darkColorValue: darkColorValue,
         createdAtIso: DateTime.now().toIso8601String(),

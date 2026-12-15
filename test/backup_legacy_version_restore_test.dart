@@ -252,6 +252,21 @@ void main() {
       expect(row['category'], 'مجوهرات');
     },
   );
+
+  test('استعادة نسخة v27 بلا جدول التقارير اليومية تنجح على v29', () async {
+    final payload = _buildV17Payload()..['database_version'] = 27;
+    final tables = Map<String, Object?>.from(payload['business_tables']! as Map)
+      ..remove('daily_reports');
+    payload['business_tables'] = tables;
+
+    final data = BackupService.parseBackup(jsonEncode(payload));
+    expect(data.businessTables['daily_reports'], isEmpty);
+
+    final target = await _openDb();
+    await target.replaceAllBackupTables(data.businessTables);
+    final restored = await target.readBackupSnapshot();
+    expect(restored['daily_reports'], isEmpty);
+  });
 }
 
 /// يبني محتوى نسخة v17 نظيف يحتوي صنف كتالوج واحد بأعمدة v15/v16/v17

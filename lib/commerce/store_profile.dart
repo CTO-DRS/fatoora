@@ -11,6 +11,8 @@ library;
 
 import 'dart:math';
 
+import 'store_time_zone.dart';
+
 /// أنواع النشاط المدعومة (تُستخدم لاقتراح قوالب الأصناف).
 class StoreActivity {
   const StoreActivity._(this.id, this.label);
@@ -57,6 +59,7 @@ class StoreProfile {
     this.currency = 'SAR',
     this.activityId = 'general',
     this.locale = 'ar',
+    this.timeZoneId = StoreTimeZone.systemId,
     this.pdfTemplateIndex = 0,
     this.createdAtIso = '',
   });
@@ -91,6 +94,9 @@ class StoreProfile {
   /// اللغة المفضلة ('ar' أو 'en').
   String locale;
 
+  /// معرّف منطقة IANA للمتجر أو `system` لاستخدام توقيت الجهاز.
+  String timeZoneId;
+
   /// قالب PDF المفضل (0=classic, 1=modern, 2=compact).
   int pdfTemplateIndex;
 
@@ -115,6 +121,7 @@ class StoreProfile {
     'currency': currency,
     'activity_id': activityId,
     'locale': locale,
+    'time_zone_id': timeZoneId,
     'pdf_template': pdfTemplateIndex,
     'created_at': createdAtIso,
   };
@@ -133,6 +140,9 @@ class StoreProfile {
     currency: '${map['currency'] ?? 'SAR'}',
     activityId: '${map['activity_id'] ?? 'general'}',
     locale: '${map['locale'] ?? 'ar'}',
+    timeZoneId: StoreTimeZone.normalize(
+      '${map['time_zone_id'] ?? StoreTimeZone.systemId}',
+    ),
     pdfTemplateIndex: _toInt(map['pdf_template']) ?? 0,
     createdAtIso: '${map['created_at'] ?? ''}',
   );
@@ -150,6 +160,7 @@ class StoreProfile {
     String? currency,
     String? activityId,
     String? locale,
+    String? timeZoneId,
     int? pdfTemplateIndex,
   }) => StoreProfile(
     id: id,
@@ -165,6 +176,7 @@ class StoreProfile {
     currency: currency ?? this.currency,
     activityId: activityId ?? this.activityId,
     locale: locale ?? this.locale,
+    timeZoneId: timeZoneId ?? this.timeZoneId,
     pdfTemplateIndex: pdfTemplateIndex ?? this.pdfTemplateIndex,
     createdAtIso: createdAtIso,
   );

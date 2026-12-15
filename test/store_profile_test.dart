@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fatoora/commerce/store_profile.dart';
+import 'package:fatoora/commerce/store_time_zone.dart';
 import 'package:fatoora/services/store_profile_service.dart';
 import 'package:fatoora/database/db_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,6 +36,7 @@ void main() {
       expect(p.currency, 'SAR');
       expect(p.activityId, 'general');
       expect(p.locale, 'ar');
+      expect(p.timeZoneId, StoreTimeZone.systemId);
       expect(p.isDefault, isTrue);
     });
 
@@ -53,6 +55,7 @@ void main() {
         currency: 'USD',
         activityId: 'jewelry',
         locale: 'en',
+        timeZoneId: 'Asia/Riyadh',
         pdfTemplateIndex: 1,
         createdAtIso: _now,
       );
@@ -63,6 +66,7 @@ void main() {
       expect(restored.currency, 'USD');
       expect(restored.activityId, 'jewelry');
       expect(restored.locale, 'en');
+      expect(restored.timeZoneId, 'Asia/Riyadh');
       expect(restored.accentColorValue, 0xFF2563EB);
       expect(restored.darkColorValue, 0xFF1E3A8A);
       expect(restored.pdfTemplateIndex, 1);
@@ -75,6 +79,15 @@ void main() {
       expect(p.name, 'متجر');
       expect(p.accentColorValue, 0xFF12B886, reason: 'اللون الافتراضي');
       expect(p.currency, 'SAR');
+      expect(p.timeZoneId, StoreTimeZone.systemId);
+      expect(
+        StoreProfile.fromMap({
+          'id': 'invalid-zone',
+          'name': 'متجر',
+          'time_zone_id': 'Mars/Olympus',
+        }).timeZoneId,
+        StoreTimeZone.systemId,
+      );
     });
 
     test('copyWith يُنشئ نسخة بالحقول المحدّثة فقط', () {
@@ -129,6 +142,26 @@ void main() {
       expect(created.currency, 'SAR');
       expect(created.activityId, 'clothing');
     });
+
+    test(
+      'createProfile and updateProfile preserve the selected time zone',
+      () async {
+        final id = await StoreProfileService.createProfile(
+          name: 'فرع الرياض',
+          timeZoneId: 'Asia/Riyadh',
+        );
+        var profiles = await StoreProfileService.loadProfiles();
+        var profile = profiles.firstWhere((item) => item.id == id);
+        expect(profile.timeZoneId, 'Asia/Riyadh');
+
+        await StoreProfileService.updateProfile(
+          profile.copyWith(timeZoneId: 'America/New_York'),
+        );
+        profiles = await StoreProfileService.loadProfiles();
+        profile = profiles.firstWhere((item) => item.id == id);
+        expect(profile.timeZoneId, 'America/New_York');
+      },
+    );
 
     test('updateProfile يحدّث الحقول دون فقدان المعرّف', () async {
       final id = await StoreProfileService.createProfile(name: 'متجر');

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../intelligence/aging_engine.dart';
 import '../intelligence/period_engine.dart';
+import '../reports/daily_report.dart';
 import '../services/file_service.dart';
 import '../services/invoices_provider.dart';
 import '../services/pdf_service.dart' show PdfTemplateOptions;
@@ -21,25 +22,35 @@ class ReportsPdfScreen extends StatefulWidget {
   const ReportsPdfScreen.aging({super.key})
     : kind = _Kind.aging,
       customerName = '',
-      range = null;
+      range = null,
+      dailyReport = null;
 
   const ReportsPdfScreen.statement({super.key, required this.customerName})
     : kind = _Kind.statement,
-      range = null;
+      range = null,
+      dailyReport = null;
 
   const ReportsPdfScreen.period({super.key, required this.range})
     : kind = _Kind.period,
-      customerName = '';
+      customerName = '',
+      dailyReport = null;
+
+  const ReportsPdfScreen.daily({super.key, required DailyReport report})
+    : kind = _Kind.daily,
+      customerName = '',
+      range = null,
+      dailyReport = report;
 
   final _Kind kind;
   final String customerName;
   final PeriodRange? range;
+  final DailyReport? dailyReport;
 
   @override
   State<ReportsPdfScreen> createState() => _ReportsPdfScreenState();
 }
 
-enum _Kind { aging, statement, period }
+enum _Kind { aging, statement, period, daily }
 
 class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
   Future<Uint8List>? _future;
@@ -61,6 +72,8 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
         return 'كشف حساب ${widget.customerName}';
       case _Kind.period:
         return 'ملخص الفترة';
+      case _Kind.daily:
+        return 'سند تقرير يومي';
     }
   }
 
@@ -103,6 +116,15 @@ class _ReportsPdfScreenState extends State<ReportsPdfScreen> {
         );
         _fileName = 'ملخص الفترة ${ReportsPdfService.stamp()}.pdf';
         return ReportsPdfService.buildPeriodReport(
+          report,
+          org: org,
+          options: options,
+        );
+      case _Kind.daily:
+        final report = widget.dailyReport;
+        if (report == null) throw StateError('لقطة التقرير اليومي مفقودة');
+        _fileName = 'سند تقرير يومي ${report.reportDateIso}.pdf';
+        return ReportsPdfService.buildDailyReport(
           report,
           org: org,
           options: options,

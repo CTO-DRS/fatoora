@@ -32,6 +32,7 @@ import '../security/audit_log.dart';
 import '../sync/invoice_sync_models.dart';
 import '../sync/sync_id.dart';
 import '../utils/formatters.dart';
+import '../reports/daily_report.dart';
 
 /// قاعدة بيانات محلية (SQLite عبر sqflite) لحفظ الفواتير وجداول الجرد
 /// والرجوع إليها وتعديلها في أي وقت دون الحاجة للإنترنت.
@@ -198,6 +199,7 @@ class DbHelper {
     'catalog_items',
     'suppliers',
     'invoices',
+    'daily_reports',
     'invoice_items',
     'payments',
     'recurring_templates',
@@ -247,6 +249,7 @@ class DbHelper {
     'customers',
     'cost_centers',
     'accounts',
+    'daily_reports',
   ];
 
   static const List<String> _backupInsertOrder = [
@@ -257,6 +260,7 @@ class DbHelper {
     'suppliers',
     'invoices',
     'purchases',
+    'daily_reports',
     'invoice_items',
     'payments',
     'recurring_templates',
@@ -393,6 +397,8 @@ class DbHelper {
         await migrateToV25(db, nowIso: nowIso());
         await migrateToV26(db, nowIso: nowIso());
         await migrateToV27(db, nowIso: nowIso());
+        await migrateToV28(db, nowIso: nowIso());
+        await migrateToV29(db, nowIso: nowIso());
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // ترقية الإصدار 1 إلى 2: إضافة عمود المبلغ المدفوع
@@ -508,6 +514,12 @@ class DbHelper {
         }
         if (oldVersion < 27) {
           await migrateToV27(db, nowIso: nowIso());
+        }
+        if (oldVersion < 28) {
+          await migrateToV28(db, nowIso: nowIso());
+        }
+        if (oldVersion < 29) {
+          await migrateToV29(db, nowIso: nowIso());
         }
       },
     );
@@ -2664,6 +2676,108 @@ class DbHelper {
           ..payments.addAll(paymentsByDoc[row['id'] as int] ?? const []),
     ];
   }
+
+  // ---------- لقطات التقارير اليومية ----------
+
+  /// أرشيف المتجر النشط فقط؛ كل تقرير مستقل عن سجلاته المالية المصدرية.
+  Future<List<DailyReport>> getDailyReports() async {
+    final db = await database;
+    final rows = await db.query(
+      'daily_reports',
+      where: 'store_id = ?',
+      whereArgs: [activeStoreId],
+      orderBy: 'report_date_iso DESC, id DESC',
+    );
+    return rows
+        .map((row) => DailyReport.fromMap(Map<String, Object?>.from(row)))
+        .toList(growable: false);
+  }
+
+  Future<DailyReport?> getDailyReport(int id) async {
+    final db = await database;
+    final rows = await db.query(
+      'daily_reports',
+      where: 'id = ? AND store_id = ?',
+      whereArgs: [id, activeStoreId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return DailyReport.fromMap(Map<String, Object?>.from(rows.first));
+  }
+
+  Future<DailyReport?> getDailyReportByScope({
+    required String reportDateIso,
+    required String currencyKey,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'daily_reports',
+      where: 'store_id = ? AND report_date_iso = ? AND currency_key = ?',
+      whereArgs: [activeStoreId, reportDateIso, currencyKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return DailyReport.fromMap(Map<String, Object?>.from(rows.first));
+  }
+
+  /// حفظ لقطة التقرير داخل قاعدة المتجر الحالية فقط، بلا أي قيد مالي.
+  /// يمنع تكرار سند للمتجر/التاريخ/العملة في طبقة التطبيق وقيد SQLite.
+  Future<int> saveDailyReport(DailyReport report) => guardWrite(() async {
+    report.validate();
+    if (report.storeId != activeStoreId) {
+      throw StateError('لا يمكن حفظ سند لمتجر غير نشط');
+    }
+    final db = await database;
+    return db.transaction((txn) async {
+      final scopeWhere = <String>[
+        'store_id = ?',
+        'report_date_iso = ?',
+        'currency_key = ?',
+      ];
+      final scopeArgs = <Object?>[
+        report.storeId,
+        report.reportDateIso,
+        report.currencyKey,
+      ];
+      if (report.id != null) {
+        scopeWhere.add('id != ?');
+        scopeArgs.add(report.id);
+      }
+      final conflict = await txn.query(
+        'daily_reports',
+        columns: ['id'],
+        where: scopeWhere.join(' AND '),
+        whereArgs: scopeArgs,
+        limit: 1,
+      );
+      if (conflict.isNotEmpty) {
+        throw StateError('يوجد سند محفوظ لهذا التاريخ والعملة في هذا المتجر');
+      }
+
+      final now = nowIso();
+      final values = report.toMap(nowIso: now);
+      if (report.id == null) return txn.insert('daily_reports', values);
+
+      final current = await txn.query(
+        'daily_reports',
+        columns: ['created_at'],
+        where: 'id = ? AND store_id = ?',
+        whereArgs: [report.id, report.storeId],
+        limit: 1,
+      );
+      if (current.isEmpty) throw StateError('السند المطلوب تحديثه غير موجود');
+      values
+        ..remove('id')
+        ..['created_at'] = current.first['created_at'];
+      await txn.update(
+        'daily_reports',
+        values,
+        where: 'id = ? AND store_id = ?',
+        whereArgs: [report.id, report.storeId],
+      );
+      return report.id!;
+    });
+  });
 
   // ---------- قراءة مجهزة بصفحات (المرحلة 1 — R6) ----------
   // بدل تحميل كل المستندات وأصنافها ودفعاتها في الذاكرة عند كل دورة،

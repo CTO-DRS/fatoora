@@ -38,6 +38,7 @@ import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ui_kit.dart';
 import 'reports_pdf_screen.dart';
+import 'reports/daily_reports_screen.dart';
 import 'deferred_customers_screen.dart';
 import 'general_ledger_screen.dart';
 import 'debts_screen.dart';
@@ -398,6 +399,57 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           Text(
                             'متى تبيع أكثر؟ تحليل ساعات اليوم وأيام الأسبوع '
                             'مع نصائح لجدولة الموظفين والعروض.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // ---------- سندات التقارير اليومية ----------
+            SectionHeader(title: 'التقارير اليومية', icon: Icons.today_rounded),
+            const SizedBox(height: 10),
+            SoftCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DailyReportsScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF12B886).withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.receipt_long_rounded,
+                        color: Color(0xFF0F766E),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'سند مبيعات ومصروفات اليوم',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            'إنشاء لقطة محفوظة، معاينتها وتصديرها PDF من الأرشيف.',
                             style: TextStyle(
                               fontSize: 12,
                               color: scheme.onSurfaceVariant,

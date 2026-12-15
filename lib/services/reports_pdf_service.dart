@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../intelligence/aging_engine.dart';
 import '../models/payment.dart';
 import '../intelligence/period_engine.dart';
+import '../reports/daily_report.dart';
 import '../services/pdf_service.dart' show PdfService, PdfTemplateOptions;
 import '../services/settings_provider.dart';
 import '../utils/formatters.dart';
@@ -541,6 +542,186 @@ class ReportsPdfService {
       body,
       org: org,
       options: options,
+    );
+  }
+
+  /// إنشاء سند يومي من لقطة محفوظة أو مسودة؛ لا يقرأ سجلات مالية عند التصدير.
+  static Future<Uint8List> buildDailyReport(
+    DailyReport report, {
+    OrgInfo org = const OrgInfo(),
+    PdfTemplateOptions options = PdfTemplateOptions.defaults,
+  }) async {
+    final dateParts = report.reportDateIso
+        .split('-')
+        .map(int.tryParse)
+        .toList();
+    final reportDate =
+        dateParts.length == 3 && dateParts.every((e) => e != null)
+        ? DateTime(dateParts[0]!, dateParts[1]!, dateParts[2]!)
+        : DateTime.now();
+    final yesterday = reportDate.subtract(const Duration(days: 1));
+    String dayText(DateTime date) => DateFormat('yyyy/MM/dd').format(date);
+    final suffix = report.currency.trim().isEmpty
+        ? ''
+        : ' ${report.currency.trim()}';
+    String money(int minor) =>
+        '${formatMinorAmount(minor, report.currencyDecimals)}$suffix';
+
+    // لون فاتورة البترولي ثابت لهذا السند فقط؛ لا يغيّر إعدادات القوالب.
+    final dailyOptions = PdfTemplateOptions(
+      template: options.template,
+      paperSize: options.paperSize,
+      headerColorInt: 0xFF0F766E,
+      secondaryColorInt: options.secondaryColorInt,
+      a4MarginMm: options.a4MarginMm,
+      thermalMarginMm: options.thermalMarginMm,
+      fontScale: options.fontScale,
+      logoBytes: options.logoBytes,
+      showUnitColumn: options.showUnitColumn,
+      showWholesaleColumns: options.showWholesaleColumns,
+      showNotesColumn: options.showNotesColumn,
+      showPaymentsTable: options.showPaymentsTable,
+      hideEmptyColumns: options.hideEmptyColumns,
+      showSignatures: options.showSignatures,
+      showQr: options.showQr,
+    );
+    final timezone = report.timezoneLabel.trim().isEmpty
+        ? 'التوقيت المحلي للجهاز'
+        : report.timezoneLabel.trim();
+    final subtitle = [
+      if (report.storeName.trim().isNotEmpty) report.storeName.trim(),
+      'التاريخ ${dayText(reportDate)}',
+      'العملة ${report.currency.trim()}',
+      timezone,
+    ].join(' • ');
+    final (regular, bold) = await PdfService.loadFonts();
+
+    final salesRows = <List<String>>[
+      const ['البند', 'التاريخ', 'مصدر المبلغ', 'المبلغ'],
+      [
+        'مبيعات الأمس',
+        dayText(yesterday),
+        report.yesterdaySales.sourceSummary,
+        money(report.yesterdaySales.amountMinor),
+      ],
+      [
+        'مبيعات اليوم',
+        dayText(reportDate),
+        report.todaySales.sourceSummary,
+        money(report.todaySales.amountMinor),
+      ],
+    ];
+    final expenseRows = <List<String>>[
+      const ['وصف المصروف', 'مصدر المبلغ', 'المبلغ'],
+      if (report.expenses.isEmpty)
+        ['لا توجد مصروفات', '—', money(0)]
+      else
+        for (final item in report.expenses)
+          [item.description, item.sourceLabel, money(item.amountMinor)],
+      ['إجمالي المصروفات', '—', money(report.expensesTotalMinor)],
+    ];
+    final body = <pw.Widget>[
+      pw.SizedBox(height: 8),
+      _sectionTitle('المبيعات', bold),
+      _table(
+        salesRows,
+        regular: regular,
+        bold: bold,
+        widths: {
+          0: const pw.FlexColumnWidth(1.05),
+          1: const pw.FlexColumnWidth(0.9),
+          2: const pw.FlexColumnWidth(1.7),
+          3: const pw.FlexColumnWidth(0.9),
+        },
+        options: dailyOptions,
+      ),
+      pw.SizedBox(height: 8),
+      pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: pw.BoxDecoration(
+          color: _boxBg,
+          border: pw.Border.all(color: dailyOptions.headerColor, width: 0.8),
+          borderRadius: pw.BorderRadius.circular(8),
+        ),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              'إجمالي المبيعات',
+              style: pw.TextStyle(
+                font: bold,
+                fontSize: 11 * dailyOptions.fontScale,
+                color: _dark,
+              ),
+            ),
+            pw.Text(
+              money(report.salesTotalMinor),
+              textDirection: pw.TextDirection.ltr,
+              style: pw.TextStyle(
+                font: bold,
+                fontSize: 12 * dailyOptions.fontScale,
+                color: _dark,
+              ),
+            ),
+          ],
+        ),
+      ),
+      pw.SizedBox(height: 14),
+      _sectionTitle('المصروفات', bold),
+      _table(
+        expenseRows,
+        regular: regular,
+        bold: bold,
+        widths: {
+          0: const pw.FlexColumnWidth(1.5),
+          1: const pw.FlexColumnWidth(1.5),
+          2: const pw.FlexColumnWidth(0.9),
+        },
+        options: dailyOptions,
+      ),
+      pw.SizedBox(height: 14),
+      pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: pw.BoxDecoration(
+          color: const PdfColor.fromInt(0xFFE4FFF3),
+          border: pw.Border.all(color: dailyOptions.headerColor, width: 1),
+          borderRadius: pw.BorderRadius.circular(8),
+        ),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              report.isDeficit ? 'العجز' : 'المتبقي',
+              style: pw.TextStyle(
+                font: bold,
+                fontSize: 12 * dailyOptions.fontScale,
+                color: _dark,
+              ),
+            ),
+            pw.Text(
+              money(report.remainingMinor),
+              textDirection: pw.TextDirection.ltr,
+              style: pw.TextStyle(
+                font: bold,
+                fontSize: 15 * dailyOptions.fontScale,
+                color: report.isDeficit
+                    ? const PdfColor.fromInt(0xFFB91C1C)
+                    : _dark,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+
+    return _wrap(
+      'سند تقرير يومي',
+      subtitle,
+      body,
+      org: org,
+      options: dailyOptions,
     );
   }
 

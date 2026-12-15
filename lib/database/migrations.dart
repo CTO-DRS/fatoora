@@ -1,5 +1,5 @@
-/// ترحيلات قاعدة البيانات — الإصدارات 9 إلى 12: دليل الحسابات، تسوية
-/// القيود، منع تكرار الأرقام، والمزامنة، والمستخدمون والصلاحيات.
+/// ترحيلات قاعدة البيانات — مخطط التطبيق وإصلاحات البيانات التاريخية
+/// والتوسعات المضافة على دفعات متوافقة.
 ///
 /// القواعد الصارمة المحفوظة (لا تُخترق أبداً):
 /// - لا يُحذف جدول ولا يُعاد تسمية حقل — الأعمدة الجديدة بقيم افتراضية.
@@ -21,7 +21,7 @@ import '../models/invoice_item.dart';
 import '../models/journal.dart';
 
 /// إصدار المخطط الحالي — يرفع مع كل ترحيل جديد فقط.
-const int kDbVersion = 27;
+const int kDbVersion = 29;
 
 /// نصف سنت للتسامح.
 const double _eps = 0.005;
@@ -1562,4 +1562,89 @@ Future<void> migrateToV27(DatabaseExecutor db, {required String nowIso}) async {
     'after_json': '',
     'created_at': nowIso,
   });
+}
+
+/// v28: لقطات التقارير اليومية المحفوظة؛ لا ترتبط بقيود أو سجلات مالية.
+Future<void> migrateToV28(DatabaseExecutor db, {required String nowIso}) async {
+  final table = await db.rawQuery(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'daily_reports' LIMIT 1",
+  );
+  final audit = await db.query(
+    'audit_log',
+    columns: ['id'],
+    where: 'entity = ? AND action = ?',
+    whereArgs: ['schema', 'migrate_v28'],
+    limit: 1,
+  );
+  if (table.isNotEmpty && audit.isNotEmpty) return;
+
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS daily_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      store_id TEXT NOT NULL,
+      store_name TEXT NOT NULL DEFAULT '',
+      report_date_iso TEXT NOT NULL,
+      currency TEXT NOT NULL,
+      currency_key TEXT NOT NULL,
+      currency_decimals INTEGER NOT NULL DEFAULT 2,
+      timezone_offset_minutes INTEGER NOT NULL DEFAULT 0,
+      timezone_label TEXT NOT NULL DEFAULT '',
+      yesterday_mode TEXT NOT NULL DEFAULT 'manual',
+      yesterday_amount_minor INTEGER NOT NULL DEFAULT 0,
+      yesterday_sources_json TEXT NOT NULL DEFAULT '{}',
+      today_mode TEXT NOT NULL DEFAULT 'manual',
+      today_amount_minor INTEGER NOT NULL DEFAULT 0,
+      today_sources_json TEXT NOT NULL DEFAULT '{}',
+      expenses_json TEXT NOT NULL DEFAULT '[]',
+      sales_total_minor INTEGER NOT NULL DEFAULT 0,
+      expenses_total_minor INTEGER NOT NULL DEFAULT 0,
+      remaining_minor INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(store_id, report_date_iso, currency_key)
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_daily_reports_archive '
+    'ON daily_reports (report_date_iso DESC, id DESC)',
+  );
+  await db.insert('audit_log', {
+    'entity': 'schema',
+    'entity_id': 0,
+    'action': 'migrate_v28',
+    'summary': 'إضافة أرشيف سندات التقارير اليومية',
+    'before_json': '',
+    'after_json': '',
+    'created_at': nowIso,
+  });
+}
+
+/// v29: حفظ معرّف منطقة المتجر مع لقطة التقرير لدعم توقيتات IANA.
+/// يضيف العمود إلى قواعد v28 القائمة دون تعديل الأرشيف، والقيمة القديمة
+/// `system` تبقي التقارير المنشأة سابقاً على توقيت الجهاز.
+Future<void> migrateToV29(DatabaseExecutor db, {required String nowIso}) async {
+  if (!await _tableExists(db, 'daily_reports')) return;
+  if (!await _columnExists(db, 'daily_reports', 'timezone_id')) {
+    await db.execute(
+      "ALTER TABLE daily_reports ADD COLUMN timezone_id TEXT NOT NULL DEFAULT 'system'",
+    );
+  }
+  final audit = await db.query(
+    'audit_log',
+    columns: ['id'],
+    where: 'entity = ? AND action = ?',
+    whereArgs: ['schema', 'migrate_v29'],
+    limit: 1,
+  );
+  if (audit.isEmpty) {
+    await db.insert('audit_log', {
+      'entity': 'schema',
+      'entity_id': 0,
+      'action': 'migrate_v29',
+      'summary': 'إضافة منطقة زمنية مستقلة للمتجر في لقطات التقارير اليومية',
+      'before_json': '',
+      'after_json': '',
+      'created_at': nowIso,
+    });
+  }
 }
