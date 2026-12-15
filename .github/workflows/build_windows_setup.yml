@@ -1,0 +1,110 @@
+name: Build Windows Setup
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/build_windows_setup.yml'
+      - 'installer/windows/**'
+      - 'windows/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/build_windows_setup.yml'
+      - 'installer/windows/**'
+      - 'windows/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-setup:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+        with:
+          msbuild-architecture: x64
+
+      - name: Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build Windows app
+        run: flutter build windows --release
+
+      - name: Prepare Microsoft Visual C++ runtime
+        shell: pwsh
+        run: |
+          $destination = 'build\prerequisites\vc_redist.x64.exe'
+          New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+          Invoke-WebRequest -Uri 'https://aka.ms/vc14/vc_redist.x64.exe' -OutFile $destination
+          $signature = Get-AuthenticodeSignature -FilePath $destination
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft') {
+            throw "The downloaded Visual C++ Redistributable did not pass Microsoft's Authenticode signature check."
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile installer
+        id: installer
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path 'pubspec.yaml' -Pattern '^version:\s*(\d+\.\d+\.\d+)\+\d+\s*$' | Select-Object -First 1
+          if (-not $versionLine) { throw 'Could not read a semantic version from pubspec.yaml.' }
+          $match = [regex]::Match($versionLine.Line, '^version:\s*(?<version>\d+\.\d+\.\d+)\+\d+\s*$')
+          $version = $match.Groups['version'].Value
+          $compilerCandidates = @(
+            (Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
+          )
+          $compiler = $compilerCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler not found at $compiler" }
+          & $compiler "/DAppVersion=$version" 'installer\windows\Fatoora.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $setup = "build\installer\Fatoora-Setup-x64-$version.exe"
+          if (-not (Test-Path $setup)) { throw "Expected installer not found: $setup" }
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $setup).Hash
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          Write-Host "Created $setup (SHA-256: $hash)"
+
+      - name: Upload setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fatoora-Windows-Setup-v${{ steps.installer.outputs.version }}
+          path: build/installer/Fatoora-Setup-x64-${{ steps.installer.outputs.version }}.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
