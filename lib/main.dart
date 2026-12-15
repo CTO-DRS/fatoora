@@ -28,6 +28,7 @@ import 'services/settings_provider.dart';
 import 'services/store_profile_service.dart';
 import 'services/theme_provider.dart';
 import 'utils/app_theme.dart';
+import 'widgets/app_lock_screen.dart';
 import 'widgets/common.dart';
 
 void main() async {
@@ -250,20 +251,26 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
     }
   }
 
-  /// محاولة الفتح: بصمة إن كانت متاحة وإلا الرمز.
+  /// محاولة الفتح بالبصمة أولاً، مع إبقاء PIN مساراً بديلاً.
   Future<void> _unlock() async {
-    final settings = context.read<SettingsProvider>();
     if (await AppLockService.instance.biometricsAvailable()) {
       final ok = await AppLockService.instance.authenticateBiometric(
         'افتح تطبيق فاتورة',
       );
       if (ok) {
+        if (!mounted) return;
         setState(() => _locked = false);
         return;
       }
     }
-    // إدخال الرمز يدوياً.
     if (!mounted) return;
+    await _unlockWithPin();
+  }
+
+  /// فتح القفل مباشرةً عبر رمز التطبيق، دون بدء Windows Hello.
+  Future<void> _unlockWithPin() async {
+    if (!mounted) return;
+    final settings = context.read<SettingsProvider>();
     final entered = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -272,19 +279,19 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
             await AppLockService.verifyPin(pin, settings.appLockPinHash),
       ),
     );
-    if (entered != null && mounted) {
-      // ترحيل كسول لقفل التطبيق العام: إن كانت التجزئة قديمة (SHA-256)
-      // أعِد تجزئتها بـ PBKDF2 بعد التحقق الناجح.
-      if (AppLockService.isLegacyPinHash(settings.appLockPinHash)) {
-        try {
-          final upgraded = await AppLockService.hashPin(entered);
-          await settings.updateAppLock(pinHash: upgraded);
-        } catch (_) {
-          // الترقية اختيارية — لا توقف الفتح.
-        }
+    if (entered == null || !mounted) return;
+    // ترحيل كسول لقفل التطبيق العام: إن كانت التجزئة قديمة (SHA-256)
+    // أعِد تجزئتها بـ PBKDF2 بعد التحقق الناجح.
+    if (AppLockService.isLegacyPinHash(settings.appLockPinHash)) {
+      try {
+        final upgraded = await AppLockService.hashPin(entered);
+        await settings.updateAppLock(pinHash: upgraded);
+      } catch (_) {
+        // الترقية اختيارية — لا توقف الفتح.
       }
-      setState(() => _locked = false);
     }
+    if (!mounted) return;
+    setState(() => _locked = false);
   }
 
   @override
@@ -323,7 +330,9 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
               child: child!,
             );
           },
-          home: _locked ? _LockScreen(onUnlock: _unlock) : const _StartupHome(),
+          home: _locked
+              ? AppLockScreen(onUnlock: _unlock, onPinUnlock: _unlockWithPin)
+              : const _StartupHome(),
         );
       },
     );
@@ -391,46 +400,6 @@ class _StartupHomeState extends State<_StartupHome> {
       if (!mounted) return;
     }
     setState(() => _showOnboarding = !hasBusinessData);
-  }
-}
-
-/// شاشة القفل البسيطة.
-class _LockScreen extends StatelessWidget {
-  const _LockScreen({required this.onUnlock});
-
-  final VoidCallback onUnlock;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        color: scheme.surface,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.lock_rounded, size: 64, color: scheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              'التطبيق مقفل',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'البيانات المالية محمية — افتح القفل للمتابعة',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: onUnlock,
-              icon: const Icon(Icons.fingerprint),
-              label: const Text('فتح القفل'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
