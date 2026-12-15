@@ -1,6 +1,7 @@
 import 'pdf_signature.dart';
 import 'dart:typed_data';
 
+import '../commerce/store_time_zone.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -585,9 +586,15 @@ class ReportsPdfService {
       showSignatures: options.showSignatures,
       showQr: options.showQr,
     );
-    final timezone = report.timezoneLabel.trim().isEmpty
-        ? 'التوقيت المحلي للجهاز'
-        : report.timezoneLabel.trim();
+    final normalizedTimeZone = StoreTimeZone.normalize(report.timeZoneId);
+    final timezone = normalizedTimeZone == StoreTimeZone.systemId
+        ? (report.timezoneLabel.trim().isEmpty
+              ? 'توقيت الجهاز'
+              : report.timezoneLabel.trim())
+        : StoreTimeZone.reportLabel(
+            normalizedTimeZone,
+            reportDate,
+          ).replaceAll(' (', ' · ').replaceAll(')', '');
     final subtitle = [
       if (report.storeName.trim().isNotEmpty) report.storeName.trim(),
       'التاريخ ${dayText(reportDate)}',
