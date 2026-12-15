@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.10.23"
+  #define AppVersion "0.10.24"
 #endif
 
 #define AppName "Fatoora"

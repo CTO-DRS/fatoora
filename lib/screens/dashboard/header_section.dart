@@ -14,8 +14,9 @@ extension _DashboardHeader on DashboardScreen {
 
   Widget _header(BuildContext context, String greeting, String orgName) {
     final dateLabel = fmtDate(nowIso());
+    final headerTop = MediaQuery.of(context).size.width >= 960 ? 28.0 : 52.0;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 52, 20, 24),
+      padding: EdgeInsets.fromLTRB(20, headerTop, 20, 24),
       decoration: BoxDecoration(
         gradient: AppTheme.primaryGradient,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),

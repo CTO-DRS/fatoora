@@ -265,98 +265,276 @@ class _MainShellState extends State<MainShell> {
     if (v != _index) setState(() => _index = v);
   }
 
+  Widget _buildDesktopNavigationRail(
+    BuildContext context, {
+    required bool extended,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Consumer<IntelligenceProvider>(
+      builder: (context, intelligence, _) {
+        final criticalCount = (intelligence.report?.insights ?? const [])
+            .where(
+              (i) =>
+                  i.severity == InsightSeverity.critical ||
+                  i.severity == InsightSeverity.warning,
+            )
+            .length;
+        final hasAlerts = criticalCount > 0;
+        return NavigationRail(
+          selectedIndex: _index,
+          onDestinationSelected: _goTab,
+          extended: extended,
+          labelType: extended ? null : NavigationRailLabelType.all,
+          backgroundColor: scheme.surface,
+          indicatorColor: scheme.secondaryContainer,
+          leading: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Tooltip(
+              message: 'فاتورة | Fatoora',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset(
+                      'assets/icon/fatoora_windows_icon.png',
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  if (extended) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'فاتورة',
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      'Fatoora',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          trailing: Padding(
+            padding: const EdgeInsets.only(top: 20, bottom: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _CommandOrb(
+                  hasAlerts: hasAlerts,
+                  alertCount: criticalCount,
+                  onTap: _openCommandCenter,
+                  onLongPress: _openQuickActions,
+                ),
+                if (extended) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'مركز الأوامر',
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                IconButton(
+                  tooltip: 'إجراءات سريعة',
+                  onPressed: _openQuickActions,
+                  icon: const Icon(Icons.grid_view_rounded),
+                ),
+                if (extended)
+                  Text(
+                    'إجراءات سريعة',
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          destinations: [
+            const NavigationRailDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: Text('الرئيسية'),
+            ),
+            const NavigationRailDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long_rounded),
+              label: Text('المستندات'),
+            ),
+            const NavigationRailDestination(
+              icon: Icon(Icons.people_alt_outlined),
+              selectedIcon: Icon(Icons.people_alt_rounded),
+              label: Text('العملاء'),
+            ),
+            const NavigationRailDestination(
+              icon: Icon(Icons.inventory_2_outlined),
+              selectedIcon: Icon(Icons.inventory_2_rounded),
+              label: Text('الأصناف'),
+            ),
+            NavigationRailDestination(
+              icon: _IntelligenceIcon(hasAlerts: hasAlerts),
+              selectedIcon: const Icon(Icons.auto_awesome),
+              label: const Text('المساعد'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: Consumer<IntelligenceProvider>(
-        builder: (context, intelligence, _) {
-          final criticalCount = (intelligence.report?.insights ?? const [])
-              .where(
-                (i) =>
-                    i.severity == InsightSeverity.critical ||
-                    i.severity == InsightSeverity.warning,
-              )
-              .length;
-          final hasAlerts = criticalCount > 0;
-          return SizedBox(
-            height: 86,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // الشريط الرئيسي بحواف علوية مقوسة وظل ناعم.
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    height: 74,
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.42 : 0.07,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 960;
+        final isExtendedRail = constraints.maxWidth >= 1280;
+        return Scaffold(
+          body: isDesktop
+              ? Row(
+                  children: [
+                    _buildDesktopNavigationRail(
+                      context,
+                      extended: isExtendedRail,
+                    ),
+                    SizedBox(
+                      width: 1,
+                      height: double.infinity,
+                      child: ColoredBox(color: scheme.outlineVariant),
+                    ),
+                    Expanded(
+                      child: ColoredBox(
+                        color: scheme.surfaceContainerLowest,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1480),
+                            child: IndexedStack(
+                              index: _index,
+                              children: _screens,
+                            ),
                           ),
-                          blurRadius: 18,
-                          offset: const Offset(0, -5),
                         ),
-                      ],
+                      ),
                     ),
-                    child: NavigationBar(
-                      selectedIndex: _index,
-                      onDestinationSelected: _goTab,
-                      height: 74,
-                      backgroundColor: Colors.transparent,
-                      destinations: [
-                        const NavigationDestination(
-                          icon: Icon(Icons.home_outlined),
-                          selectedIcon: Icon(Icons.home_rounded),
-                          label: 'الرئيسية',
-                        ),
-                        const NavigationDestination(
-                          icon: Icon(Icons.receipt_long_outlined),
-                          selectedIcon: Icon(Icons.receipt_long_rounded),
-                          label: 'المستندات',
-                        ),
-                        const NavigationDestination(
-                          icon: Icon(Icons.people_alt_outlined),
-                          selectedIcon: Icon(Icons.people_alt_rounded),
-                          label: 'العملاء',
-                        ),
-                        const NavigationDestination(
-                          icon: Icon(Icons.inventory_2_outlined),
-                          selectedIcon: Icon(Icons.inventory_2_rounded),
-                          label: 'الأصناف',
-                        ),
-                        NavigationDestination(
-                          icon: _IntelligenceIcon(hasAlerts: hasAlerts),
-                          selectedIcon: const Icon(Icons.auto_awesome),
-                          label: 'المساعد',
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
+                )
+              : IndexedStack(index: _index, children: _screens),
+          bottomNavigationBar: isDesktop
+              ? null
+              : Consumer<IntelligenceProvider>(
+                  builder: (context, intelligence, _) {
+                    final criticalCount =
+                        (intelligence.report?.insights ?? const [])
+                            .where(
+                              (i) =>
+                                  i.severity == InsightSeverity.critical ||
+                                  i.severity == InsightSeverity.warning,
+                            )
+                            .length;
+                    final hasAlerts = criticalCount > 0;
+                    return SizedBox(
+                      height: 86,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          // الشريط الرئيسي بحواف علوية مقوسة وظل ناعم.
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              height: 74,
+                              decoration: BoxDecoration(
+                                color: scheme.surface,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(24),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isDark ? 0.42 : 0.07,
+                                    ),
+                                    blurRadius: 18,
+                                    offset: const Offset(0, -5),
+                                  ),
+                                ],
+                              ),
+                              child: NavigationBar(
+                                selectedIndex: _index,
+                                onDestinationSelected: _goTab,
+                                height: 74,
+                                backgroundColor: Colors.transparent,
+                                destinations: [
+                                  const NavigationDestination(
+                                    icon: Icon(Icons.home_outlined),
+                                    selectedIcon: Icon(Icons.home_rounded),
+                                    label: 'الرئيسية',
+                                  ),
+                                  const NavigationDestination(
+                                    icon: Icon(Icons.receipt_long_outlined),
+                                    selectedIcon: Icon(
+                                      Icons.receipt_long_rounded,
+                                    ),
+                                    label: 'المستندات',
+                                  ),
+                                  const NavigationDestination(
+                                    icon: Icon(Icons.people_alt_outlined),
+                                    selectedIcon: Icon(
+                                      Icons.people_alt_rounded,
+                                    ),
+                                    label: 'العملاء',
+                                  ),
+                                  const NavigationDestination(
+                                    icon: Icon(Icons.inventory_2_outlined),
+                                    selectedIcon: Icon(
+                                      Icons.inventory_2_rounded,
+                                    ),
+                                    label: 'الأصناف',
+                                  ),
+                                  NavigationDestination(
+                                    icon: _IntelligenceIcon(
+                                      hasAlerts: hasAlerts,
+                                    ),
+                                    selectedIcon: const Icon(
+                                      Icons.auto_awesome,
+                                    ),
+                                    label: 'المساعد',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          // كوكب الذكاء: زر مركز الأوامر رفوع فوق الشريط (نهاية RTL).
+                          Positioned(
+                            top: -14,
+                            left: 14,
+                            child: _CommandOrb(
+                              hasAlerts: hasAlerts,
+                              alertCount: criticalCount,
+                              onTap: _openCommandCenter,
+                              onLongPress: _openQuickActions,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-                // كوكب الذكاء: زر مركز الأوامر رفوع فوق الشريط (نهاية RTL).
-                Positioned(
-                  top: -14,
-                  left: 14,
-                  child: _CommandOrb(
-                    hasAlerts: hasAlerts,
-                    alertCount: criticalCount,
-                    onTap: _openCommandCenter,
-                    onLongPress: _openQuickActions,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+        );
+      },
     );
   }
 }

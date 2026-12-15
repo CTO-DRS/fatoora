@@ -15,15 +15,26 @@ void main() {
     SharedPreferences.setMockInitialValues({'onboardingCompleted': true});
   });
 
-  testWidgets('تظهر قسيمة التنقل الجديدة بعد الإقلاع', (tester) async {
+  testWidgets('تتكيف قسيمة التنقل مع الهاتف وسطح المكتب', (tester) async {
     tester.view.devicePixelRatio = 1;
-    const sizes = [Size(320, 568), Size(390, 844), Size(768, 1024)];
+    const sizes = [
+      Size(320, 568),
+      Size(390, 844),
+      Size(768, 1024),
+      Size(1280, 800),
+    ];
     await tester.pumpWidget(const FatooraAppRoot());
     for (final size in sizes) {
       tester.view.physicalSize = size;
       await tester.pump(const Duration(milliseconds: 300));
-      // شريط التنقل السفلي بخمسة تبويبات.
-      expect(find.byType(NavigationBar), findsOneWidget);
+      if (size.width >= 960) {
+        expect(find.byType(NavigationRail), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
+        expect(find.text('Fatoora'), findsOneWidget);
+      } else {
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(NavigationRail), findsNothing);
+      }
       expect(find.text('المستندات'), findsWidgets);
       expect(find.text('العملاء'), findsWidgets);
       expect(find.text('الأصناف'), findsWidgets);

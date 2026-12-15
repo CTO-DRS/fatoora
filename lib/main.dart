@@ -299,7 +299,7 @@ class _FatooraAppState extends State<FatooraApp> with WidgetsBindingObserver {
           _checkedInitial = true;
         }
         return MaterialApp(
-          title: 'فاتورة',
+          title: 'فاتورة | Fatoora',
           debugShowCheckedModeBanner: false,
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],

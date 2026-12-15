@@ -62,289 +62,306 @@ class DashboardScreen extends StatelessWidget {
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async => invoices.load(),
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _header(context, greeting, org.name),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: _aiBriefing(context, report),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _todayCard(context, invoices.allInvoices),
-                  const SizedBox(height: 14),
-                  // بطاقة الإيراد الكبرى + خط مصغر.
-                  _revenueHero(context, kpis, monthly),
-                  const SizedBox(height: 14),
-                  // الصحة + المستحقات.
-                  Row(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1480),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                _header(context, greeting, org.name),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: _aiBriefing(context, report),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        flex: 2,
-                        child: SoftCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SectionHeader(title: 'صحة النشاط'),
-                              const SizedBox(height: 8),
-                              Center(
-                                child: HealthRingChart(
-                                  score: health?.score ?? 0,
-                                  label: health?.label ?? '—',
-                                  size: 86,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 3,
-                        child: SoftCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SectionHeader(title: 'المستحقات'),
-                              const SizedBox(height: 10),
-                              _dueRow(
-                                context,
-                                'إجمالي المتبقي',
-                                invoices.totalRemainingAll,
-                              ),
-                              const Divider(height: 18),
-                              _overdueRow(context, report),
-                              const SizedBox(height: 8),
-                              if (report?.aging != null &&
-                                  report!.aging!.docs.isNotEmpty)
-                                Text(
-                                  'أقدم فاتورة غير مسددة: ${report.aging!.docs.first.doc.docNumber} '
-                                  '(${report.aging!.docs.first.ageDays} يوماً)',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: statusColor(PaymentStatus.unpaid),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // شبكة الأرقام السريعة.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MiniStatCard(
-                          title: 'المستندات',
-                          value: fmtInt(invoices.totalCount),
-                          icon: Icons.description_rounded,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: MiniStatCard(
-                          title: 'الفواتير',
-                          value: fmtInt(invoices.invoicesCount),
-                          icon: Icons.receipt_rounded,
-                          iconColor: const Color(0xFF0EA5E9),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MiniStatCard(
-                          title: 'العملاء',
-                          value: fmtInt(invoices.customerSummaries.length),
-                          icon: Icons.people_alt_rounded,
-                          iconColor: AppTheme.gold,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: MiniStatCard(
-                          title: 'أصناف الكتالوج',
-                          value: fmtInt(invoices.catalogSummaries.length),
-                          icon: Icons.inventory_2_rounded,
-                          iconColor: const Color(0xFF8B5CF6),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // بطاقة صحة البيانات: محرك الفحص الشامل الجديد —
-                  // الدرجة والملخص هنا، والتفاصيل في الشاشة المخصصة.
-                  const DataHealthCard(),
-                  const SizedBox(height: 14),
-                  // بطاقة مركز التنبيهات الذكية: تجميع كل التنبيهات
-                  // التشغيلية من المحركات القائمة — العدّادات وأشد
-                  // تنبيه هنا، والتفاصيل وأزرار المتابعة في الشاشة.
-                  const AlertsCenterCard(),
-                  const SizedBox(height: 16),
-                  // الإجراءات السريعة.
-                  SectionHeader(
-                    title: 'إجراءات سريعة',
-                    icon: Icons.bolt_rounded,
-                  ),
-                  const SizedBox(height: 10),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = constraints.maxWidth < 340 ? 2 : 4;
-                      return GridView.count(
-                        crossAxisCount: columns,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: columns == 2 ? 1.05 : 0.82,
+                      _todayCard(context, invoices.allInvoices),
+                      const SizedBox(height: 14),
+                      // بطاقة الإيراد الكبرى + خط مصغر.
+                      _revenueHero(context, kpis, monthly),
+                      const SizedBox(height: 14),
+                      // الصحة + المستحقات.
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          QuickActionTile(
-                            label: 'فاتورة',
-                            icon: Icons.add_circle_outline_rounded,
-                            onTap: () => openEditor(
-                              context,
-                              type: DocType.invoice,
-                              presetCurrency: context
-                                  .read<SettingsProvider>()
-                                  .defaultCurrency,
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'عرض سعر',
-                            icon: Icons.request_quote_rounded,
-                            color: const Color(0xFF0EA5E9),
-                            onTap: () => openEditor(
-                              context,
-                              type: DocType.quotation,
-                              presetCurrency: context
-                                  .read<SettingsProvider>()
-                                  .defaultCurrency,
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'سند قبض',
-                            icon: Icons.receipt_rounded,
-                            color: const Color(0xFF059669),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const ReceiptVouchersScreen(),
+                          Expanded(
+                            flex: 2,
+                            child: SoftCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SectionHeader(title: 'صحة النشاط'),
+                                  const SizedBox(height: 8),
+                                  Center(
+                                    child: HealthRingChart(
+                                      score: health?.score ?? 0,
+                                      label: health?.label ?? '—',
+                                      size: 86,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          QuickActionTile(
-                            label: 'سند صرف',
-                            icon: Icons.payments_rounded,
-                            color: const Color(0xFFEA580C),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const PaymentVouchersScreen(),
-                              ),
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'جرد',
-                            icon: Icons.inventory_rounded,
-                            color: AppTheme.gold,
-                            onTap: () => openEditor(
-                              context,
-                              type: DocType.inventory,
-                              presetCurrency: context
-                                  .read<SettingsProvider>()
-                                  .defaultCurrency,
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'التقارير',
-                            icon: Icons.assessment_rounded,
-                            color: const Color(0xFF8B5CF6),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const ReportsScreen(),
-                              ),
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'المصروفات',
-                            icon: Icons.payments_outlined,
-                            color: const Color(0xFFDC2626),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const ExpensesScreen(),
-                              ),
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'مركز الأوامر',
-                            icon: Icons.terminal_rounded,
-                            color: const Color(0xFF059669),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const CommandCenterScreen(),
-                              ),
-                            ),
-                          ),
-                          QuickActionTile(
-                            label: 'مسح فاتورة',
-                            icon: Icons.document_scanner_outlined,
-                            color: const Color(0xFF2563EB),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const ScanScreen(mode: 'invoice'),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 3,
+                            child: SoftCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SectionHeader(title: 'المستحقات'),
+                                  const SizedBox(height: 10),
+                                  _dueRow(
+                                    context,
+                                    'إجمالي المتبقي',
+                                    invoices.totalRemainingAll,
+                                  ),
+                                  const Divider(height: 18),
+                                  _overdueRow(context, report),
+                                  const SizedBox(height: 8),
+                                  if (report?.aging != null &&
+                                      report!.aging!.docs.isNotEmpty)
+                                    Text(
+                                      'أقدم فاتورة غير مسددة: ${report.aging!.docs.first.doc.docNumber} '
+                                      '(${report.aging!.docs.first.ageDays} يوماً)',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: statusColor(
+                                          PaymentStatus.unpaid,
+                                        ),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                ],
                               ),
                             ),
                           ),
                         ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // التنبؤ + الرؤى الاستباقية.
-                  if (report?.forecast != null) ...[
-                    _forecastCard(context, report!),
-                    const SizedBox(height: 14),
-                  ],
-                  if (report?.proactive?.insights.isNotEmpty ?? false)
-                    _proactiveCard(context, report!),
-                  if ((report?.insights.isNotEmpty ?? false)) ...[
-                    const SizedBox(height: 14),
-                    _insightsPreview(context, report!),
-                  ],
-                  const SizedBox(height: 16),
-                  // آخر المستندات.
-                  if (invoices.invoices.isNotEmpty) ...[
-                    SectionHeader(
-                      title: 'آخر المستندات',
-                      icon: Icons.history_rounded,
-                      actionLabel: 'عرض الكل',
-                      onAction: _goDocuments,
-                    ),
-                    const SizedBox(height: 8),
-                    for (final doc in invoices.invoices.take(3))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: DashboardDocTile(
-                          doc: doc,
-                          onTap: () => openEditor(context, existing: doc),
-                        ),
                       ),
-                  ],
-                ],
-              ),
+                      const SizedBox(height: 14),
+                      // شبكة الأرقام السريعة: عمودان للهاتف وأربعة للشاشات العريضة.
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 960 ? 4 : 2;
+                          return GridView.count(
+                            crossAxisCount: columns,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: columns == 4 ? 2.3 : 1.75,
+                            children: [
+                              MiniStatCard(
+                                title: 'المستندات',
+                                value: fmtInt(invoices.totalCount),
+                                icon: Icons.description_rounded,
+                              ),
+                              MiniStatCard(
+                                title: 'الفواتير',
+                                value: fmtInt(invoices.invoicesCount),
+                                icon: Icons.receipt_rounded,
+                                iconColor: const Color(0xFF0EA5E9),
+                              ),
+                              MiniStatCard(
+                                title: 'العملاء',
+                                value: fmtInt(
+                                  invoices.customerSummaries.length,
+                                ),
+                                icon: Icons.people_alt_rounded,
+                                iconColor: AppTheme.gold,
+                              ),
+                              MiniStatCard(
+                                title: 'أصناف الكتالوج',
+                                value: fmtInt(invoices.catalogSummaries.length),
+                                icon: Icons.inventory_2_rounded,
+                                iconColor: const Color(0xFF8B5CF6),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      // بطاقة صحة البيانات: محرك الفحص الشامل الجديد —
+                      // الدرجة والملخص هنا، والتفاصيل في الشاشة المخصصة.
+                      const DataHealthCard(),
+                      const SizedBox(height: 14),
+                      // بطاقة مركز التنبيهات الذكية: تجميع كل التنبيهات
+                      // التشغيلية من المحركات القائمة — العدّادات وأشد
+                      // تنبيه هنا، والتفاصيل وأزرار المتابعة في الشاشة.
+                      const AlertsCenterCard(),
+                      const SizedBox(height: 16),
+                      // الإجراءات السريعة.
+                      SectionHeader(
+                        title: 'إجراءات سريعة',
+                        icon: Icons.bolt_rounded,
+                      ),
+                      const SizedBox(height: 10),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isDesktop = constraints.maxWidth >= 900;
+                          final columns = constraints.maxWidth < 340
+                              ? 2
+                              : constraints.maxWidth >= 1260
+                              ? 6
+                              : 4;
+                          return GridView.count(
+                            crossAxisCount: columns,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: isDesktop
+                                ? 1.75
+                                : columns == 2
+                                ? 1.05
+                                : 0.82,
+                            children: [
+                              QuickActionTile(
+                                label: 'فاتورة',
+                                icon: Icons.add_circle_outline_rounded,
+                                onTap: () => openEditor(
+                                  context,
+                                  type: DocType.invoice,
+                                  presetCurrency: context
+                                      .read<SettingsProvider>()
+                                      .defaultCurrency,
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'عرض سعر',
+                                icon: Icons.request_quote_rounded,
+                                color: const Color(0xFF0EA5E9),
+                                onTap: () => openEditor(
+                                  context,
+                                  type: DocType.quotation,
+                                  presetCurrency: context
+                                      .read<SettingsProvider>()
+                                      .defaultCurrency,
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'سند قبض',
+                                icon: Icons.receipt_rounded,
+                                color: const Color(0xFF059669),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const ReceiptVouchersScreen(),
+                                  ),
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'سند صرف',
+                                icon: Icons.payments_rounded,
+                                color: const Color(0xFFEA580C),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const PaymentVouchersScreen(),
+                                  ),
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'جرد',
+                                icon: Icons.inventory_rounded,
+                                color: AppTheme.gold,
+                                onTap: () => openEditor(
+                                  context,
+                                  type: DocType.inventory,
+                                  presetCurrency: context
+                                      .read<SettingsProvider>()
+                                      .defaultCurrency,
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'التقارير',
+                                icon: Icons.assessment_rounded,
+                                color: const Color(0xFF8B5CF6),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ReportsScreen(),
+                                  ),
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'المصروفات',
+                                icon: Icons.payments_outlined,
+                                color: const Color(0xFFDC2626),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ExpensesScreen(),
+                                  ),
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'مركز الأوامر',
+                                icon: Icons.terminal_rounded,
+                                color: const Color(0xFF059669),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const CommandCenterScreen(),
+                                  ),
+                                ),
+                              ),
+                              QuickActionTile(
+                                label: 'مسح فاتورة',
+                                icon: Icons.document_scanner_outlined,
+                                color: const Color(0xFF2563EB),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const ScanScreen(mode: 'invoice'),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      // التنبؤ + الرؤى الاستباقية.
+                      if (report?.forecast != null) ...[
+                        _forecastCard(context, report!),
+                        const SizedBox(height: 14),
+                      ],
+                      if (report?.proactive?.insights.isNotEmpty ?? false)
+                        _proactiveCard(context, report!),
+                      if ((report?.insights.isNotEmpty ?? false)) ...[
+                        const SizedBox(height: 14),
+                        _insightsPreview(context, report!),
+                      ],
+                      const SizedBox(height: 16),
+                      // آخر المستندات.
+                      if (invoices.invoices.isNotEmpty) ...[
+                        SectionHeader(
+                          title: 'آخر المستندات',
+                          icon: Icons.history_rounded,
+                          actionLabel: 'عرض الكل',
+                          onAction: _goDocuments,
+                        ),
+                        const SizedBox(height: 8),
+                        for (final doc in invoices.invoices.take(3))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: DashboardDocTile(
+                              doc: doc,
+                              onTap: () => openEditor(context, existing: doc),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(

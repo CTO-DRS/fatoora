@@ -1,7 +1,7 @@
 name: fatoora
 description: "تطبيق فاتورة 2.0: فواتير وعروض أسعار وجرد بتصدير PDF عربي احترافي — سجل عملاء وأصناف يبنيان نفسهما، دفعات متعددة، 21 عملة، تقارير محاسبية (أعمار الديون وكشوف الحساب وملخص الفترة)، ومحرك ذكاء محلي استباقي بمساعد ينفذ الأوامر — يعمل دون إنترنت."
 publish_to: "none"
-version: 0.10.23+131
+version: 0.10.24+132
 
 environment:
   sdk: ">=3.11.0 <4.0.0"
@@ -104,13 +104,19 @@ flutter_launcher_icons:
   adaptive_icon_background: "#059669"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
   min_sdk_android: 21
+  windows:
+    generate: true
+    image_path: "assets/icon/fatoora_windows_icon.png"
+    icon_size: 256
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/fonts/
-    - assets/icon/
+    - assets/icon/app_icon.png
+    - assets/icon/app_icon_foreground.png
+    - assets/icon/fatoora_windows_icon.png
     - assets/branding/
 
   fonts:
