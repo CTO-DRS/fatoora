@@ -2619,3 +2619,8 @@ CI الآن يبني التطبيق على كل المنصات المكتبية 
 
 ## Batch 79 (v0.10.21), audit pass 2
 - Restore replaces all current data; the app now saves a safety copy of the current data (Fatoora_Backup) before replacing, and the toast says so (or says it could not). Restore itself was already transactional and validated.
+
+## الدفعة 80 — مزامنة إصدار التطبيق واختبارها (v0.10.22، 2026-12-15)
+- إصلاح انحراف `AppMeta.version` من 0.5.3 إلى 0.10.22 ليتطابق مع `pubspec.yaml`؛ رفع build number إلى 130.
+- اختبار جديد يقرأ نسخة الحزمة ويتحقق من تطابقها مع بيانات التطبيق، منعاً لتكرار خطأ معلومات «حول» وتقارير الأعطال.
+- لا تغييرات على التوقيع أو قاعدة البيانات أو الاعتماديات، ولا إنشاء Release.
